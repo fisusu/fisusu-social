@@ -162,7 +162,7 @@ CRUD + CSV import API, with the dashboard following.
 
 ## Status
 
-- [x] Landing page (`apps/web`): Bricolage Grotesque + Hanken Grotesk, circle motif, calculator, multi-currency section, 3-step onboarding capture stored via `/api/onboarding`
+- [x] Landing page (`apps/web`): simplified to five short sections (hero, how it works, trust, FAQ, onboarding). Calculator, currencies, chat and dashboard mockups removed on request; onboarding capture stored via `/api/onboarding`
 - [x] Group admin dashboard, demo data (`/admin`): Overview (ring, needs attention, activity), Payments (receiver confirms; admin override is logged and the receiver told), Members (invite, opt-in status, masked numbers), Schedule, Settings (payout mode). Logic in `lib/admin/model.ts` (pure, 9 tests).
 - [x] Admin security (demo, client-side): phone + WhatsApp code sign-in, authenticator-app 2FA (RFC 6238 TOTP, verified against the RFC test vectors and an independent implementation), 10 single-use backup codes (hashed), active sessions with revoke, idle sign-out (5/15/30/60 min), lockout after 5 wrong codes (15 min), roles (owner, treasurer, secretary, view only) with a permission table, fresh-code step-up for sensitive actions (valid 5 min), security activity log. Rules in `lib/auth/*` (pure, 12 tests).
 - [x] Dark mode (landing and admin, system + manual), admin account menu at bottom right (Settings, Team, Security, appearance, view-as, sign out), summary tiles, avatars, ambient glow
