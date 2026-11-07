@@ -1,0 +1,12 @@
+{
+  "name": "fisusu-social",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "pnpm --filter @fisusu-social/web dev",
+    "build": "pnpm --filter @fisusu-social/web build",
+    "typecheck": "pnpm --filter @fisusu-social/web typecheck",
+    "test": "pnpm --filter @fisusu-social/web test"
+  }
+}
