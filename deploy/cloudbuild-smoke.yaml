@@ -1,0 +1,21 @@
+# Throwaway end-to-end test of the real images in Cloud Build. Nothing is exposed to the internet.
+#   gcloud builds submit deploy --config deploy/cloudbuild-smoke.yaml --substitutions _REG=...,_SOC_TAG=...,_API_TAG=...
+# The result is also copied to gs://<project>_cloudbuild/smoke/<build id>.log so it can be read without log access.
+substitutions:
+  _SOC_TAG: latest
+  _API_TAG: latest
+steps:
+  - id: smoke
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    env: ["REG=${_REG}", "SOC_TAG=${_SOC_TAG}", "API_TAG=${_API_TAG}", "WORKDIR=/workspace"]
+    args: ["-c", "./smoke.sh 2>&1 | tee /workspace/smoke.log; exit 0"]
+  - id: publish-result
+    name: gcr.io/cloud-builders/gcloud
+    entrypoint: bash
+    args: ["-c", "gcloud storage cp /workspace/smoke.log gs://${PROJECT_ID}_cloudbuild/smoke/${BUILD_ID}.log"]
+  - id: verdict
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args: ["-c", "if grep -q '  FAIL' /workspace/smoke.log; then echo 'smoke test failed'; exit 1; fi"]
+timeout: 900s

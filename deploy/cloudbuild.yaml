@@ -1,0 +1,13 @@
+# Builds one image in Google Cloud Build (no local Docker needed) and pushes it to Artifact Registry.
+#   gcloud builds submit <source folder> --config deploy/cloudbuild.yaml \
+#     --substitutions _DOCKERFILE=apps/web/Dockerfile,_IMAGE=europe-west1-docker.pkg.dev/PROJECT/REPO/fisusu-web,_TAG=$(git rev-parse --short HEAD)
+substitutions:
+  _DOCKERFILE: Dockerfile
+  _TAG: manual
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "${_DOCKERFILE}", "-t", "${_IMAGE}:${_TAG}", "-t", "${_IMAGE}:latest", "."]
+images:
+  - "${_IMAGE}:${_TAG}"
+  - "${_IMAGE}:latest"
+timeout: 1500s
