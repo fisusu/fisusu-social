@@ -10,7 +10,7 @@ bad()  { printf '  FAIL  %s\n' "$1"; fail=1; }
 check() { # check "<what>" "<expected substring>" "<actual>"
   if [[ "$3" == *"$2"* ]]; then pass "$1"; else bad "$1 (wanted '$2', got '${3:0:160}')"; fi
 }
-c() { docker run --rm --network "$NET" -v "$W:/w" curlimages/curl:8.10.1 -sS -m 20 "$@"; }
+c() { docker run --rm --network "$NET" curlimages/curl:8.10.1 -sS -m 20 "$@"; }
 cleanup() { docker rm -f db api web bot >/dev/null 2>&1; docker network rm "$NET" >/dev/null 2>&1; }
 trap cleanup EXIT
 
@@ -22,7 +22,7 @@ docker run -d --name api --network "$NET" -e PORT=8080 -e APP_ENV=production -e 
   -e "APP_KEY=base64:$(head -c 32 /dev/urandom | base64)" -e JWT_ACCESS_SECRET=smoke-access-secret-0123456789abcdef -e JWT_REFRESH_SECRET=smoke-refresh-secret-0123456789abcdef \
   -e SCHEDULER_TOKEN=smoketoken -e DB_CONNECTION=pgsql -e DB_HOST=db -e DB_PORT=5432 -e DB_DATABASE=fisusu -e DB_USERNAME=fisusu -e DB_PASSWORD=smokepw \
   -e WALLET_ENABLED=false -e LOG_CHANNEL=stderr -e CACHE_STORE=file -e SESSION_DRIVER=file -e QUEUE_CONNECTION=sync "$REG/fisusu-api:$API_TAG" >/dev/null
-docker run -d --name web --network "$NET" -e DATA_SOURCE=api -e COOKIE_SECURE=false -e BACKEND_GRAPHQL_URL=http://api:8080/graphql -e ONBOARDING_FILE=/data/onboarding.jsonl "$REG/fisusu-web:$SOC_TAG" >/dev/null
+docker run -d --name web --network "$NET" -e DATA_SOURCE=api -e BACKEND_GRAPHQL_URL=http://api:8080/graphql -e ONBOARDING_FILE=/data/onboarding.jsonl "$REG/fisusu-web:$SOC_TAG" >/dev/null
 docker run -d --name bot --network "$NET" -e WAHA_URL=http://waha:3000 -e WAHA_API_KEY=k -e WEBHOOK_HMAC_KEY=0123456789abcdef -e BOT_PHONE=2348105334020 "$REG/fisusu-bot:$SOC_TAG" >/dev/null
 
 echo "== backend (waits for migrations on Postgres)"
@@ -43,16 +43,23 @@ check "arbitrary queries refused" "Unknown request" "$(c -X POST http://web:3002
 
 echo "== web to backend to Postgres, signed in"
 check "wrong password refused" "did not match" "$(c -X POST http://web:3002/api/auth/login -H 'content-type: application/json' -d '{"identifier":"smoke@example.com","password":"wrong-password"}')"
-check "login" '"ok":true' "$(c -c /w/jar -X POST http://web:3002/api/auth/login -H 'content-type: application/json' -d '{"identifier":"smoke@example.com","password":"smoke-password-1"}')"
-check "session knows who" "smoke@example.com" "$(c -b /w/jar http://web:3002/api/auth/session)"
-check "no circle yet" '"MyGroups":[]' "$(c -b /w/jar -X POST http://web:3002/api/gql -H 'content-type: application/json' -d '{"op":"MyGroups"}')"
+login="$(c -i -X POST http://web:3002/api/auth/login -H 'content-type: application/json' -d '{"identifier":"smoke@example.com","password":"smoke-password-1"}')"
+check "login" '"ok":true' "$login"
+# Cookies are carried by hand (the Secure flag rightly stops a client sending them over plain HTTP on this private network).
+cookies="$(grep -i '^set-cookie:' <<<"$login")"
+check "sign-in cookies are HttpOnly" "httponly" "${cookies,,}"
+check "sign-in cookies are Secure" "; secure" "${cookies,,}"
+check "sign-in cookies are SameSite=Lax" "samesite=lax" "${cookies,,}"
+COOKIE="$(sed -E 's/^[Ss]et-[Cc]ookie: ([^;]+);.*/\1/' <<<"$cookies" | tr -d '\r' | paste -sd';' - | sed 's/;/; /g')"
+check "session knows who" "smoke@example.com" "$(c -H "Cookie: $COOKIE" http://web:3002/api/auth/session)"
+check "no circle yet" '"MyGroups":[]' "$(c -H "Cookie: $COOKIE" -X POST http://web:3002/api/gql -H 'content-type: application/json' -d '{"op":"MyGroups"}')"
 CG='{"op":"CreateGroup","variables":{"input":{"name":"Smoke Circle","category":"friends_family","currency":"NGN","contribution_amount":20000,"contribution_frequency":"weekly","start_date":"2026-12-01","receive_mode":"direct","payment_method":"manual","min_members":3,"max_members":30}}}'
-created="$(c -b /w/jar -X POST http://web:3002/api/gql -H 'content-type: application/json' -d "$CG")"
+created="$(c -H "Cookie: $COOKIE" -X POST http://web:3002/api/gql -H 'content-type: application/json' -d "$CG")"
 check "circle created through the web app" '"receive_mode":"direct"' "$created"
 GID="$(sed -n 's/.*"CreateGroup":{"id":"\([^"]*\)".*/\1/p' <<<"$created")"
-check "dashboard query" '"name":"Smoke Circle"' "$(c -b /w/jar -X POST http://web:3002/api/gql -H 'content-type: application/json' -d "{\"op\":\"Dashboard\",\"variables\":{\"id\":\"$GID\",\"cycle\":1}}")"
+check "dashboard query" '"name":"Smoke Circle"' "$(c -H "Cookie: $COOKIE" -X POST http://web:3002/api/gql -H 'content-type: application/json' -d "{\"op\":\"Dashboard\",\"variables\":{\"id\":\"$GID\",\"cycle\":1}}")"
 check "wallets are off" "Wallets are not available" "$(c -X POST http://api:8080/graphql -H 'content-type: application/json' -d '{"query":"{ __typename }"}' >/dev/null; TOKEN="$(c -X POST http://api:8080/graphql -H 'content-type: application/json' -d '{"query":"mutation { Login(input:{identifier:\"smoke@example.com\",password:\"smoke-password-1\"}) { tokens { access_token } } }"}' | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')"; c -X POST http://api:8080/graphql -H 'content-type: application/json' -H "authorization: Bearer $TOKEN" -d '{"query":"{ MyWallet { id } }"}')"
-check "logout" '"ok":true' "$(c -b /w/jar -X POST http://web:3002/api/auth/logout)"
+check "logout" '"ok":true' "$(c -H "Cookie: $COOKIE" -X POST http://web:3002/api/auth/logout)"
 
 echo "== bot"
 check "bot is up (WhatsApp gateway absent, so unhealthy is expected)" '"whatsapp":"UNREACHABLE"' "$(c http://bot:4100/health)"

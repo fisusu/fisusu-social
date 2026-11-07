@@ -174,6 +174,8 @@ CRUD + CSV import API, with the dashboard following.
 - [x] Backend merged to `main` (flag, receive mode, receiver confirms, ledger guards); old Cloud Run deploy made manual-only. Migrations and the full seed flow verified on Postgres 16.
 - [x] WAHA bot service (`apps/bot`): signed webhooks, group connect with admin check, YES/STOP opt-in with one summary per group, private PAID/RECEIVED/BALANCE/TURN/STATUS, safe sending (rate limits, pause on WhatsApp limits, replies only), 60 tests against a fake WAHA
 - [ ] Bot to backend connection: a service identity for the bot and endpoints that act for a person by phone number (connect, join, report paid, receiver confirms, summaries)
+- [x] Images built for real in Google Cloud Build (web, bot, backend) and the full chain tested on Postgres with `deploy/smoke.sh`: 23 checks pass (2026-11-07)
+- [ ] **Blocked on GCP permissions:** the `projectx-deployer` key can build and push images but cannot create VMs, disks or firewall rules, enable APIs, or edit DNS. See the 'GCP access' note below.
 - [ ] First real run: create the VM, deploy, pair a WhatsApp number, connect one real group and check the payload shapes noted below
 - [ ] Admin web dashboard
 
@@ -215,3 +217,11 @@ CRUD + CSV import API, with the dashboard following.
 - **Backend uploads** use a Google Cloud Storage bucket; the VM has no bucket or credentials set up.
 - **API not published.** Only the web app reaches the backend, over the internal network. Publish `api.` with rate limiting before the mobile app needs it.
 - **Bot memory** is SQLite on the VM (Node's built-in `node:sqlite`, experimental). Fine for one VM; move to Postgres if the bot ever runs in several places.
+
+## GCP access (2026-11-07)
+
+- The key in the session (`projectx-deployer@projectx-513108`) is a Cloud Run style deployer. It **can**: Cloud Build, push/pull Artifact Registry, Secret Manager, Cloud Storage, create networks, subnets and addresses, Cloud Run, Cloud SQL. It **cannot**: create VMs or disks, create or change firewall rules, enable APIs (so IAP is off), edit DNS, read or set IAM.
+- Left behind in `projectx-513108` (free apart from nothing running): network `fisusu-net`, subnet `fisusu-subnet`; images `fisusu-web`, `fisusu-bot`, `fisusu-api` in Artifact Registry repo `projectx` (europe-west1); smoke-test logs in the `projectx-513108_cloudbuild` bucket under `smoke/`. The reserved IP was released again.
+- To finish the VM deployment either (A) grant that account `roles/compute.instanceAdmin.v1` and `roles/compute.securityAdmin` (and enable `iap.googleapis.com` with `roles/iap.tunnelResourceAccessor` for SSH), or (B) have a project owner run `deploy/provision-gcp.sh` and open ports 80 and 443 on `fisusu-net`.
+- The VM would live in the travel product's GCP project (`projectx`). A separate project would keep billing and blast radius apart. Decide before launch.
+- Cloud Run was possible with this key but is a poor fit for WAHA (it needs an always-on process and a disk for the WhatsApp session), so the single VM stays the plan.

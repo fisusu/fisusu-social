@@ -33,9 +33,7 @@ export interface Tokens {
   expires_in: number;
 }
 
-// Cookies are Secure in production (HTTPS only). COOKIE_SECURE=false exists only for the smoke test, which talks plain HTTP
-// on a private Docker network. Never set it on a real server.
-const secure = process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : process.env.NODE_ENV === 'production';
+const secure = process.env.NODE_ENV === 'production';
 export function setTokens(res: NextResponse, t: Tokens): void {
   res.cookies.set(AT, t.access_token, { httpOnly: true, sameSite: 'lax', secure, path: '/', maxAge: t.expires_in });
   res.cookies.set(RT, t.refresh_token, { httpOnly: true, sameSite: 'lax', secure, path: '/', maxAge: 60 * 60 * 24 * 30 });
