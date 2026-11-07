@@ -1,5 +1,6 @@
 'use client';
 
+import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
 import { Card, PageTitle } from '@/components/admin/ui';
 import { formatMoney, FREQUENCIES } from '@/lib/circle';
@@ -12,6 +13,7 @@ const modes: { value: ReceiveMode; title: string; body: string }[] = [
 
 export default function Settings() {
   const { state, dispatch } = useAdmin();
+  const auth = useAuth();
   const g = state.group;
   const rules: [string, string][] = [
     ['Contribution', `${formatMoney(g.amount, g.currency)} from each member`],
@@ -31,7 +33,7 @@ export default function Settings() {
           <div className="mt-5 space-y-3" role="radiogroup" aria-label="Payout mode">
             {modes.map((m) => (
               <label key={m.value} className="block cursor-pointer">
-                <input type="radio" name="mode" className="peer sr-only" checked={g.receiveMode === m.value} onChange={() => dispatch({ type: 'setReceiveMode', mode: m.value })} />
+                <input type="radio" name="mode" className="peer sr-only" checked={g.receiveMode === m.value} disabled={!auth.can('settings.manage')} onChange={() => void auth.guard('settings.manage', 'Change who receives the money', () => dispatch({ type: 'setReceiveMode', mode: m.value }))} />
                 <span className="block rounded-2xl border border-line bg-paper p-4 transition peer-checked:border-teal peer-checked:bg-teal-tint peer-focus-visible:ring-2 peer-focus-visible:ring-teal/40">
                   <span className="block font-semibold">{m.title}</span>
                   <span className="mt-0.5 block text-sm text-ink-soft">{m.body}</span>
@@ -39,7 +41,7 @@ export default function Settings() {
               </label>
             ))}
           </div>
-          <p className="mt-4 text-sm text-ink-soft">Changing this tells every member before the next round. Platform staff can switch the collector option off.</p>
+          <p className="mt-4 text-sm text-ink-soft">Changing this asks for a fresh code and tells every member before the next round. Platform staff can switch the collector option off.</p>
         </Card>
 
         <Card className="p-6 sm:p-8">

@@ -164,6 +164,7 @@ CRUD + CSV import API, with the dashboard following.
 
 - [x] Landing page (`apps/web`): Bricolage Grotesque + Hanken Grotesk, circle motif, calculator, multi-currency section, 3-step onboarding capture stored via `/api/onboarding`
 - [x] Group admin dashboard, demo data (`/admin`): Overview (ring, needs attention, activity), Payments (receiver confirms; admin override is logged and the receiver told), Members (invite, opt-in status, masked numbers), Schedule, Settings (payout mode). Logic in `lib/admin/model.ts` (pure, 9 tests).
+- [x] Admin security (demo, client-side): phone + WhatsApp code sign-in, authenticator-app 2FA (RFC 6238 TOTP, verified against the RFC test vectors and an independent implementation), 10 single-use backup codes (hashed), active sessions with revoke, idle sign-out (5/15/30/60 min), lockout after 5 wrong codes (15 min), roles (owner, treasurer, secretary, view only) with a permission table, fresh-code step-up for sensitive actions (valid 5 min), security activity log. Rules in `lib/auth/*` (pure, 12 tests).
 - [ ] Admin: connect to `fisusu/backend` GraphQL (replace the demo reducer), sign-in, real data
 - [ ] Admin: platform staff view (onboarding sign-ups, all groups, switch collector mode off)
 - [ ] Deploy stack on GCP VM (Caddy, web, backend, Postgres, Redis, WAHA)
@@ -177,3 +178,11 @@ CRUD + CSV import API, with the dashboard following.
 - **Receiver confirms:** in direct mode a payment counts when the receiver confirms on WhatsApp. The admin can override; every override is written to the activity log and the receiver is told.
 - **Reminders:** only members who have replied YES are messaged; capped at 3 per round; English or Pidgin preview before sending.
 - **Next:** map `AdminState` to the backend schema (groups, group_members, contributions, payout_slots, disputes), then replace `reducer` calls with GraphQL mutations (`MarkContributionPaid`, `ConfirmContribution`, `RejectContribution`, `SendContributionReminder`, `InviteMembers`). The backend currently lets the admin confirm contributions; it needs a receiver-confirms rule and a `receive_mode` field.
+
+### Security notes (admin)
+
+- **The demo enforces nothing for real.** Sign-in, 2FA, lockout and roles run in the browser and keep state in `sessionStorage`, so they show the flows and are covered by tests, but they must be re-implemented as server checks. `lib/auth/security.ts` and `lib/auth/totp.ts` are written to move into the backend unchanged in spirit (Laravel: Sanctum sessions, a `two_factor` table with the secret encrypted at rest, hashed backup codes, a `sessions` table, rate limits per phone and IP, a role policy per GraphQL mutation).
+- **WhatsApp code in the demo is shown on screen.** In production it is sent on WhatsApp only and never returned to the page. Codes expire in 10 minutes and are single use.
+- **TOTP secret** is shown once at setup (QR + manual key). Store it encrypted server-side; never log it.
+- **Step-up** (fresh code, valid 5 minutes) is required for: overriding a payment, changing the payout mode, changing the team, and changing security settings.
+- **Not built yet:** trusted-device "remember me", new-device sign-in alerts on WhatsApp, WebAuthn/passkeys, an admin-visible audit log with actor and IP, real session lists from the server, idle sign-out tested end to end (the rule is unit-tested).

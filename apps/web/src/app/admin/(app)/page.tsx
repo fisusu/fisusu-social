@@ -4,13 +4,15 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { CircleRing } from '@/components/circle-ring';
 import { ReminderPanel } from '@/components/admin/reminder-panel';
+import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
 import { btnDark, btnLine, Card, Chip, PageTitle, PayChip } from '@/components/admin/ui';
 import { formatMoney } from '@/lib/circle';
 import { memberOf, paymentOf, progress, receiverOf, roundDate, totalRounds } from '@/lib/admin/model';
 
 export default function Overview() {
-  const { state, dispatch } = useAdmin();
+  const { state } = useAdmin();
+  const auth = useAuth();
   const [reminding, setReminding] = useState<string[] | null>(null);
   const g = state.group;
   const p = progress(state);
@@ -36,7 +38,7 @@ export default function Overview() {
   return (
     <>
       <PageTitle eyebrow={`Round ${g.round} of ${totalRounds(state)} · due ${roundDate(g, g.round)}`} title={`${receiver?.name ?? 'Nobody'} receives ${money(p.expected)}`}>
-        <button type="button" className={btnDark} disabled={unpaid.length === 0} onClick={() => setReminding(unpaid.map((x) => x.memberId))}>
+        <button type="button" className={btnDark} disabled={unpaid.length === 0 || !auth.can('reminders.send')} onClick={() => setReminding(unpaid.map((x) => x.memberId))}>
           Remind {unpaid.length} to pay
         </button>
       </PageTitle>
@@ -98,7 +100,7 @@ export default function Overview() {
                         <div className="mt-1"><PayChip status={x.status} late={x.late} /></div>
                       </div>
                       {kind === 'unpaid' ? (
-                        <button type="button" className={btnLine} disabled={m.status !== 'active'} onClick={() => setReminding([m.id])}>
+                        <button type="button" className={btnLine} disabled={m.status !== 'active' || !auth.can('reminders.send')} onClick={() => setReminding([m.id])}>
                           {m.status === 'active' ? 'Remind' : 'Not joined'}
                         </button>
                       ) : (

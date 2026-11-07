@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 import { ReminderPanel } from '@/components/admin/reminder-panel';
+import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
 import { btnDark, btnLine, btnTeal, Card, field, PageTitle, PayChip } from '@/components/admin/ui';
 import { formatMoney } from '@/lib/circle';
+import { ROLE_LABEL } from '@/lib/auth/security';
 import { METHOD_LABEL, memberOf, receiverOf, roundDate, type Method } from '@/lib/admin/model';
 
 const METHODS = Object.keys(METHOD_LABEL) as Method[];
@@ -12,6 +14,9 @@ const REASONS = ['Amount was short', 'Cannot find the transfer', 'Wrong account'
 
 export default function Payments() {
   const { state, dispatch } = useAdmin();
+  const auth = useAuth();
+  const canConfirm = auth.can('payments.confirm');
+  const canRemind = auth.can('reminders.send');
   const g = state.group;
   const receiver = receiverOf(state);
   const [method, setMethod] = useState<Record<string, Method>>({});
@@ -23,7 +28,7 @@ export default function Payments() {
   return (
     <>
       <PageTitle eyebrow={`Round ${g.round} · due ${roundDate(g, g.round)}`} title="Payments">
-        <button type="button" className={btnDark} disabled={toPay.length === 0} onClick={() => setReminding(toPay)}>
+        <button type="button" className={btnDark} disabled={toPay.length === 0 || !canRemind} onClick={() => setReminding(toPay)}>
           Remind everyone who has not paid
         </button>
       </PageTitle>
@@ -33,6 +38,10 @@ export default function Payments() {
           ? `Members pay ${receiver?.name ?? 'the receiver'} directly. A payment counts when ${receiver?.name ?? 'the receiver'} confirms it on WhatsApp. You can step in if needed, but it is logged and ${receiver?.name ?? 'the receiver'} is told.`
           : 'Members pay the named collector, who confirms each payment and passes the pot on.'}
       </p>
+
+      {!canConfirm ? (
+        <p role="status" className="mb-6 rounded-2xl bg-sand px-4 py-3 text-sm text-ink-soft">Your role ({ROLE_LABEL[auth.role]}) cannot record or confirm payments. You can still look.</p>
+      ) : null}
 
       {reminding ? (
         <div className="mb-6">
@@ -71,28 +80,28 @@ export default function Payments() {
                         <option key={k} value={k}>{METHOD_LABEL[k]}</option>
                       ))}
                     </select>
-                    <button type="button" className={btnLine} disabled={m.status !== 'active'} onClick={() => dispatch({ type: 'report', memberId: m.id, method: method[m.id] ?? 'bank' })}>
+                    <button type="button" className={btnLine} disabled={m.status !== 'active' || !canConfirm} onClick={() => dispatch({ type: 'report', memberId: m.id, method: method[m.id] ?? 'bank' })}>
                       {m.name.split(' ')[0]} says they paid
                     </button>
-                    <button type="button" className={btnLine} disabled={m.status !== 'active'} onClick={() => setReminding([m.id])}>Remind</button>
+                    <button type="button" className={btnLine} disabled={m.status !== 'active' || !canRemind} onClick={() => setReminding([m.id])}>Remind</button>
                   </div>
                 ) : null}
 
                 {x.status === 'reported' ? (
                   <div className="mt-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <button type="button" className={btnTeal} onClick={() => dispatch({ type: 'confirm', memberId: m.id, by: 'receiver' })}>
+                      <button type="button" className={btnTeal} disabled={!canConfirm} onClick={() => dispatch({ type: 'confirm', memberId: m.id, by: 'receiver' })}>
                         {receiver?.name.split(' ')[0]} replied RECEIVED
                       </button>
-                      <button type="button" className={btnLine} onClick={() => setOpen({ id: m.id, kind: 'override' })}>Confirm as admin…</button>
-                      <button type="button" className={btnLine} onClick={() => setOpen({ id: m.id, kind: 'reject' })}>Not received…</button>
+                      <button type="button" className={btnLine} disabled={!auth.can('payments.override')} onClick={() => setOpen({ id: m.id, kind: 'override' })}>Confirm as admin…</button>
+                      <button type="button" className={btnLine} disabled={!canConfirm} onClick={() => setOpen({ id: m.id, kind: 'reject' })}>Not received…</button>
                     </div>
                     <p className="mt-2 text-xs text-ink-soft">Demo: in the live product the first button is the receiver replying on WhatsApp.</p>
                     {open?.id === m.id && open.kind === 'override' ? (
                       <div className="mt-3 rounded-2xl bg-amber-tint p-4 text-sm">
                         <p>You are confirming on {receiver?.name}’s behalf. This is recorded in the activity log and {receiver?.name} is told.</p>
                         <div className="mt-3 flex gap-2">
-                          <button type="button" className={btnDark} onClick={() => { dispatch({ type: 'confirm', memberId: m.id, by: 'admin' }); setOpen(null); }}>Confirm anyway</button>
+                          <button type="button" className={btnDark} onClick={() => { const id = m.id; setOpen(null); void auth.guard('payments.override', 'Confirm a payment on the receiver’s behalf', () => dispatch({ type: 'confirm', memberId: id, by: 'admin' })); }}>Confirm anyway</button>
                           <button type="button" className={btnLine} onClick={() => setOpen(null)}>Cancel</button>
                         </div>
                       </div>

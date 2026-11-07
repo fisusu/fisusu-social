@@ -74,6 +74,7 @@ export type Action =
   | { type: 'addMember'; name: string; phone: string; city?: string }
   | { type: 'resendInvite'; memberId: string }
   | { type: 'setReceiveMode'; mode: ReceiveMode }
+  | { type: 'toast'; text: string }
   | { type: 'dismissToast' };
 
 const member = (id: string, order: number, name: string, phone: string, city: string, status: MemberStatus = 'active'): Member => ({
@@ -213,6 +214,8 @@ export function reducer(s: AdminState, a: Action): AdminState {
           : 'Payout mode changed to straight to the receiver. Every member is told before the next round.';
       return { ...s, group: { ...s.group, receiveMode: a.mode }, ...log(s, text), toast: 'Saved. Members will be told.' };
     }
+    case 'toast':
+      return { ...s, toast: a.text };
     case 'dismissToast':
       return { ...s, toast: null };
   }

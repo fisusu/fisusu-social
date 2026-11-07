@@ -3,19 +3,24 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Logo } from '@/components/logo';
+import { useAuth } from './auth';
 import { useAdmin } from './store';
+import { ROLES, ROLE_LABEL, type AdminRole } from '@/lib/auth/security';
 
 const nav = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/payments', label: 'Payments' },
   { href: '/admin/members', label: 'Members' },
   { href: '/admin/schedule', label: 'Schedule' },
+  { href: '/admin/team', label: 'Team' },
   { href: '/admin/settings', label: 'Settings' },
+  { href: '/admin/security', label: 'Security' },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { state, dispatch } = useAdmin();
+  const auth = useAuth();
   const active = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href));
 
   return (
@@ -39,9 +44,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="hidden px-6 pt-8 text-xs leading-relaxed text-ink-soft lg:block">
-          <p className="font-semibold text-ink">{state.group.name}</p>
-          <p className="mt-1">Signed in as the group admin</p>
+        <div className="px-4 pb-4 pt-2 text-xs leading-relaxed text-ink-soft lg:px-6 lg:pt-8">
+          <p className="hidden font-semibold text-ink lg:block">{state.group.name}</p>
+          <label htmlFor="view-as" className="mt-1 block lg:mt-3">View as (demo)</label>
+          <select id="view-as" value={auth.role} onChange={(e) => auth.setRole(e.target.value as AdminRole)} className="mt-1 w-full rounded-lg border border-line bg-paper px-2.5 py-1.5 text-sm text-ink">
+            {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+          </select>
+          <button type="button" onClick={() => auth.signOut()} className="mt-3 w-full rounded-lg border border-line px-2.5 py-1.5 text-left text-sm font-medium text-ink hover:border-ink/40">Sign out</button>
         </div>
       </aside>
 

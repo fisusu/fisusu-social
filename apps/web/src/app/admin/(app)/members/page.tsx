@@ -1,12 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
 import { btnDark, btnLine, Card, Chip, field, PageTitle } from '@/components/admin/ui';
 import { maskPhone } from '@/lib/admin/model';
 
 export default function Members() {
   const { state, dispatch } = useAdmin();
+  const auth = useAuth();
+  const manage = auth.can('members.manage');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const active = state.members.filter((m) => m.status === 'active').length;
@@ -32,7 +35,7 @@ export default function Members() {
                   {m.status === 'active' ? <Chip tone="teal">On WhatsApp</Chip> : <Chip tone="amber">Waiting for YES</Chip>}
                   {m.bankVerified ? <Chip tone="sand">Bank verified</Chip> : <Chip tone="sand">Bank not added</Chip>}
                   {m.status === 'invited' ? (
-                    <button type="button" className={btnLine} onClick={() => dispatch({ type: 'resendInvite', memberId: m.id })}>Resend invite</button>
+                    <button type="button" className={btnLine} disabled={!manage} onClick={() => dispatch({ type: 'resendInvite', memberId: m.id })}>Resend invite</button>
                   ) : null}
                 </div>
               </li>
@@ -62,7 +65,8 @@ export default function Members() {
                 <input id="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234 801 234 5678" className={`${field} mt-1.5`} autoComplete="off" />
                 {phone && !phoneOk ? <p className="mt-1.5 text-sm text-red-700">Enter the number with its country code.</p> : null}
               </div>
-              <button type="submit" className={btnDark} disabled={name.trim().length < 2 || !phoneOk}>Send invite</button>
+              <button type="submit" className={btnDark} disabled={!manage || name.trim().length < 2 || !phoneOk}>Send invite</button>
+              {!manage ? <p className="text-xs text-ink-soft">Your role cannot invite members.</p> : null}
               <p className="text-xs leading-relaxed text-ink-soft">They are only added once they reply YES on WhatsApp. Nobody is messaged about the money before that.</p>
             </form>
           </Card>
