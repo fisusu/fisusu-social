@@ -162,7 +162,8 @@ CRUD + CSV import API, with the dashboard following.
 
 ## Status
 
-- [x] Landing page with pilot waitlist (`apps/web`)
+- [x] Landing page (`apps/web`): Bricolage Grotesque + Hanken Grotesk, circle motif, calculator, multi-currency section, 3-step onboarding capture stored via `/api/onboarding`
+- [ ] Admin: group-admin dashboard (see admin plan in this file once agreed)
 - [ ] Deploy stack on GCP VM (Caddy, web, backend, Postgres, Redis, WAHA)
 - [ ] Backend: `WALLET_ENABLED` flag, new DB, redeploy from git
 - [ ] WAHA bot service: `/connect`, member import and opt-in, reminders

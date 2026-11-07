@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Bricolage_Grotesque, Hanken_Grotesk } from 'next/font/google';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display-face', display: 'swap' });
+const body = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-body-face', display: 'swap' });
 
 const description =
   'Fisusu keeps the book for your Esusu, Ajo or Adashe group inside WhatsApp: who has paid, whose turn it is, and gentle reminders. You stay in charge.';
@@ -25,7 +26,7 @@ export const viewport: Viewport = { themeColor: '#0f766e' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>{children}</body>
     </html>
   );

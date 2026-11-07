@@ -16,7 +16,10 @@ Everything customers see says **Fisusu**. Esusu/Ajo/Adashe savings-group platfor
 - Deploy: one GCP Compute Engine VM, Docker Compose, Caddy.
 
 ## Design
-Warm paper background `#faf8f3`, ink `#14231f`, brand teal `#0f766e`, amber accent `#f0a85c`, Inter. Real photography from the mobile app's onboarding assets. Mobile-first; no horizontal overflow at 390px.
+Follow the project skill `.claude/skills/frontend-design` (distinctive type, one clear idea, no generic AI look). Brand tokens stay fixed: warm paper `#faf8f3`, ink `#14231f`, teal `#0f766e`, amber `#f0a85c`. Type: Bricolage Grotesque (display) + Hanken Grotesk (body). Signature motif: **the circle**, a ring of dots (from the logo) showing who has paid and who receives this round. Real photography from the mobile app's onboarding assets. Mobile-first; no horizontal overflow at 390px. Layout cues from payd.money: plain hero with an example "payment received" card, in/out lists, a calculator, a safety section.
+
+## Onboarding capture
+The landing page collects onboarding itself (`#start`): role, group details, who receives each round's money, name, WhatsApp number, language and an explicit opt-in. Stored by `/api/onboarding` as JSON lines (`ONBOARDING_FILE`); move to the backend database when it exists. Phone numbers are never logged.
 
 ## Working rules
 1. Small commits. Run `pnpm typecheck`, `pnpm test` and `pnpm build` before committing.

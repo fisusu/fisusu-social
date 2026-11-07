@@ -1,12 +1,12 @@
 import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
-import { createLimiter, waitlistSchema } from '@/lib/waitlist';
+import { createLimiter, onboardingSchema } from '@/lib/onboarding';
 
 export const runtime = 'nodejs';
 
 const allow = createLimiter(5, 60_000);
-const FILE = process.env.WAITLIST_FILE ?? path.join(process.cwd(), 'data', 'waitlist.jsonl');
+const FILE = process.env.ONBOARDING_FILE ?? path.join(process.cwd(), 'data', 'onboarding.jsonl');
 
 export async function POST(req: Request) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
 
-  const parsed = waitlistSchema.safeParse(body);
+  const parsed = onboardingSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? 'Please check your details' },
@@ -29,12 +29,13 @@ export async function POST(req: Request) {
     );
   }
 
-  const { name, whatsapp, groupSize } = parsed.data;
+  const { website: _honeypot, ...record } = parsed.data;
   try {
     await mkdir(path.dirname(FILE), { recursive: true });
-    await appendFile(FILE, JSON.stringify({ name, whatsapp, groupSize, at: new Date().toISOString() }) + '\n');
+    await appendFile(FILE, JSON.stringify({ ...record, consentAt: new Date().toISOString() }) + '\n');
   } catch (e) {
-    console.error('ALERT waitlist write failed', e instanceof Error ? e.message : 'unknown');
+    // Never log the record itself: it holds a phone number.
+    console.error('ALERT onboarding write failed', e instanceof Error ? e.message : 'unknown');
     return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
   return NextResponse.json({ ok: true });
