@@ -3,6 +3,7 @@
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
+import { useAdmin } from '@/components/admin/store';
 import { btnDark, btnLine, btnTeal, Card, Chip, field, PageTitle } from '@/components/admin/ui';
 import { IDLE_OPTIONS } from '@/lib/auth/security';
 import { otpauthUri } from '@/lib/auth/totp';
@@ -25,6 +26,7 @@ const ago = (t: number) => {
 
 export default function Security() {
   const a = useAuth();
+  const { api } = useAdmin();
   const [setup, setSetup] = useState<{ secret: string } | null>(null);
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
@@ -51,6 +53,11 @@ export default function Security() {
   return (
     <>
       <PageTitle eyebrow="Account" title="Security" />
+      {api ? (
+        <p role="status" className="mb-6 rounded-2xl bg-amber-tint px-4 py-3 text-sm text-amber-ink">
+          Not connected to the server yet. Nothing you change here is saved or enforced. Sign-in protection and roles are still being built.
+        </p>
+      ) : null}
       <div className="grid gap-6">
         <Card className="p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-3">

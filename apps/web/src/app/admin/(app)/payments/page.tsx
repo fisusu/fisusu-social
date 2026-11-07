@@ -13,7 +13,7 @@ const METHODS = Object.keys(METHOD_LABEL) as Method[];
 const REASONS = ['Amount was short', 'Cannot find the transfer', 'Wrong account'];
 
 export default function Payments() {
-  const { state, dispatch } = useAdmin();
+  const { state, dispatch, api } = useAdmin();
   const auth = useAuth();
   const canConfirm = auth.can('payments.confirm');
   const canRemind = auth.can('reminders.send');
@@ -66,7 +66,7 @@ export default function Payments() {
                       {isReceiver ? <span className="ml-2 rounded-full bg-amber px-2 py-0.5 text-xs font-semibold text-ink">Receives</span> : null}
                     </p>
                     <p className="mt-0.5 text-sm text-ink-soft">
-                      {x.method ? `${METHOD_LABEL[x.method]}${x.detail ? ` · ${x.detail}` : ''}` : m.status === 'invited' ? 'Has not joined on WhatsApp yet' : formatMoney(g.amount, g.currency) + ' due'}
+                      {x.method ? `${METHOD_LABEL[x.method]}${x.detail ? ` · ${x.detail}` : ''}` : m.status === 'invited' ? 'Has not joined yet' : x.status === 'confirmed' ? 'Paid' : x.status === 'reported' ? 'Marked as paid' : formatMoney(g.amount, g.currency) + ' due'}
                       {x.status === 'confirmed' && x.confirmedBy ? ` · confirmed by ${x.confirmedBy === 'receiver' ? receiver?.name : 'you (override)'}` : ''}
                       {x.status === 'rejected' && x.reason ? ` · ${x.reason}` : ''}
                     </p>
@@ -75,7 +75,14 @@ export default function Payments() {
                   <PayChip status={x.status} late={x.late} />
                 </div>
 
-                {x.status === 'due' || x.status === 'rejected' ? (
+                {(x.status === 'due' || x.status === 'rejected') && api ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <button type="button" className={btnLine} disabled={m.status !== 'active' || !canRemind} onClick={() => setReminding([m.id])}>Remind</button>
+                    <span className="text-xs text-ink-soft">{m.name.split(' ')[0]} marks their own payment as paid.</span>
+                  </div>
+                ) : null}
+
+                {(x.status === 'due' || x.status === 'rejected') && !api ? (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <label className="sr-only" htmlFor={`method-${m.id}`}>How {m.name} paid</label>
                     <select id={`method-${m.id}`} className={`${field} !w-auto !py-2 text-sm`} value={method[m.id] ?? 'bank'} onChange={(e) => setMethod({ ...method, [m.id]: e.target.value as Method })}>
@@ -93,13 +100,19 @@ export default function Payments() {
                 {x.status === 'reported' ? (
                   <div className="mt-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <button type="button" className={btnTeal} disabled={!canConfirm} onClick={() => dispatch({ type: 'confirm', memberId: m.id, by: 'receiver' })}>
-                        {receiver?.name.split(' ')[0]} replied RECEIVED
-                      </button>
-                      <button type="button" className={btnLine} disabled={!auth.can('payments.override')} onClick={() => setOpen({ id: m.id, kind: 'override' })}>Confirm as admin…</button>
+                      {api?.me?.isReceiver ? (
+                        <button type="button" className={btnTeal} disabled={!canConfirm || api.busy} onClick={() => dispatch({ type: 'confirm', memberId: m.id, by: 'receiver' })}>
+                          I received this
+                        </button>
+                      ) : !api ? (
+                        <button type="button" className={btnTeal} disabled={!canConfirm} onClick={() => dispatch({ type: 'confirm', memberId: m.id, by: 'receiver' })}>
+                          {receiver?.name.split(' ')[0]} replied RECEIVED
+                        </button>
+                      ) : null}
+                      <button type="button" className={btnLine} disabled={!auth.can('payments.override') || api?.me?.isReceiver} onClick={() => setOpen({ id: m.id, kind: 'override' })}>Confirm as admin…</button>
                       <button type="button" className={btnLine} disabled={!canConfirm} onClick={() => setOpen({ id: m.id, kind: 'reject' })}>Not received…</button>
                     </div>
-                    <p className="mt-2 text-xs text-ink-soft">Demo: in the live product the first button is the receiver replying on WhatsApp.</p>
+                    {!api ? <p className="mt-2 text-xs text-ink-soft">Demo: in the live product the first button is the receiver replying on WhatsApp.</p> : api.me?.isReceiver ? null : <p className="mt-2 text-xs text-ink-soft">{receiver?.name.split(' ')[0]} confirms this on their own device. You can step in if needed.</p>}
                     {open?.id === m.id && open.kind === 'override' ? (
                       <div className="mt-3 rounded-2xl bg-amber-tint p-4 text-sm">
                         <p>You are confirming on {receiver?.name}’s behalf. This is recorded in the activity log and {receiver?.name} is told.</p>

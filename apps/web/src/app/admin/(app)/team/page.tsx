@@ -2,11 +2,13 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
+import { useAdmin } from '@/components/admin/store';
 import { Avatar, btnDark, btnLine, Card, Chip, field, PageTitle } from '@/components/admin/ui';
 import { PERMISSIONS, PERMISSION_LABEL, ROLES, ROLE_BLURB, ROLE_LABEL, can, maskNumber, type AdminRole } from '@/lib/auth/security';
 
 export default function Team() {
   const a = useAuth();
+  const { api } = useAdmin();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<AdminRole>('treasurer');
@@ -16,6 +18,11 @@ export default function Team() {
   return (
     <>
       <PageTitle eyebrow="Co-admins" title="Team" />
+      {api ? (
+        <p role="status" className="mb-6 rounded-2xl bg-amber-tint px-4 py-3 text-sm text-amber-ink">
+          Not connected to the server yet. Nothing you change here is saved or enforced. Sign-in protection and roles are still being built.
+        </p>
+      ) : null}
       <p className="mb-6 max-w-2xl text-ink-soft">Share the work without sharing everything. A treasurer can confirm payments but not change the rules. Nobody on the team receives the pot unless it is their turn.</p>
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card>

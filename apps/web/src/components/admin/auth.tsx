@@ -77,7 +77,7 @@ interface Ctx {
 const C = createContext<Ctx | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { dispatch } = useAdmin();
+  const { dispatch, api } = useAdmin();
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -279,10 +279,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [ready, signedIn, notice, sec, role, setRole, can, guard, requestCode, verifyFirst, verifySecond, lockedMinutes, completeSignIn, signOut, touch, begin2fa, confirm2fa, disable2fa, revokeSession, revokeOthers, setIdle, addTeam, setTeamRole, removeTeam],
   );
 
+  // Connected mode: the backend decides who is signed in and what they may do, so the demo's
+  // sign-in, roles and re-verification prompts are replaced (a fake prompt would only mislead).
+  const apiCan = useCallback(
+    (p: Permission) => {
+      const me = api?.me;
+      if (!me) return false;
+      if (me.isAdmin) return p !== 'team.manage' && p !== 'security.manage';
+      return me.isReceiver && p === 'payments.confirm';
+    },
+    [api?.me],
+  );
+  const apiGuard = useCallback(
+    async (p: Permission, _reason: string, fn: () => void) => {
+      if (!apiCan(p)) {
+        dispatch({ type: 'toast', text: 'Your role cannot do this. Ask the group admin.' });
+        return;
+      }
+      fn();
+    },
+    [apiCan, dispatch],
+  );
+  const merged: Ctx =
+    api
+      ? {
+          ...value,
+          ready: api.session !== 'loading',
+          signedIn: api.session === 'signedIn',
+          notice: null,
+          role: api.me?.isAdmin ? 'owner' : 'viewer',
+          can: apiCan,
+          guard: apiGuard,
+          signOut: () => void api.signOut(),
+        }
+      : value;
+
   return (
-    <C.Provider value={value}>
+    <C.Provider value={merged}>
       {children}
-      {dialog ? <StepUpDialog reason={dialog.reason} onDone={dialog.resolve} /> : null}
+      {dialog && !api ? <StepUpDialog reason={dialog.reason} onDone={dialog.resolve} /> : null}
     </C.Provider>
   );
 }

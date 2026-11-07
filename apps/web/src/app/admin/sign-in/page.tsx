@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
+import { useAdmin } from '@/components/admin/store';
 import { Logo } from '@/components/logo';
 
 const input =
@@ -11,7 +12,53 @@ const btn = 'inline-flex w-full items-center justify-center rounded-full bg-bran
 
 type Step = 'phone' | 'code' | 'totp';
 
+function ApiSignIn() {
+  const { api } = useAdmin();
+  const router = useRouter();
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (api?.session === 'signedIn') router.replace('/admin');
+  }, [api?.session, router]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!api) return;
+    setErr('');
+    setBusy(true);
+    const problem = await api.signIn(identifier, password);
+    setBusy(false);
+    if (problem) { setPassword(''); setErr(problem); }
+  }
+
+  return (
+    <main className="grid min-h-screen place-items-center px-4 py-10">
+      <div className="w-full max-w-md">
+        <Logo />
+        <form onSubmit={submit} className="mt-8 rounded-3xl border border-line bg-card p-7 sm:p-9" noValidate>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Sign in to your group</h1>
+          <p className="mt-3 text-ink-soft">Use the email or phone number and password from your Fisusu account.</p>
+          <label htmlFor="si-id" className="mt-6 block text-sm font-medium">Email or phone number</label>
+          <input id="si-id" autoFocus autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={input} />
+          <label htmlFor="si-pw" className="mt-4 block text-sm font-medium">Password</label>
+          <input id="si-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
+          {err ? <p role="alert" className="mt-4 text-sm font-medium text-danger">{err}</p> : null}
+          <button type="submit" disabled={busy || identifier.trim().length < 3 || password.length < 1} className={`${btn} mt-6`}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        </form>
+      </div>
+    </main>
+  );
+}
+
 export default function SignIn() {
+  const { api } = useAdmin();
+  return api ? <ApiSignIn /> : <DemoSignIn />;
+}
+
+function DemoSignIn() {
   const a = useAuth();
   const router = useRouter();
   const [step, setStep] = useState<Step>('phone');

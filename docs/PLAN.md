@@ -166,7 +166,9 @@ CRUD + CSV import API, with the dashboard following.
 - [x] Group admin dashboard, demo data (`/admin`): Overview (ring, needs attention, activity), Payments (receiver confirms; admin override is logged and the receiver told), Members (invite, opt-in status, masked numbers), Schedule, Settings (payout mode). Logic in `lib/admin/model.ts` (pure, 9 tests).
 - [x] Admin security (demo, client-side): phone + WhatsApp code sign-in, authenticator-app 2FA (RFC 6238 TOTP, verified against the RFC test vectors and an independent implementation), 10 single-use backup codes (hashed), active sessions with revoke, idle sign-out (5/15/30/60 min), lockout after 5 wrong codes (15 min), roles (owner, treasurer, secretary, view only) with a permission table, fresh-code step-up for sensitive actions (valid 5 min), security activity log. Rules in `lib/auth/*` (pure, 12 tests).
 - [x] Dark mode (landing and admin, system + manual), admin account menu at bottom right (Settings, Team, Security, appearance, view-as, sign out), summary tiles, avatars, ambient glow
-- [ ] Admin: connect to `fisusu/backend` GraphQL (replace the demo reducer), sign-in, real data
+- [x] Admin connected to `fisusu/backend` (`DATA_SOURCE=api`): password sign-in via HttpOnly-cookie BFF, circle overview, payments (receiver confirms, admin override), reminders, invites, approvals, activation, create circle. Verified end to end against the real backend as admin, receiver and member.
+- [x] Backend (branch `feat/receiver-confirms-and-wallet-flag`, not merged, not deployed): `WALLET_ENABLED` off by default, `receive_mode`, receiver-confirms rule with flagged admin override, ledger guards, activation bug fix, 8 feature tests
+- [ ] Merge the backend branch, deploy to the VM with a new database, point `BACKEND_GRAPHQL_URL` at it
 - [ ] Admin: platform staff view (onboarding sign-ups, all groups, switch collector mode off)
 - [ ] Deploy stack on GCP VM (Caddy, web, backend, Postgres, Redis, WAHA)
 - [ ] Backend: `WALLET_ENABLED` flag, new DB, redeploy from git
@@ -187,3 +189,16 @@ CRUD + CSV import API, with the dashboard following.
 - **TOTP secret** is shown once at setup (QR + manual key). Store it encrypted server-side; never log it.
 - **Step-up** (fresh code, valid 5 minutes) is required for: overriding a payment, changing the payout mode, changing the team, and changing security settings.
 - **Not built yet:** trusted-device "remember me", new-device sign-in alerts on WhatsApp, WebAuthn/passkeys, an admin-visible audit log with actor and IP, real session lists from the server, idle sign-out tested end to end (the rule is unit-tested).
+
+## Connected mode: findings and open questions (2026-11-07)
+
+- **The backend lock file needs PHP 8.4** (Symfony 8). Dockerfile already uses 8.4. Locally on 8.3 I resolved dependencies without committing the lock.
+- **The ledger is append-only** and mutations returned the original row, so the UI could not tell a payment had changed. Now they return the new row and all checks use the newest row (a confirmed payment can no longer be marked paid again).
+- **Activation crashed** if a payout order was set first (duplicate slots). Fixed.
+- **Receiver's own share:** the backend counts the receiver as a payer too (pot = amount x members), so "Confirmed" never reaches all members until the receiver marks and confirms their own share. Decide: auto-confirm the receiver's own contribution in the backend, or exclude it from the count.
+- **Roles:** the backend only knows group `admin` and `member`. Co-admin roles (treasurer, secretary), 2FA, sessions and step-up are still demo-only; Security and Team say so.
+- **Members are joined by the backend in three steps** (accept invite, admin approves, member accepts rules). The WhatsApp flow should do all three from one "YES" where the admin has pre-approved.
+- **Invites by phone** are stored without a name; the dashboard shows the number until they join.
+- **Amounts** are shown in whole units (naira); kobo are rounded. Revisit if a group needs decimals.
+- **Dashboard queries** fetch the current cycle only; the schedule uses the payout slots.
+- **Not wired yet:** removing members, payout confirmation (`MarkPayoutSent`, `ConfirmPayoutReceived`), disputes, resending invites, switching between several circles in the UI.

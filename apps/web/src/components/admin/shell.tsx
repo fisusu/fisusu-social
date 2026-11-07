@@ -17,7 +17,7 @@ const nav = [
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const { state, dispatch } = useAdmin();
+  const { state, dispatch, api } = useAdmin();
   const g = state.group;
   const p = progress(state);
   const active = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href));
@@ -28,7 +28,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <aside className="border-b border-line bg-card/80 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
         <div className="flex items-center justify-between gap-3 px-5 py-4 lg:flex-col lg:items-start lg:gap-3 lg:px-6 lg:pb-2 lg:pt-6">
           <Logo />
-          <span className="whitespace-nowrap rounded-full bg-amber-tint px-2.5 py-0.5 text-xs font-medium text-amber-ink">Demo data</span>
+          {api ? (
+            <span className="whitespace-nowrap rounded-full bg-teal-tint px-2.5 py-0.5 text-xs font-medium text-teal-deep">Connected</span>
+          ) : (
+            <span className="whitespace-nowrap rounded-full bg-amber-tint px-2.5 py-0.5 text-xs font-medium text-amber-ink">Demo data</span>
+          )}
         </div>
 
         <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-4 lg:pb-0 lg:pt-4">
@@ -56,7 +60,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{g.name}</p>
-                <p className="text-xs text-ink-soft">Round {g.round} of {totalRounds(state)} · due {roundDate(g, g.round)}</p>
+                <p className="text-xs text-ink-soft">{g.status && g.status !== 'active' ? `Not started yet` : `Round ${g.round} of ${totalRounds(state)} · due ${roundDate(g, g.round)}`}</p>
               </div>
             </div>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sand" role="img" aria-label={`${pct}% of payments confirmed this round`}>

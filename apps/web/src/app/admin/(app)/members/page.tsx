@@ -7,7 +7,7 @@ import { Avatar, btnDark, btnLine, Card, Chip, field, PageTitle } from '@/compon
 import { maskPhone } from '@/lib/admin/model';
 
 export default function Members() {
-  const { state, dispatch } = useAdmin();
+  const { state, dispatch, api } = useAdmin();
   const auth = useAuth();
   const manage = auth.can('members.manage');
   const [name, setName] = useState('');
@@ -35,9 +35,12 @@ export default function Members() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {m.status === 'active' ? <Chip tone="teal">On WhatsApp</Chip> : <Chip tone="amber">Waiting for YES</Chip>}
-                  {m.bankVerified ? <Chip tone="sand">Bank verified</Chip> : <Chip tone="sand">Bank not added</Chip>}
-                  {m.status === 'invited' ? (
+                  {m.status === 'active' ? <Chip tone="teal">{api ? 'Joined' : 'On WhatsApp'}</Chip> : api && m.apiStatus === 'pending_approval' ? <Chip tone="amber">Needs your approval</Chip> : api && m.apiStatus === 'pending_rules' ? <Chip tone="amber">Reading the rules</Chip> : <Chip tone="amber">{api ? 'Invited' : 'Waiting for YES'}</Chip>}
+                  {!m.invitation ? (m.bankVerified ? <Chip tone="sand">Bank added</Chip> : <Chip tone="sand">Bank not added</Chip>) : null}
+                  {api && m.apiStatus === 'pending_approval' && auth.can('members.manage') ? (
+                    <button type="button" className={btnDark} disabled={api.busy} onClick={() => dispatch({ type: 'approveMember', memberId: m.id })}>Approve</button>
+                  ) : null}
+                  {!api && m.status === 'invited' ? (
                     <button type="button" className={btnLine} disabled={!manage} onClick={() => dispatch({ type: 'resendInvite', memberId: m.id })}>Resend invite</button>
                   ) : null}
                 </div>

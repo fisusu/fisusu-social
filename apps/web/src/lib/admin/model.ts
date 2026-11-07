@@ -17,6 +17,11 @@ export interface Member {
   /** Payout position: 1 receives in round 1. */
   order: number;
   bankVerified: boolean;
+  /** Connected mode only: the backend's status (pending_approval, pending_rules, active) and the user id. */
+  apiStatus?: string;
+  userId?: string;
+  /** Connected mode only: an invitation nobody has accepted yet. */
+  invitation?: boolean;
 }
 
 export type PayStatus = 'due' | 'reported' | 'confirmed' | 'rejected';
@@ -37,6 +42,8 @@ export interface Payment {
   late?: boolean;
   confirmedBy?: 'receiver' | 'admin';
   reason?: string;
+  /** Connected mode only: id of the original contribution row, which the backend's mutations take. */
+  ref?: string;
 }
 
 export interface Group {
@@ -49,6 +56,12 @@ export interface Group {
   round: number;
   receiveMode: ReceiveMode;
   graceDays: number;
+  /** Connected mode only. */
+  id?: string;
+  status?: string;
+  totalCycles?: number;
+  inviteCode?: string;
+  minMembers?: number;
 }
 
 export interface Activity {
@@ -73,6 +86,7 @@ export type Action =
   | { type: 'remind'; memberIds: string[] }
   | { type: 'addMember'; name: string; phone: string; city?: string }
   | { type: 'resendInvite'; memberId: string }
+  | { type: 'approveMember'; memberId: string }
   | { type: 'setReceiveMode'; mode: ReceiveMode }
   | { type: 'toast'; text: string }
   | { type: 'dismissToast' };
@@ -137,7 +151,7 @@ const log = (s: AdminState, text: string): Pick<AdminState, 'activity' | 'nextId
 export const memberOf = (s: AdminState, id: string) => s.members.find((m) => m.id === id);
 export const receiverOf = (s: AdminState): Member | undefined => s.members.find((m) => m.order === s.group.round);
 export const paymentOf = (s: AdminState, id: string) => s.payments.find((p) => p.memberId === id);
-export const totalRounds = (s: AdminState) => s.members.length;
+export const totalRounds = (s: AdminState) => s.group.totalCycles || s.members.length;
 
 export function reducer(s: AdminState, a: Action): AdminState {
   switch (a.type) {
@@ -205,6 +219,11 @@ export function reducer(s: AdminState, a: Action): AdminState {
       const m = memberOf(s, a.memberId);
       if (!m || m.status !== 'invited') return s;
       return { ...s, ...log(s, `Invite sent again to ${m.name}.`), toast: `Invite sent again to ${m.name}.` };
+    }
+    case 'approveMember': {
+      const m = memberOf(s, a.memberId);
+      if (!m) return s;
+      return { ...s, members: s.members.map((x) => (x.id === m.id ? { ...x, status: 'active' as const, bankVerified: true } : x)), ...log(s, `${m.name} was approved.`), toast: `${m.name} was approved.` };
     }
     case 'setReceiveMode': {
       if (a.mode === s.group.receiveMode) return s;

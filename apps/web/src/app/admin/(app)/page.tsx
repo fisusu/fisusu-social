@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
 import { IconAlert, IconCheck, IconClock, IconMoney } from '@/components/admin/icons';
 import { ReminderPanel } from '@/components/admin/reminder-panel';
+import { SetupPanel } from '@/components/admin/setup-panel';
 import { useAdmin } from '@/components/admin/store';
 import { Avatar, btnDark, btnLine, Card, Chip, Kpi, PageTitle, PayChip } from '@/components/admin/ui';
 import { CircleRing } from '@/components/circle-ring';
@@ -12,7 +13,7 @@ import { formatMoney } from '@/lib/circle';
 import { memberOf, paymentOf, progress, receiverOf, roundDate, totalRounds } from '@/lib/admin/model';
 
 export default function Overview() {
-  const { state } = useAdmin();
+  const { state, api } = useAdmin();
   const auth = useAuth();
   const [reminding, setReminding] = useState<string[] | null>(null);
   const g = state.group;
@@ -37,6 +38,8 @@ export default function Overview() {
     ...awaiting.map((x) => ({ x, kind: 'awaiting' as const })),
   ].sort((a, b) => Number(!!b.x.late) - Number(!!a.x.late));
   const canRemind = auth.can('reminders.send');
+
+  if (api && state.group.status && state.group.status !== 'active') return <SetupPanel />;
 
   return (
     <>

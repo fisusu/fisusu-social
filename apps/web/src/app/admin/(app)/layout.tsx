@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { ApiGate } from '@/components/admin/api-gate';
 import { useAuth } from '@/components/admin/auth';
 import { Shell } from '@/components/admin/shell';
 
@@ -13,5 +14,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (ready && !signedIn) router.replace('/admin/sign-in');
   }, [ready, signedIn, router]);
   if (!ready || !signedIn) return <div className="min-h-screen" aria-busy="true" />;
-  return <Shell>{children}</Shell>;
+  return (
+    <Shell>
+      <ApiGate>{children}</ApiGate>
+    </Shell>
+  );
 }

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ROLES, ROLE_LABEL, type AdminRole } from '@/lib/auth/security';
 import { useTheme, type Theme } from '../theme';
 import { useAuth } from './auth';
+import { useAdmin } from './store';
 import { IconChevron, IconMonitor, IconMoon, IconSecurity, IconSettings, IconSignOut, IconSun, IconTeam } from './icons';
 
 const links = [
@@ -22,6 +23,7 @@ const themes: { value: Theme; label: string; icon: typeof IconSun }[] = [
 /** Bottom-right account menu: settings, team, security, appearance, sign out. */
 export function AccountMenu() {
   const auth = useAuth();
+  const { api } = useAdmin();
   const { theme, setTheme } = useTheme();
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -55,8 +57,8 @@ export function AccountMenu() {
       {open ? (
         <div role="menu" aria-label="Account" className="absolute bottom-full right-0 mb-3 w-[18.5rem] origin-bottom-right rounded-3xl border border-line bg-card p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)] pop">
           <div className="px-3 pb-2 pt-3">
-            <p className="font-medium">Group admin</p>
-            <p className="text-xs text-ink-soft">Signed in as {ROLE_LABEL[auth.role]}</p>
+            <p className="truncate font-medium">{api?.user?.name ?? 'Group admin'}</p>
+            <p className="truncate text-xs text-ink-soft">{api ? (api.user?.email ?? '') : `Signed in as ${ROLE_LABEL[auth.role]}`}</p>
           </div>
           <div className="space-y-0.5">
             {links.map(({ href, label, icon: Icon }) => (
@@ -78,8 +80,8 @@ export function AccountMenu() {
             ))}
           </div>
 
-          <div className="my-2 border-t border-line" />
-          <div className="px-3 pb-1">
+          {!api ? <div className="my-2 border-t border-line" /> : null}
+          <div className={`px-3 pb-1 ${api ? 'hidden' : ''}`}>
             <label htmlFor="view-as" className="text-xs font-medium uppercase tracking-[0.12em] text-ink-soft">View as (demo)</label>
             <select id="view-as" value={auth.role} onChange={(e) => auth.setRole(e.target.value as AdminRole)} className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm text-ink">
               {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
@@ -106,7 +108,7 @@ export function AccountMenu() {
         <span className="grid size-9 place-items-center rounded-full bg-brand font-display text-sm font-semibold text-white" aria-hidden="true">A</span>
         <span className="hidden text-left leading-tight sm:block">
           <span className="block text-sm font-semibold">Account</span>
-          <span className="block text-xs text-ink-soft">{ROLE_LABEL[auth.role]}</span>
+          <span className="block text-xs text-ink-soft">{api ? (api.me?.isAdmin ? 'Admin' : api.me?.isReceiver ? 'Receiver' : 'Member') : ROLE_LABEL[auth.role]}</span>
         </span>
         <IconChevron className={`size-4 text-ink-soft transition ${open ? 'rotate-180' : ''}`} />
       </button>

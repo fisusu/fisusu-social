@@ -21,6 +21,9 @@ Follow the project skill `.claude/skills/frontend-design` (distinctive type, one
 ## Admin layout
 Daily screens (Overview, Payments, Members, Schedule) are in the left nav. Settings, Team and Security live in the **account menu at the bottom right** (dropdown, keyboard navigable) together with the appearance switch, the demo "view as" role and sign out. Cards rise in with a short stagger; menus open in 140 ms; all motion respects `prefers-reduced-motion`.
 
+## Connected mode
+`DATA_SOURCE=api` makes `/admin` read and write the real backend (`fisusu/backend`); otherwise it shows seeded demo data. The browser never calls the backend: `/api/auth/*` and `/api/gql` (server) hold the tokens in HttpOnly cookies and run only named operations from `src/lib/api/operations.ts`. The backend ledger is append-only (every change adds a row that points at the original), so always derive state with `lib/api/adapt.ts`; mutations take the **original** contribution id. In connected mode the demo's fake sign-in, 2FA, roles and step-up prompts are replaced by the backend session; Security and Team say plainly they are not connected yet. Seed a local backend with `scripts/seed-demo.mjs`.
+
 ## Onboarding capture
 The landing page collects onboarding itself (`#start`): role, group details, who receives each round's money, name, WhatsApp number, language and an explicit opt-in. Stored by `/api/onboarding` as JSON lines (`ONBOARDING_FILE`); move to the backend database when it exists. Phone numbers are never logged.
 
