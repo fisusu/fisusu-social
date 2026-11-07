@@ -1,0 +1,244 @@
+import { describe, expect, it } from 'vitest';
+import { ADMIN, BOT_PHONE, GROUP, MEMBER_A, MEMBER_B, harness } from './helpers.js';
+
+const texts = (h: ReturnType<typeof harness>) => h.provider.sent.map((s) => s.text);
+
+function connected() {
+  const h = harness();
+  h.backend.codes.set('CIRCLE1', { groupId: 'g-1', name: 'Ajo Lagos Traders', adminPhone: '2348011111111' });
+  return h;
+}
+
+describe('connecting a group', () => {
+  it('connects when a WhatsApp group admin sends the code, and explains what happens next', async () => {
+    const h = connected();
+    await h.say(ADMIN, '/connect circle1', { group: GROUP });
+    expect(h.store.link(GROUP)).toMatchObject({ groupId: 'g-1', name: 'Ajo Lagos Traders', connectedBy: ADMIN });
+    expect(h.provider.sent).toHaveLength(1);
+    expect(h.provider.sent[0]!.chatId).toBe(GROUP);
+    expect(h.provider.sent[0]!.text).toContain('Connected to Ajo Lagos Traders');
+    expect(h.provider.sent[0]!.text).toContain('reply YES');
+    expect(h.provider.sent[0]!.text).toContain('STOP');
+  });
+
+  it('refuses someone who is not a group admin', async () => {
+    const h = connected();
+    await h.say(MEMBER_A, '/connect CIRCLE1', { group: GROUP });
+    expect(h.store.link(GROUP)).toBeNull();
+    expect(texts(h)).toEqual(['Only a group admin can connect this group.']);
+  });
+
+  it('refuses when it cannot tell who is an admin, instead of guessing', async () => {
+    const h = connected();
+    await h.say('99887766@lid', '/connect CIRCLE1', { group: GROUP });
+    expect(h.store.link(GROUP)).toBeNull();
+    expect(texts(h)[0]).toContain('could not check');
+  });
+
+  it('says so when the code is wrong', async () => {
+    const h = connected();
+    await h.say(ADMIN, '/connect NOPE1234', { group: GROUP });
+    expect(h.store.link(GROUP)).toBeNull();
+    expect(texts(h)[0]).toContain('could not find that code');
+  });
+
+  it('stays quiet when the admin check fails on WhatsApp’s side', async () => {
+    const h = connected();
+    h.provider.groupParticipants = async () => { throw new Error('rate-overlimit'); };
+    await h.say(ADMIN, '/connect CIRCLE1', { group: GROUP });
+    expect(h.store.link(GROUP)).toBeNull();
+    expect(texts(h)[0]).toContain('try again');
+  });
+
+  it('introduces itself once when added to a group, and does not talk in groups it is not connected to', async () => {
+    const h = connected();
+    await h.bot.handle({ id: 'e1', event: 'group.v2.join', payload: { group: { id: GROUP } } });
+    await h.bot.handle({ id: 'e2', event: 'group.v2.join', payload: { group: { id: GROUP } } });
+    await h.bot.tick();
+    expect(texts(h)).toHaveLength(1);
+    expect(texts(h)[0]).toContain('/connect');
+    await h.say(MEMBER_A, 'YES', { group: GROUP });
+    await h.say(MEMBER_A, 'balance', { group: GROUP });
+    expect(texts(h)).toHaveLength(1);
+  });
+});
+
+describe('members joining', () => {
+  async function circle() {
+    const h = connected();
+    await h.say(ADMIN, '/connect CIRCLE1', { group: GROUP });
+    h.provider.sent.length = 0;
+    return h;
+  }
+
+  it('records each YES, tells the backend, and sends one summary instead of replying to everyone', async () => {
+    const h = await circle();
+    await h.say(MEMBER_A, 'YES', { group: GROUP });
+    await h.say(MEMBER_B, 'Yes please', { group: GROUP });
+    expect(h.provider.sent).toHaveLength(0);
+    expect(h.backend.joined).toEqual([MEMBER_A, MEMBER_B]);
+    expect(h.store.person(MEMBER_A)).toMatchObject({ consent: 'yes', phone: '2348022222222' });
+
+    h.advance(1500);
+    await h.bot.tick();
+    expect(h.provider.sent).toHaveLength(1);
+    expect(h.provider.sent[0]!.text).toBe('2 more members have joined. 2 in total have said yes.');
+    await h.bot.tick();
+    expect(h.provider.sent).toHaveLength(1);
+  });
+
+  it('counts a repeated YES once', async () => {
+    const h = await circle();
+    await h.say(MEMBER_A, 'YES', { group: GROUP });
+    await h.say(MEMBER_A, 'yes', { group: GROUP });
+    expect(h.backend.joined).toEqual([MEMBER_A]);
+    expect(h.store.joinedCount(GROUP)).toBe(1);
+  });
+
+  it('keeps money talk out of the group and points people to a private chat, once an hour', async () => {
+    const h = await circle();
+    await h.say(MEMBER_A, 'PAID', { group: GROUP });
+    await h.say(MEMBER_A, 'I paid', { group: GROUP });
+    expect(h.provider.sent).toHaveLength(1);
+    expect(h.provider.sent[0]!.text).toContain(`wa.me/${BOT_PHONE}`);
+    expect(h.provider.sent[0]!.replyTo).toBeTruthy();
+    h.advance(61 * 60_000);
+    await h.say(MEMBER_A, 'status', { group: GROUP });
+    expect(h.provider.sent).toHaveLength(2);
+  });
+
+  it('ignores ordinary chatter in the group', async () => {
+    const h = await circle();
+    await h.say(MEMBER_A, 'good morning everyone, see you friday', { group: GROUP });
+    await h.say(MEMBER_B, 'hello', { group: GROUP });
+    expect(h.provider.sent).toHaveLength(0);
+  });
+
+  it('stops messaging someone who says STOP in the group, and confirms once', async () => {
+    const h = await circle();
+    await h.say(MEMBER_A, 'YES', { group: GROUP });
+    await h.say(MEMBER_A, 'STOP', { group: GROUP });
+    expect(h.store.person(MEMBER_A)?.consent).toBe('stopped');
+    expect(texts(h)).toContain('Done. I will not message you again. Send YES any time to come back.');
+    h.store.touchPrivate(MEMBER_A, h.now());
+    h.bot.remind(MEMBER_A, 'Round 4 is due', 'r4');
+    await h.bot.tick();
+    expect(texts(h).filter((t) => t.includes('Round 4'))).toHaveLength(0);
+  });
+});
+
+describe('private chats', () => {
+  it('answers PAID from the backend, privately and as a reply', async () => {
+    const h = harness();
+    h.backend.members.set('2348022222222', { name: 'Ngozi', owes: 20000, receiving: false });
+    await h.say(MEMBER_A, 'PAID', { id: 'wamid-1' });
+    expect(h.backend.paid).toEqual(['2348022222222']);
+    expect(h.provider.sent[0]).toMatchObject({ chatId: MEMBER_A, replyTo: 'wamid-1' });
+    expect(h.provider.sent[0]!.text).toContain('Thanks');
+    expect(h.store.person(MEMBER_A)?.lastPrivateAt).toBe(h.now());
+  });
+
+  it('lets the receiver confirm, and refuses anyone else', async () => {
+    const h = harness();
+    h.backend.members.set('2348011111111', { name: 'Folake', owes: 0, receiving: true });
+    h.backend.members.set('2348022222222', { name: 'Ngozi', owes: 20000, receiving: false });
+    await h.say(ADMIN, 'received');
+    await h.say(MEMBER_A, 'received');
+    expect(h.backend.confirmed).toEqual(['2348011111111']);
+    expect(texts(h)[0]).toBe('Recorded. Thank you for confirming.');
+    expect(texts(h)[1]).toBe('Only the member receiving this round can confirm payments.');
+  });
+
+  it('answers balance, turn and status', async () => {
+    const h = harness();
+    h.backend.members.set('2348022222222', { name: 'Ngozi', owes: 20000, receiving: false });
+    await h.say(MEMBER_A, 'my balance');
+    await h.say(MEMBER_A, 'whose turn');
+    await h.say(MEMBER_A, 'who has paid');
+    expect(texts(h)).toHaveLength(3);
+    expect(texts(h)[0]).toContain('₦20,000');
+  });
+
+  it('explains when it does not know the person, or cannot see their number', async () => {
+    const h = harness();
+    await h.say(MEMBER_A, 'balance');
+    await h.say('99887766@lid', 'balance');
+    expect(texts(h)[0]).toContain('could not find you');
+    expect(texts(h)[1]).toContain('could not find you');
+  });
+
+  it('is honest when no backend is connected', async () => {
+    const h = harness();
+    const { UnavailableBackend } = await import('../src/backend.js');
+    const { Bot } = await import('../src/bot.js');
+    const bot = new Bot({ store: h.store, provider: h.provider, backend: new UnavailableBackend(), sender: h.sender, cfg: h.cfg, now: h.now, log: () => {} });
+    await bot.handle(h.msg(MEMBER_A, 'PAID'));
+    await bot.tick();
+    expect(texts(h)[0]).toBe('I cannot do that yet. Your group admin can see everything on the Fisusu dashboard.');
+  });
+
+  it('opts out on STOP with one confirmation, then stays silent', async () => {
+    const h = harness();
+    await h.say(MEMBER_A, 'STOP');
+    expect(texts(h)).toEqual(['Done. I will not message you again. Send YES any time to come back.']);
+    h.bot.remind(MEMBER_A, 'Reminder', 'r1');
+    await h.bot.tick();
+    expect(texts(h)).toHaveLength(1);
+    await h.say(MEMBER_A, 'YES');
+    expect(h.store.person(MEMBER_A)?.consent).toBe('yes');
+    expect(texts(h)[1]).toContain('Welcome');
+  });
+
+  it('sends a private reminder only to someone who has written recently', async () => {
+    const h = harness();
+    h.bot.remind(MEMBER_B, 'Round 4 is due Friday', 'r-b');
+    await h.bot.tick();
+    expect(texts(h)).toHaveLength(0);
+    await h.say(MEMBER_A, 'hi');
+    h.bot.remind(MEMBER_A, 'Round 4 is due Friday', 'r-a');
+    await h.bot.tick();
+    expect(texts(h).at(-1)).toBe('Round 4 is due Friday');
+  });
+
+  it('does not loop on things it does not understand', async () => {
+    const h = harness();
+    await h.say(MEMBER_A, 'asdf');
+    await h.say(MEMBER_A, 'qwerty');
+    await h.say(MEMBER_A, 'lorem ipsum');
+    expect(texts(h)).toHaveLength(1);
+    expect(texts(h)[0]).toContain('Send HELP');
+  });
+});
+
+describe('safety', () => {
+  it('acts once per message even if WAHA delivers it twice', async () => {
+    const h = harness();
+    await h.say(MEMBER_A, 'help', { id: 'same-id' });
+    await h.say(MEMBER_A, 'help', { id: 'same-id' });
+    expect(texts(h)).toHaveLength(1);
+  });
+
+  it('ignores its own messages, status updates and channels', async () => {
+    const h = harness();
+    await h.say(MEMBER_A, 'help', { fromMe: true });
+    await h.bot.handle({ id: 'b', event: 'message', payload: { id: 'm-b', from: 'status@broadcast', body: 'help' } });
+    await h.bot.handle({ id: 'c', event: 'message', payload: { id: 'm-c', from: '1@newsletter', body: 'help' } });
+    await h.bot.tick();
+    expect(texts(h)).toHaveLength(0);
+  });
+
+  it('survives a bad event and keeps working', async () => {
+    const h = harness();
+    await h.bot.handle({ id: 'x', event: 'message', payload: 'garbage' });
+    await h.bot.handle({ id: 'y', event: 'something.else', payload: {} });
+    await h.say(MEMBER_A, 'help');
+    expect(texts(h)).toHaveLength(1);
+  });
+
+  it('raises an alert when the WhatsApp session drops', async () => {
+    const h = harness();
+    await h.bot.handle({ id: 's', event: 'session.status', payload: { status: 'FAILED' } });
+    expect(h.bot.sessionStatus).toBe('FAILED');
+    expect(h.logs.some((l) => l.startsWith('ALERT whatsapp session is FAILED'))).toBe(true);
+  });
+});

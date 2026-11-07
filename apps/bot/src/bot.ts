@@ -1,0 +1,184 @@
+import type { BackendPort } from './backend.js';
+import { parseCommand, type Command } from './commands.js';
+import type { Config } from './config.js';
+import { copy } from './copy.js';
+import { parseChatId } from './messaging/ids.js';
+import type { MessagingProvider } from './messaging/types.js';
+import type { Sender } from './sender.js';
+import type { Store } from './store.js';
+import { toInbound, type Envelope, type Inbound } from './webhook.js';
+
+interface Deps {
+  store: Store;
+  provider: MessagingProvider;
+  backend: BackendPort;
+  sender: Sender;
+  cfg: Config;
+  now?: () => number;
+  log?: (line: string) => void;
+}
+
+const HOUR = 3_600_000;
+
+export class Bot {
+  /** Latest WhatsApp session state reported by WAHA (WORKING, SCAN_QR_CODE, FAILED, ...). */
+  sessionStatus = 'UNKNOWN';
+  private readonly now: () => number;
+  private readonly log: (line: string) => void;
+
+  constructor(private readonly d: Deps) {
+    this.now = d.now ?? Date.now;
+    this.log = d.log ?? ((l) => console.log(l));
+  }
+
+  /** Entry point for every webhook WAHA sends. Never throws: a bad message must not stop the others. */
+  async handle(env: Envelope): Promise<void> {
+    try {
+      switch (env.event) {
+        case 'message': {
+          const m = toInbound(env);
+          if (m) await this.onMessage(m, env.id);
+          return;
+        }
+        case 'session.status': {
+          const p = (env.payload ?? {}) as { status?: string };
+          this.sessionStatus = p.status ?? 'UNKNOWN';
+          if (['FAILED', 'STOPPED', 'SCAN_QR_CODE'].includes(this.sessionStatus)) this.log(`ALERT whatsapp session is ${this.sessionStatus}`);
+          return;
+        }
+        case 'group.v2.join': {
+          const g = ((env.payload ?? {}) as { group?: { id?: string } }).group;
+          if (g?.id && !this.d.store.link(g.id)) this.d.sender.queue(g.id, copy.groupIntro(), { kind: 'group', dedupeKey: `intro:${g.id}` });
+          return;
+        }
+        default:
+          return;
+      }
+    } catch (e) {
+      this.log(`ERROR handling ${env.event}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  private async onMessage(m: Inbound, envId?: string): Promise<void> {
+    const now = this.now();
+    if (m.fromMe) return;
+    if (m.chatKind !== 'person' && m.chatKind !== 'hidden' && m.chatKind !== 'group') return;
+    if (!this.d.store.firstTimeSeen(m.id || envId || '', now)) return; // WAHA retries; never act twice
+
+    this.d.store.upsertPerson(m.senderId, { phone: m.senderPhone, name: m.senderName });
+    const cmd = parseCommand(m.text);
+    if (m.chatKind === 'group') return this.onGroup(m, cmd, now);
+    this.d.store.touchPrivate(m.senderId, now);
+    return this.onPrivate(m, cmd, now);
+  }
+
+  private say(chatId: string, text: string, o: { kind?: 'reply' | 'stop-confirm' | 'group'; replyTo?: string; dedupeKey?: string } = {}): void {
+    this.d.sender.queue(chatId, text, { kind: o.kind ?? 'reply', replyTo: o.replyTo, dedupeKey: o.dedupeKey });
+  }
+
+  /* ---------- group chats ---------- */
+
+  private async onGroup(m: Inbound, cmd: Command, now: number): Promise<void> {
+    const { store, backend, provider, cfg } = this.d;
+    const link = store.link(m.chatId);
+
+    if (cmd.kind === 'connect') {
+      let participants;
+      try {
+        participants = await provider.groupParticipants(m.chatId);
+      } catch {
+        return this.say(m.chatId, copy.cannotCheckAdmin(), { replyTo: m.id, kind: 'group' });
+      }
+      const me = participants.find((p) => p.id === m.senderId);
+      if (!me) return this.say(m.chatId, copy.cannotCheckAdmin(), { replyTo: m.id, kind: 'group' });
+      if (me.role !== 'admin' && me.role !== 'superadmin') return this.say(m.chatId, copy.notAdmin(), { replyTo: m.id, kind: 'group' });
+
+      const r = await backend.connectGroup({ code: cmd.code, waGroupId: m.chatId, adminWaId: m.senderId, adminPhone: m.senderPhone });
+      if (!r.ok) {
+        const text = r.reason === 'unknown_code' ? copy.unknownCode() : r.reason === 'not_admin' ? copy.notAdmin() : copy.unavailable();
+        return this.say(m.chatId, text, { replyTo: m.id, kind: 'group' });
+      }
+      store.setLink({ waGroupId: m.chatId, groupId: r.groupId, name: r.name, connectedBy: m.senderId, connectedAt: now });
+      return this.say(m.chatId, copy.connected(r.name), { kind: 'group', dedupeKey: `connected:${m.chatId}:${r.groupId}` });
+    }
+
+    if (!link) return; // not connected: say nothing in groups we were only added to
+
+    switch (cmd.kind) {
+      case 'yes': {
+        store.setConsent(m.senderId, 'yes', now);
+        if (store.markJoined(m.chatId, m.senderId, now)) {
+          const r = await backend.join({ groupId: link.groupId, waId: m.senderId, phone: m.senderPhone, name: m.senderName });
+          if (!r.ok) this.log(`join not recorded in backend for ${m.senderId}: ${r.reason}`);
+          store.bumpDigest(m.chatId, now + cfg.DIGEST_QUIET_MS); // one summary later, not a reply to each person
+        }
+        return;
+      }
+      case 'stop':
+        store.setConsent(m.senderId, 'stopped', now);
+        return this.say(m.chatId, copy.stopped(), { replyTo: m.id, kind: 'stop-confirm' });
+      case 'paid':
+      case 'received':
+      case 'balance':
+      case 'turn':
+      case 'status':
+        // Money talk stays private. One nudge per person per hour, so a busy group does not fill up with replies.
+        return this.say(m.chatId, copy.toPrivate(cfg.BOT_PHONE), { replyTo: m.id, kind: 'group', dedupeKey: `private:${m.senderId}:${Math.floor(now / HOUR)}` });
+      default:
+        return; // chatter, help and everything else in a group: stay quiet
+    }
+  }
+
+  /* ---------- private chats ---------- */
+
+  private async onPrivate(m: Inbound, cmd: Command, now: number): Promise<void> {
+    const { store, backend } = this.d;
+    const who = { waId: m.senderId, phone: m.senderPhone };
+    const reply = (text: string, kind: 'reply' | 'stop-confirm' = 'reply', dedupeKey?: string) => this.say(m.chatId, text, { replyTo: m.id, kind, dedupeKey });
+
+    switch (cmd.kind) {
+      case 'stop':
+        store.setConsent(m.senderId, 'stopped', now);
+        return reply(copy.stopped(), 'stop-confirm');
+      case 'yes':
+        store.setConsent(m.senderId, 'yes', now);
+        return reply(copy.welcomeBack());
+      case 'help':
+        return reply(copy.help());
+      case 'paid':
+      case 'received':
+      case 'balance':
+      case 'turn':
+      case 'status': {
+        const r =
+          cmd.kind === 'paid' ? await backend.reportPaid(who) : cmd.kind === 'received' ? await backend.confirmReceived(who) : await backend.summary({ ...who, what: cmd.kind });
+        return reply(r.ok ? r.text : copy.failure(r.reason));
+      }
+      case 'no':
+      case 'connect':
+        return reply(copy.help());
+      default:
+        // At most one "I did not get that" per person per hour, so two bots (or a chatty person) cannot loop.
+        return reply(copy.unknownCommand(), 'reply', `unknown:${m.senderId}:${Math.floor(now / HOUR)}`);
+    }
+  }
+
+  /** Called every couple of seconds: sends the owed group summaries and drains the outbox. */
+  async tick(): Promise<void> {
+    const now = this.now();
+    const { store, sender } = this.d;
+    for (const d of store.dueDigests(now)) {
+      store.clearDigest(d.waGroupId);
+      const link = store.link(d.waGroupId);
+      if (link) sender.queue(d.waGroupId, copy.digest(d.count, store.joinedCount(d.waGroupId)), { kind: 'digest', dedupeKey: `digest:${d.waGroupId}:${now}` });
+    }
+    await sender.drain();
+  }
+
+  /** Hands a private reminder to the sender. It is skipped unless the person has recently written to the bot. */
+  remind(waId: string, text: string, dedupeKey: string): void {
+    const parsed = parseChatId(waId);
+    if (parsed.kind !== 'person' && parsed.kind !== 'hidden') return;
+    this.d.sender.queue(waId, text, { kind: 'reminder', dedupeKey });
+  }
+}

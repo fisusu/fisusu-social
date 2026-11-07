@@ -2,11 +2,14 @@
   "name": "fisusu-social",
   "private": true,
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "pnpm --filter @fisusu-social/web dev",
-    "build": "pnpm --filter @fisusu-social/web build",
-    "typecheck": "pnpm --filter @fisusu-social/web typecheck",
-    "test": "pnpm --filter @fisusu-social/web test"
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "dev:bot": "pnpm --filter @fisusu-social/bot dev"
   }
 }

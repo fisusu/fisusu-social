@@ -1,0 +1,39 @@
+import { MemoryBackend, UnavailableBackend, type BackendPort } from './backend.js';
+import { Bot } from './bot.js';
+import { loadConfig } from './config.js';
+import { WahaProvider } from './messaging/waha.js';
+import { Sender } from './sender.js';
+import { createWebhookServer } from './server.js';
+import { Store } from './store.js';
+
+const cfg = loadConfig();
+const store = new Store(cfg.BOT_DB_PATH);
+const provider = new WahaProvider(cfg.WAHA_URL, cfg.WAHA_API_KEY, cfg.WAHA_SESSION);
+const sender = new Sender(store, provider, cfg);
+
+let backend: BackendPort = new UnavailableBackend();
+if (cfg.ALLOW_MEMORY_BACKEND === 'true' && cfg.NODE_ENV !== 'production') {
+  backend = new MemoryBackend();
+  console.warn('WARNING no backend: answers come from in-memory demo data (development only)');
+} else {
+  console.warn('NOTICE no backend connected: the bot handles WhatsApp-side commands (connect, YES, STOP) and says it cannot do payment commands yet');
+}
+
+const bot = new Bot({ store, provider, backend, sender, cfg });
+const server = createWebhookServer({ bot, hmacKey: cfg.WEBHOOK_HMAC_KEY, status: () => provider.status() });
+server.listen(cfg.PORT, () => console.log(`fisusu bot listening on :${cfg.PORT}`));
+
+const ticker = setInterval(() => void bot.tick().catch((e) => console.error('tick failed', e)), 2000);
+const janitor = setInterval(() => store.purge(Date.now()), 6 * 3_600_000);
+
+const stop = () => {
+  clearInterval(ticker);
+  clearInterval(janitor);
+  server.close(() => {
+    store.close();
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(0), 5000).unref();
+};
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);

@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { parseCommand } from '../src/commands.js';
+import { parseChatId, phoneToChatId } from '../src/messaging/ids.js';
+
+const kind = (s: string) => parseCommand(s).kind;
+
+describe('parseCommand', () => {
+  it('reads connect codes however they are typed', () => {
+    expect(parseCommand('/connect abc123')).toEqual({ kind: 'connect', code: 'ABC123' });
+    expect(parseCommand('Connect  YIVOZTSQ ')).toEqual({ kind: 'connect', code: 'YIVOZTSQ' });
+    expect(kind('/connect')).toBe('unknown');
+    expect(kind('/connect no')).toBe('unknown');
+  });
+  it('understands yes, no and stop in plain English and Pidgin', () => {
+    for (const t of ['YES', 'Yes!', 'yes o', 'Yes abeg', 'okay', 'I agree 👍']) expect(kind(t)).toBe('yes');
+    for (const t of ['no', 'Not interested']) expect(kind(t)).toBe('no');
+    for (const t of ['STOP', 'stop.', 'Unsubscribe', 'no more messages']) expect(kind(t)).toBe('stop');
+  });
+  it('understands money words', () => {
+    for (const t of ['PAID', 'I paid', 'I have paid', 'don pay', 'I don pay o', 'transfer done']) expect(kind(t)).toBe('paid');
+    for (const t of ['received', 'I received', 'don receive', 'I got it']) expect(kind(t)).toBe('received');
+    for (const t of ['balance', 'My balance', 'how much']) expect(kind(t)).toBe('balance');
+    for (const t of ['my turn', 'who is next', 'who dey collect']) expect(kind(t)).toBe('turn');
+    for (const t of ['status', 'who has paid', 'who never pay']) expect(kind(t)).toBe('status');
+  });
+  it('does not mistake chatter for a command', () => {
+    for (const t of ['good morning everyone', 'I will pay tomorrow', 'paid the shop rent', 'who is coming on friday', '']) expect(kind(t)).toBe('unknown');
+  });
+  it('treats greetings as help', () => {
+    for (const t of ['hi', 'Hello!', 'menu', '?']) expect(kind(t)).toBe('help');
+  });
+});
+
+describe('chat ids', () => {
+  it('classifies WhatsApp ids', () => {
+    expect(parseChatId('2348012345678@c.us')).toEqual({ kind: 'person', phone: '2348012345678' });
+    expect(parseChatId('123456@lid')).toEqual({ kind: 'hidden' });
+    expect(parseChatId('120363@g.us')).toEqual({ kind: 'group' });
+    expect(parseChatId('status@broadcast').kind).toBe('broadcast');
+    expect(parseChatId('1@newsletter').kind).toBe('newsletter');
+    expect(parseChatId('nonsense').kind).toBe('other');
+  });
+  it('turns phone numbers into chat ids', () => {
+    expect(phoneToChatId('+234 801 234 5678')).toBe('2348012345678@c.us');
+    expect(phoneToChatId('12')).toBeNull();
+  });
+});

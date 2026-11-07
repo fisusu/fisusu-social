@@ -1,0 +1,23 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN_WEB} {
+	encode zstd gzip
+	reverse_proxy web:3002
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+}
+
+www.{$DOMAIN_WEB} {
+	redir https://{$DOMAIN_WEB}{uri} permanent
+}
+
+# The backend is only reached by the web app inside the Docker network, so it is not published.
+# When the mobile app needs it, add a block here for api.<your domain> pointing at api:8080,
+# and put rate limiting in front of it first.

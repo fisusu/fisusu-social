@@ -170,9 +170,11 @@ CRUD + CSV import API, with the dashboard following.
 - [x] Backend (branch `feat/receiver-confirms-and-wallet-flag`, not merged, not deployed): `WALLET_ENABLED` off by default, `receive_mode`, receiver-confirms rule with flagged admin override, ledger guards, activation bug fix, 8 feature tests
 - [ ] Merge the backend branch, deploy to the VM with a new database, point `BACKEND_GRAPHQL_URL` at it
 - [ ] Admin: platform staff view (onboarding sign-ups, all groups, switch collector mode off)
-- [ ] Deploy stack on GCP VM (Caddy, web, backend, Postgres, Redis, WAHA)
-- [ ] Backend: `WALLET_ENABLED` flag, new DB, redeploy from git
-- [ ] WAHA bot service: `/connect`, member import and opt-in, reminders
+- [x] Deployment kit for one GCP VM (`deploy/`): Caddy, web, Laravel, Postgres, WAHA, bot, scheduler; provisioning, bootstrap, update with automatic rollback, backups, runbook. **Written and checked piece by piece, not yet run on a real VM.**
+- [x] Backend merged to `main` (flag, receive mode, receiver confirms, ledger guards); old Cloud Run deploy made manual-only. Migrations and the full seed flow verified on Postgres 16.
+- [x] WAHA bot service (`apps/bot`): signed webhooks, group connect with admin check, YES/STOP opt-in with one summary per group, private PAID/RECEIVED/BALANCE/TURN/STATUS, safe sending (rate limits, pause on WhatsApp limits, replies only), 60 tests against a fake WAHA
+- [ ] Bot to backend connection: a service identity for the bot and endpoints that act for a person by phone number (connect, join, report paid, receiver confirms, summaries)
+- [ ] First real run: create the VM, deploy, pair a WhatsApp number, connect one real group and check the payload shapes noted below
 - [ ] Admin web dashboard
 
 ## Admin notes
@@ -202,3 +204,14 @@ CRUD + CSV import API, with the dashboard following.
 - **Amounts** are shown in whole units (naira); kobo are rounded. Revisit if a group needs decimals.
 - **Dashboard queries** fetch the current cycle only; the schedule uses the payout slots.
 - **Not wired yet:** removing members, payout confirmation (`MarkPayoutSent`, `ConfirmPayoutReceived`), disputes, resending invites, switching between several circles in the UI.
+
+## WAHA, deployment and bot: findings and open items (2026-11-07)
+
+- **Correction:** I earlier said WAHA's free Core allows one session and Plus is paid. Since version 2026.6.1 all former Plus features (unlimited sessions, media, storages, security) are in Core, and there is a single image `devlikeapro/waha`. Pin `WAHA_TAG` to 2026.6.1 or newer.
+- **Phone numbers may be hidden.** WAHA participant ids can be `@lid`, and the docs do not promise phone numbers. The bot identifies people by WhatsApp id and keeps the phone only when WAHA shows one. Linking a person to a backend account needs the phone, so a way to ask for it (or to read it from WAHA's contacts endpoint, which I did not read) is still needed.
+- **Group message payload unverified.** The docs show no group example. The bot looks for the sender in `participant`, then `_data.author`, then `_data.key.participant`. Confirm with the first real group.
+- **Ban risk is real.** WAHA is unofficial. Policy implemented: reply to people, do not message first, 4 messages an hour per person, no names in the group, private reminders only to people who wrote in the last 30 days, pause on WhatsApp errors 463/475.
+- **Merging to the backend's `main` would have redeployed the old Cloud Run service** (with wallets off). Its workflow is now manual-only. If a live Cloud Run service exists and still matters, review before running it.
+- **Backend uploads** use a Google Cloud Storage bucket; the VM has no bucket or credentials set up.
+- **API not published.** Only the web app reaches the backend, over the internal network. Publish `api.` with rate limiting before the mobile app needs it.
+- **Bot memory** is SQLite on the VM (Node's built-in `node:sqlite`, experimental). Fine for one VM; move to Postgres if the bot ever runs in several places.

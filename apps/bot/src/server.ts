@@ -1,0 +1,64 @@
+import { createServer, type IncomingMessage, type Server } from 'node:http';
+import type { Bot } from './bot.js';
+import { parseEnvelope, timestampFresh, verifyHmac } from './webhook.js';
+
+const MAX_BODY = 1_000_000;
+
+function readBody(req: IncomingMessage): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (c: Buffer) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        reject(new Error('body too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+export function createWebhookServer(opts: { bot: Bot; hmacKey: string; status: () => Promise<{ status: string }>; now?: () => number; log?: (l: string) => void }): Server {
+  const now = opts.now ?? Date.now;
+  const log = opts.log ?? ((l) => console.log(l));
+  // One at a time, in arrival order, so a person's messages are handled in the order they were sent.
+  let chain: Promise<void> = Promise.resolve();
+
+  return createServer(async (req, res) => {
+    const send = (code: number, body: unknown) => {
+      res.writeHead(code, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    try {
+      if (req.method === 'GET' && req.url === '/health') {
+        const w = await opts.status().catch(() => ({ status: 'UNREACHABLE' }));
+        return send(w.status === 'WORKING' ? 200 : 503, { ok: w.status === 'WORKING', whatsapp: w.status, bot: opts.bot.sessionStatus });
+      }
+      if (req.method === 'POST' && req.url === '/webhook') {
+        const raw = await readBody(req);
+        const hmac = req.headers['x-webhook-hmac'];
+        const ts = req.headers['x-webhook-timestamp'];
+        if (!verifyHmac(raw, Array.isArray(hmac) ? hmac[0] : hmac, opts.hmacKey)) return send(401, { error: 'bad signature' });
+        if (!timestampFresh(Array.isArray(ts) ? ts[0] : ts, now())) return send(401, { error: 'stale' });
+        let json: unknown;
+        try {
+          json = JSON.parse(raw.toString('utf8'));
+        } catch {
+          return send(400, { error: 'bad json' });
+        }
+        const env = parseEnvelope(json);
+        if (!env) return send(400, { error: 'unrecognised' });
+        chain = chain.then(() => opts.bot.handle(env)).catch((e) => log(`ERROR webhook: ${e instanceof Error ? e.message : String(e)}`));
+        return send(200, { ok: true }); // answer at once; WAHA retries on slow or failed responses
+      }
+      return send(404, { error: 'not found' });
+    } catch (e) {
+      log(`ERROR request: ${e instanceof Error ? e.message : String(e)}`);
+      return send(500, { error: 'server error' });
+    }
+  });
+}

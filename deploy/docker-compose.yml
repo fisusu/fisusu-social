@@ -1,0 +1,143 @@
+# Everything on one VM. Only Caddy is reachable from the internet (80 and 443).
+# Run from this folder:  docker compose --env-file .env up -d --build
+name: fisusu
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  caddy:
+    <<: *restart
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN_WEB: ${DOMAIN_WEB:?set DOMAIN_WEB in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+  web:
+    <<: *restart
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    environment:
+      DATA_SOURCE: api
+      BACKEND_GRAPHQL_URL: http://api:8080/graphql
+      ONBOARDING_FILE: /data/onboarding.jsonl
+      NEXT_PUBLIC_SITE_URL: https://${DOMAIN_WEB}
+    volumes:
+      - web_data:/data
+    depends_on:
+      - api
+
+  api:
+    <<: *restart
+    build:
+      # The backend repository, checked out next to this one (see bootstrap.sh).
+      context: ${BACKEND_DIR:-../../backend}
+    environment:
+      PORT: "8080"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: https://${DOMAIN_WEB}
+      APP_KEY: ${APP_KEY:?set APP_KEY in .env}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
+      SCHEDULER_TOKEN: ${SCHEDULER_TOKEN:?set SCHEDULER_TOKEN in .env}
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_DATABASE: fisusu
+      DB_USERNAME: fisusu
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      # Wallets hold customer money. Off until a licensed partner is in place.
+      WALLET_ENABLED: "false"
+      LOG_CHANNEL: stderr
+      CACHE_STORE: file
+      SESSION_DRIVER: file
+      QUEUE_CONNECTION: sync
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Runs Laravel's scheduled jobs once a minute (what Cloud Scheduler did before).
+  scheduler:
+    <<: *restart
+    image: curlimages/curl:8.10.1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'while true; do curl -fsS -m 55 -X POST -H "X-Scheduler-Token: $$SCHEDULER_TOKEN" http://api:8080/scheduler/run >/dev/null || echo "scheduler call failed"; sleep 60; done'
+    environment:
+      SCHEDULER_TOKEN: ${SCHEDULER_TOKEN}
+    depends_on:
+      - api
+
+  db:
+    <<: *restart
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fisusu
+      POSTGRES_USER: fisusu
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fisusu -d fisusu"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # WhatsApp gateway. Not reachable from the internet. Open its dashboard only through an SSH tunnel.
+  waha:
+    <<: *restart
+    image: devlikeapro/waha:${WAHA_TAG:-latest}
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY:?set WAHA_API_KEY in .env}
+      WAHA_DASHBOARD_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?set WAHA_DASHBOARD_PASSWORD in .env}
+      WHATSAPP_SWAGGER_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_DASHBOARD_PASSWORD}
+      WHATSAPP_DEFAULT_ENGINE: NOWEB
+      WHATSAPP_RESTART_ALL_SESSIONS: "True"
+      WHATSAPP_HOOK_URL: http://bot:4100/webhook
+      WHATSAPP_HOOK_EVENTS: message,session.status,group.v2.join,group.v2.participants
+      WHATSAPP_HOOK_HMAC_KEY: ${WEBHOOK_HMAC_KEY:?set WEBHOOK_HMAC_KEY in .env}
+      WHATSAPP_HOOK_RETRIES_POLICY: exponential
+      WHATSAPP_HOOK_RETRIES_ATTEMPTS: "5"
+    volumes:
+      - waha_sessions:/app/.sessions
+
+  bot:
+    <<: *restart
+    build:
+      context: ..
+      dockerfile: apps/bot/Dockerfile
+    environment:
+      WAHA_URL: http://waha:3000
+      WAHA_API_KEY: ${WAHA_API_KEY}
+      WAHA_SESSION: default
+      WEBHOOK_HMAC_KEY: ${WEBHOOK_HMAC_KEY}
+      BOT_PHONE: ${BOT_PHONE:?set BOT_PHONE in .env}
+      BOT_DB_PATH: /data/bot.sqlite
+    volumes:
+      - bot_data:/data
+    depends_on:
+      - waha
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pgdata:
+  web_data:
+  bot_data:
+  waha_sessions:
