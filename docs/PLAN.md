@@ -163,8 +163,17 @@ CRUD + CSV import API, with the dashboard following.
 ## Status
 
 - [x] Landing page (`apps/web`): Bricolage Grotesque + Hanken Grotesk, circle motif, calculator, multi-currency section, 3-step onboarding capture stored via `/api/onboarding`
-- [ ] Admin: group-admin dashboard (see admin plan in this file once agreed)
+- [x] Group admin dashboard, demo data (`/admin`): Overview (ring, needs attention, activity), Payments (receiver confirms; admin override is logged and the receiver told), Members (invite, opt-in status, masked numbers), Schedule, Settings (payout mode). Logic in `lib/admin/model.ts` (pure, 9 tests).
+- [ ] Admin: connect to `fisusu/backend` GraphQL (replace the demo reducer), sign-in, real data
+- [ ] Admin: platform staff view (onboarding sign-ups, all groups, switch collector mode off)
 - [ ] Deploy stack on GCP VM (Caddy, web, backend, Postgres, Redis, WAHA)
 - [ ] Backend: `WALLET_ENABLED` flag, new DB, redeploy from git
 - [ ] WAHA bot service: `/connect`, member import and opt-in, reminders
 - [ ] Admin web dashboard
+
+## Admin notes
+
+- **Sign-in (assumed, not yet confirmed):** phone number plus a one-time code sent on WhatsApp (matches the product; no passwords). Email code as fallback. The backend already has OTP codes, refresh tokens and Sanctum.
+- **Receiver confirms:** in direct mode a payment counts when the receiver confirms on WhatsApp. The admin can override; every override is written to the activity log and the receiver is told.
+- **Reminders:** only members who have replied YES are messaged; capped at 3 per round; English or Pidgin preview before sending.
+- **Next:** map `AdminState` to the backend schema (groups, group_members, contributions, payout_slots, disputes), then replace `reducer` calls with GraphQL mutations (`MarkContributionPaid`, `ConfirmContribution`, `RejectContribution`, `SendContributionReminder`, `InviteMembers`). The backend currently lets the admin confirm contributions; it needs a receiver-confirms rule and a `receive_mode` field.

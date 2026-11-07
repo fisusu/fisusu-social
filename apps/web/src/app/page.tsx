@@ -158,6 +158,20 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
+                {col.title === 'The round is paid to' ? (
+                  <div className="mt-6 flex items-center gap-4 rounded-2xl bg-teal-tint p-4" role="img" aria-label="Nine members each pay the member whose turn it is">
+                    <div className="grid grid-cols-3 gap-1.5" aria-hidden="true">
+                      {Array.from({ length: 9 }, (_, i) => (
+                        <span key={i} className="size-3.5 rounded-full bg-teal" />
+                      ))}
+                    </div>
+                    <svg viewBox="0 0 48 12" className="w-12 shrink-0 text-teal" aria-hidden="true">
+                      <path d="M1 6h40m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <span className="size-8 shrink-0 rounded-full bg-amber" aria-hidden="true" />
+                    <p className="text-sm leading-snug text-teal-deep">Everyone pays the receiver directly. No middle account.</p>
+                  </div>
+                ) : null}
               </div>
             ))}
           </div>

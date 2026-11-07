@@ -5,6 +5,7 @@
 export function CircleRing({
   total,
   paid,
+  states,
   size = 220,
   children,
   label,
@@ -12,6 +13,8 @@ export function CircleRing({
   total: number;
   /** Members (not counting the one receiving) who have paid. */
   paid: number;
+  /** Optional per-member state after the receiver (index 0 here is member 2). Overrides `paid`. */
+  states?: Array<'paid' | 'reported' | 'due'>;
   size?: number;
   children?: React.ReactNode;
   label: string;
@@ -24,7 +27,7 @@ export function CircleRing({
   });
   return (
     <div className="relative mx-auto" style={{ width: size, height: size, maxWidth: '100%' }}>
-      <svg viewBox="0 0 100 100" role="img" aria-label={label} className="size-full">
+      <svg viewBox="0 0 100 100" role="img" aria-label={label} className="size-full overflow-visible">
         <circle cx="50" cy="50" r={r} fill="none" stroke="var(--color-line)" strokeWidth="0.6" strokeDasharray="1.2 2.2" />
         {points.map((p, i) => {
           if (i === 0) {
@@ -35,16 +38,16 @@ export function CircleRing({
               </g>
             );
           }
-          const isPaid = i <= paid;
+          const st = states ? (states[i - 1] ?? 'due') : i <= paid ? 'paid' : 'due';
           return (
             <circle
               key={i}
               cx={p.x}
               cy={p.y}
               r={dot}
-              fill={isPaid ? 'var(--color-teal)' : 'var(--color-paper)'}
-              stroke="var(--color-teal)"
-              strokeWidth={isPaid ? 0 : 1.1}
+              fill={st === 'paid' ? 'var(--color-teal)' : st === 'reported' ? 'var(--color-amber-tint)' : 'var(--color-paper)'}
+              stroke={st === 'reported' ? 'var(--color-amber)' : 'var(--color-teal)'}
+              strokeWidth={st === 'paid' ? 0 : 1.3}
             />
           );
         })}
