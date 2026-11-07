@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
-import { btnDark, btnLine, Card, Chip, field, PageTitle } from '@/components/admin/ui';
+import { Avatar, btnDark, btnLine, Card, Chip, field, PageTitle } from '@/components/admin/ui';
 import { maskPhone } from '@/lib/admin/model';
 
 export default function Members() {
@@ -25,7 +25,10 @@ export default function Members() {
             {[...state.members].sort((a, b) => a.order - b.order).map((m) => (
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
                 <div className="flex min-w-0 items-center gap-4">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sand font-display text-sm font-semibold tabular-nums" title="Payout position">{m.order}</span>
+                  <span className="relative">
+                    <Avatar name={m.name} />
+                    <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-card bg-ink font-display text-[10px] font-semibold tabular-nums text-paper" title={`Payout position ${m.order}`}>{m.order}</span>
+                  </span>
                   <div className="min-w-0">
                     <p className="truncate font-medium">{m.name} <span className="font-normal text-ink-soft">· {m.city}</span></p>
                     <p className="text-sm tabular-nums text-ink-soft">{maskPhone(m.phone)}</p>
@@ -63,7 +66,7 @@ export default function Members() {
               <div>
                 <label htmlFor="m-phone" className="text-sm font-medium">WhatsApp number</label>
                 <input id="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234 801 234 5678" className={`${field} mt-1.5`} autoComplete="off" />
-                {phone && !phoneOk ? <p className="mt-1.5 text-sm text-red-700">Enter the number with its country code.</p> : null}
+                {phone && !phoneOk ? <p className="mt-1.5 text-sm text-danger">Enter the number with its country code.</p> : null}
               </div>
               <button type="submit" className={btnDark} disabled={!manage || name.trim().length < 2 || !phoneOk}>Send invite</button>
               {!manage ? <p className="text-xs text-ink-soft">Your role cannot invite members.</p> : null}
@@ -74,7 +77,7 @@ export default function Members() {
           <Card className="bg-teal-tint p-6">
             <h2 className="font-display text-xl font-semibold tracking-tight">Already have a WhatsApp group?</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-              Add the Fisusu number to the group and send <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[13px] text-ink">/connect</span>. We list who is in it, you pick who to invite, and each person confirms with one tap.
+              Add the Fisusu number to the group and send <span className="rounded bg-card px-1.5 py-0.5 font-mono text-[13px] text-ink">/connect</span>. We list who is in it, you pick who to invite, and each person confirms with one tap.
             </p>
             <p className="mt-3 text-xs text-ink-soft">Coming with the WhatsApp connection.</p>
           </Card>

@@ -112,8 +112,8 @@ export function OnboardingWizard() {
   if (status.kind === 'done') {
     const first = name.trim().split(/\s+/)[0] ?? '';
     return (
-      <div role="status" className="rounded-3xl bg-white p-8 text-ink sm:p-10">
-        <span className="grid size-12 place-items-center rounded-full bg-teal text-xl text-white" aria-hidden="true">✓</span>
+      <div role="status" className="rounded-3xl bg-card p-8 text-ink sm:p-10">
+        <span className="grid size-12 place-items-center rounded-full bg-brand text-xl text-white" aria-hidden="true">✓</span>
         <h3 className="mt-5 font-display text-2xl font-semibold tracking-tight">You are in, {first}.</h3>
         <p className="mt-3 leading-relaxed text-ink-soft">
           We will message you on WhatsApp when the pilot opens
@@ -130,10 +130,10 @@ export function OnboardingWizard() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-3xl bg-white p-6 text-ink sm:p-9">
+    <form onSubmit={submit} noValidate className="rounded-3xl bg-card p-6 text-ink sm:p-9">
       <div className="mb-6 flex items-center gap-3" aria-label={`Step ${stepIndex + 1} of ${steps.length}`}>
         {steps.map((s, i) => (
-          <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? 'bg-teal' : 'bg-sand'}`} />
+          <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? 'bg-brand' : 'bg-sand'}`} />
         ))}
         <span className="text-xs tabular-nums text-ink-soft">
           {stepIndex + 1}/{steps.length}
@@ -232,25 +232,25 @@ export function OnboardingWizard() {
       ) : null}
 
       {error || status.kind === 'error' ? (
-        <p role="alert" className="mt-5 text-sm font-medium text-red-700">
+        <p role="alert" className="mt-5 text-sm font-medium text-danger">
           {error || (status.kind === 'error' ? status.message : '')}
         </p>
       ) : null}
 
       <div className="mt-7 flex items-center justify-between gap-3">
         {stepIndex > 0 ? (
-          <button type="button" onClick={() => { setError(''); setStepIndex((i) => i - 1); }} className={`${btn} border border-line bg-white hover:border-ink/40`}>
+          <button type="button" onClick={() => { setError(''); setStepIndex((i) => i - 1); }} className={`${btn} border border-line bg-card hover:border-ink/40`}>
             Back
           </button>
         ) : (
           <span />
         )}
         {step === 'you' ? (
-          <button type="submit" disabled={status.kind === 'sending'} className={`${btn} bg-teal text-white hover:bg-teal-deep disabled:opacity-60`}>
+          <button type="submit" disabled={status.kind === 'sending'} className={`${btn} bg-brand text-white hover:bg-brand-deep disabled:opacity-60`}>
             {status.kind === 'sending' ? 'Sending…' : 'Join the pilot'}
           </button>
         ) : (
-          <button type="button" onClick={next} className={`${btn} bg-teal text-white hover:bg-teal-deep`}>
+          <button type="button" onClick={next} className={`${btn} bg-brand text-white hover:bg-brand-deep`}>
             Continue
           </button>
         )}

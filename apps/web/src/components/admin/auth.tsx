@@ -323,17 +323,17 @@ function StepUpDialog({ reason, onDone }: { reason: string; onDone: (ok: boolean
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4" role="presentation">
-      <form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="su-title" className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" role="presentation">
+      <form onSubmit={submit} role="dialog" aria-modal="true" aria-labelledby="su-title" className="w-full max-w-md rounded-3xl bg-card p-7 shadow-2xl">
         <h2 id="su-title" className="font-display text-2xl font-semibold tracking-tight">Confirm it is you</h2>
         <p className="mt-2 text-ink-soft">To {reason.toLowerCase()}, enter {totpOn ? 'the 6-digit code from your authenticator app, or a backup code' : 'the 6-digit code we sent you on WhatsApp'}.</p>
-        {!totpOn ? <p className="mt-3 rounded-xl bg-amber-tint px-3 py-2 text-sm text-[#8a5a1c]">Demo: your code is <strong className="tabular-nums">{demoCode}</strong>. In the real product it arrives on WhatsApp only.</p> : null}
+        {!totpOn ? <p className="mt-3 rounded-xl bg-amber-tint px-3 py-2 text-sm text-amber-ink">Demo: your code is <strong className="tabular-nums">{demoCode}</strong>. In the real product it arrives on WhatsApp only.</p> : null}
         <label htmlFor="su-code" className="mt-5 block text-sm font-medium">Code</label>
         <input id="su-code" ref={input} value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" className="mt-1.5 w-full rounded-xl border border-line bg-paper px-4 py-3 text-xl tracking-[0.3em] tabular-nums outline-none focus:border-teal focus:ring-2 focus:ring-teal/25" />
-        {err ? <p role="alert" className="mt-3 text-sm font-medium text-red-700">{err}</p> : null}
+        {err ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{err}</p> : null}
         <div className="mt-6 flex justify-end gap-3">
           <button type="button" onClick={() => onDone(false)} className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold">Cancel</button>
-          <button type="submit" disabled={busy || code.trim().length < 6} className="rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-deep disabled:opacity-50">Confirm</button>
+          <button type="submit" disabled={busy || code.trim().length < 6} className="rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-deep disabled:opacity-50">Confirm</button>
         </div>
       </form>
     </div>

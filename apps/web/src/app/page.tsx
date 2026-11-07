@@ -6,14 +6,15 @@ import { CircleRing } from '@/components/circle-ring';
 import { DashboardPreview } from '@/components/dashboard-preview';
 import { Logo } from '@/components/logo';
 import { OnboardingWizard } from '@/components/onboarding-wizard';
+import { ThemeButton } from '@/components/theme';
 
 const wrap = 'mx-auto w-full max-w-6xl px-5 sm:px-8';
 const eyebrow = 'text-sm font-semibold uppercase tracking-[0.14em] text-teal';
 const h2 = 'font-display text-3xl font-semibold leading-[1.1] tracking-tight sm:text-5xl';
 const btnPrimary =
-  'inline-flex items-center justify-center rounded-full bg-teal px-7 py-4 text-base font-semibold text-white transition hover:bg-teal-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal';
+  'inline-flex items-center justify-center rounded-full bg-brand px-7 py-4 text-base font-semibold text-white transition hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal';
 const btnGhost =
-  'inline-flex items-center justify-center rounded-full border border-line bg-white px-7 py-4 text-base font-semibold text-ink transition hover:border-ink/40';
+  'inline-flex items-center justify-center rounded-full border border-line bg-card px-7 py-4 text-base font-semibold text-ink transition hover:border-ink/40';
 
 const comesIn = [
   ['Bank transfer in naira', 'The way most circles already pay.'],
@@ -63,9 +64,12 @@ export default function Home() {
             <a href="#safety" className="hover:text-ink">Safety</a>
             <a href="#faq" className="hover:text-ink">FAQ</a>
           </nav>
-          <a href="#start" className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-teal">
-            Start your circle
-          </a>
+          <div className="flex items-center gap-3">
+            <ThemeButton />
+            <a href="#start" className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-brand hover:text-white">
+              Start your circle
+            </a>
+          </div>
         </div>
       </header>
 
@@ -73,7 +77,7 @@ export default function Home() {
         {/* Hero */}
         <section className={`${wrap} grid items-center gap-14 pb-16 pt-12 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pb-24 lg:pt-20`}>
           <div>
-            <p className="rise inline-flex items-center gap-2 rounded-full bg-amber-tint px-3.5 py-1.5 text-sm font-medium text-[#8a5a1c]">
+            <p className="rise inline-flex items-center gap-2 rounded-full bg-amber-tint px-3.5 py-1.5 text-sm font-medium text-amber-ink">
               <span className="size-2 rounded-full bg-amber" aria-hidden="true" />
               Pilot opening soon in Nigeria
             </p>
@@ -105,7 +109,7 @@ export default function Home() {
               />
             </div>
             {/* Example "received" card, in the manner of a payment receipt */}
-            <div className="mt-4 rounded-3xl border border-line bg-white p-5 shadow-[0_24px_60px_-28px_rgba(20,35,31,0.4)] sm:absolute sm:-bottom-10 sm:-left-8 sm:mt-0 sm:w-[19rem]">
+            <div className="mt-4 rounded-3xl border border-line bg-card p-5 shadow-[0_24px_60px_-28px_rgba(20,35,31,0.4)] sm:absolute sm:-bottom-10 sm:-left-8 sm:mt-0 sm:w-[19rem]">
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft">Example · Round 4 of 10</p>
               <div className="mt-3 flex items-center gap-4">
                 <div className="w-24 shrink-0">
@@ -145,12 +149,12 @@ export default function Home() {
               { title: 'Members can pay by', items: comesIn },
               { title: 'The round is paid to', items: goesOut },
             ].map((col) => (
-              <div key={col.title} className="rounded-3xl border border-line bg-white p-7 sm:p-9">
+              <div key={col.title} className="rounded-3xl border border-line bg-card p-7 sm:p-9">
                 <h3 className="font-display text-xl font-semibold tracking-tight">{col.title}</h3>
                 <ul className="mt-5 divide-y divide-line">
                   {col.items.map(([t, b]) => (
                     <li key={t} className="flex gap-4 py-4">
-                      <span className="mt-2 size-2.5 shrink-0 rounded-full bg-teal" aria-hidden="true" />
+                      <span className="mt-2 size-2.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
                       <span className="min-w-0">
                         <span className="block font-semibold">{t}</span>
                         <span className="mt-0.5 block text-ink-soft">{b}</span>
@@ -162,7 +166,7 @@ export default function Home() {
                   <div className="mt-6 flex items-center gap-4 rounded-2xl bg-teal-tint p-4" role="img" aria-label="Nine members each pay the member whose turn it is">
                     <div className="grid grid-cols-3 gap-1.5" aria-hidden="true">
                       {Array.from({ length: 9 }, (_, i) => (
-                        <span key={i} className="size-3.5 rounded-full bg-teal" />
+                        <span key={i} className="size-3.5 rounded-full bg-brand" />
                       ))}
                     </div>
                     <svg viewBox="0 0 48 12" className="w-12 shrink-0 text-teal" aria-hidden="true">
@@ -210,7 +214,7 @@ export default function Home() {
                   ['The receiver confirms', 'They say what arrived, so there is never a dispute about the rate later.'],
                 ].map(([t, b]) => (
                   <li key={t} className="flex gap-4">
-                    <span className="mt-2 size-2.5 shrink-0 rounded-full bg-teal" aria-hidden="true" />
+                    <span className="mt-2 size-2.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
                     <span className="min-w-0">
                       <span className="block font-semibold">{t}</span>
                       <span className="mt-0.5 block text-ink-soft">{b}</span>
@@ -221,7 +225,7 @@ export default function Home() {
               <p className="mt-6 text-sm text-ink-soft">Fisusu records payments. It does not exchange or hold money.</p>
             </div>
 
-            <figure className="overflow-hidden rounded-3xl border border-line bg-white shadow-[0_24px_60px_-28px_rgba(20,35,31,0.35)]" aria-label="Example payment record with two currencies">
+            <figure className="overflow-hidden rounded-3xl border border-line bg-card shadow-[0_24px_60px_-28px_rgba(20,35,31,0.35)]" aria-label="Example payment record with two currencies">
               <div className="flex items-center justify-between border-b border-line px-5 py-4">
                 <div>
                   <p className="text-sm font-semibold">Ajo Lagos Traders</p>
@@ -240,7 +244,7 @@ export default function Home() {
                       <span className="font-medium">
                         {r.who} <span className="font-normal text-ink-soft">· {r.where}</span>
                       </span>
-                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${r.tone === 'teal' ? 'bg-teal-tint text-teal-deep' : 'bg-amber-tint text-[#8a5a1c]'}`}>
+                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${r.tone === 'teal' ? 'bg-teal-tint text-teal-deep' : 'bg-amber-tint text-amber-ink'}`}>
                         {r.state}
                       </span>
                     </div>
@@ -262,8 +266,8 @@ export default function Home() {
           <h2 className={`${h2} mt-4 max-w-3xl`}>Three steps. No new app for your members.</h2>
           <ol className="mt-12 grid gap-6 md:grid-cols-3">
             {steps.map(([t, b], i) => (
-              <li key={t} className="rounded-3xl border border-line bg-white p-7">
-                <span className="grid size-10 place-items-center rounded-full bg-teal font-display text-base font-semibold text-white">{i + 1}</span>
+              <li key={t} className="rounded-3xl border border-line bg-card p-7">
+                <span className="grid size-10 place-items-center rounded-full bg-brand font-display text-base font-semibold text-white">{i + 1}</span>
                 <h3 className="mt-5 font-display text-xl font-semibold tracking-tight">{t}</h3>
                 <p className="mt-3 leading-relaxed text-ink-soft">{b}</p>
               </li>
@@ -308,7 +312,7 @@ export default function Home() {
               { src: '/images/treasurer.jpg', alt: 'A business owner checking his phone beside a laptop and ledger', title: 'Workplace and business circles', body: 'A treasurer role and a record you can show anyone.' },
               { src: '/images/friends.jpg', alt: 'Friends sharing a phone and notebook outdoors', title: 'Friends and family', body: 'Save for rent, school fees or December together, at home or abroad.' },
             ].map((c) => (
-              <figure key={c.title} className="overflow-hidden rounded-3xl border border-line bg-white">
+              <figure key={c.title} className="overflow-hidden rounded-3xl border border-line bg-card">
                 <div className="relative aspect-[16/10]">
                   <Image src={c.src} alt={c.alt} fill sizes="(min-width: 768px) 360px, 100vw" className="object-cover" />
                 </div>
@@ -322,19 +326,19 @@ export default function Home() {
         </section>
 
         {/* Safety */}
-        <section id="safety" className="dot-field scroll-mt-16 bg-ink text-paper">
+        <section id="safety" className="dot-field scroll-mt-16 bg-night text-snow">
           <div className={`${wrap} py-20 sm:py-28`}>
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-amber">How we keep your circle safe</p>
             <h2 className={`${h2} mt-4 max-w-3xl`}>Other people’s money deserves a careful product.</h2>
             <div className="mt-12 grid gap-5 sm:grid-cols-2">
               {safety.map(([t, b]) => (
-                <div key={t} className="rounded-3xl border border-white/15 bg-ink/70 p-7 backdrop-blur-sm">
+                <div key={t} className="rounded-3xl border border-white/15 bg-black/25 p-7 backdrop-blur-sm">
                   <h3 className="font-display text-xl font-semibold tracking-tight">{t}</h3>
-                  <p className="mt-3 leading-relaxed text-paper/75">{b}</p>
+                  <p className="mt-3 leading-relaxed text-snow/75">{b}</p>
                 </div>
               ))}
             </div>
-            <p className="mt-8 text-sm text-paper/60">Fisusu is a record-keeping service, not a bank. It does not hold or move your group’s money.</p>
+            <p className="mt-8 text-sm text-snow/60">Fisusu is a record-keeping service, not a bank. It does not hold or move your group’s money.</p>
           </div>
         </section>
 
@@ -358,7 +362,7 @@ export default function Home() {
         </section>
 
         {/* Onboarding */}
-        <section id="start" className="scroll-mt-16 bg-teal">
+        <section id="start" className="scroll-mt-16 bg-brand">
           <div className={`${wrap} grid items-start gap-12 py-20 sm:py-28 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16`}>
             <div className="text-white lg:sticky lg:top-28">
               <h2 className="text-balance font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
@@ -382,7 +386,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="bg-ink text-paper/70">
+      <footer className="bg-night text-snow/70">
         <div className={`${wrap} flex flex-col gap-6 py-10 sm:flex-row sm:items-center sm:justify-between`}>
           <Logo light />
           <p className="text-sm">Savings circles, kept honest. Fisusu is not a bank. © {new Date().getFullYear()} Fisusu</p>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
-import { btnDark, btnLine, Card, Chip, field, PageTitle } from '@/components/admin/ui';
+import { Avatar, btnDark, btnLine, Card, Chip, field, PageTitle } from '@/components/admin/ui';
 import { PERMISSIONS, PERMISSION_LABEL, ROLES, ROLE_BLURB, ROLE_LABEL, can, maskNumber, type AdminRole } from '@/lib/auth/security';
 
 export default function Team() {
@@ -22,9 +22,12 @@ export default function Team() {
           <ul className="divide-y divide-line">
             {a.sec.team.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
-                <div className="min-w-0">
-                  <p className="font-medium">{m.name}</p>
-                  <p className="text-sm tabular-nums text-ink-soft">{maskNumber(m.phone)}</p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar name={m.name} />
+                  <div className="min-w-0">
+                    <p className="font-medium">{m.name}</p>
+                    <p className="text-sm tabular-nums text-ink-soft">{maskNumber(m.phone)}</p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   {m.you ? (

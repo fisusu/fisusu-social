@@ -9,7 +9,7 @@ const rows = [
 export function DashboardPreview() {
   return (
     <figure
-      className="overflow-hidden rounded-3xl border border-line bg-white shadow-[0_24px_60px_-28px_rgba(20,35,31,0.35)]"
+      className="overflow-hidden rounded-3xl border border-line bg-card shadow-[0_24px_60px_-28px_rgba(20,35,31,0.35)]"
       aria-label="Example of the Fisusu admin dashboard"
     >
       <div className="flex items-center justify-between border-b border-line px-5 py-4">
@@ -27,7 +27,7 @@ export function DashboardPreview() {
           <span className="tabular-nums">7 of 10</span>
         </div>
         <div className="h-2 rounded-full bg-sand" role="presentation">
-          <div className="h-2 w-[70%] rounded-full bg-teal" />
+          <div className="h-2 w-[70%] rounded-full bg-brand" />
         </div>
       </div>
       <ul className="divide-y divide-line px-5 py-2">
@@ -36,7 +36,7 @@ export function DashboardPreview() {
             <span>{r.name}</span>
             <span
               className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                r.tone === 'teal' ? 'bg-teal-tint text-teal-deep' : 'bg-amber-tint text-[#8a5a1c]'
+                r.tone === 'teal' ? 'bg-teal-tint text-teal-deep' : 'bg-amber-tint text-amber-ink'
               }`}
             >
               {r.status}

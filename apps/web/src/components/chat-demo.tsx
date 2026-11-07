@@ -14,10 +14,10 @@ const messages: Bubble[] = [
 export function ChatDemo({ compact = false }: { compact?: boolean }) {
   return (
     <figure
-      className="overflow-hidden rounded-3xl border border-line bg-white shadow-[0_24px_60px_-28px_rgba(20,35,31,0.35)]"
+      className="overflow-hidden rounded-3xl border border-line bg-card shadow-[0_24px_60px_-28px_rgba(20,35,31,0.35)]"
       aria-label="Example WhatsApp conversation with Fisusu"
     >
-      <div className="flex items-center gap-3 bg-teal px-4 py-3 text-white">
+      <div className="flex items-center gap-3 bg-brand px-4 py-3 text-white">
         <span className="grid size-9 place-items-center rounded-full bg-white/15 text-sm font-semibold">
           F
         </span>
@@ -26,12 +26,12 @@ export function ChatDemo({ compact = false }: { compact?: boolean }) {
           <p className="text-xs text-white/75">Round 4 of 10</p>
         </div>
       </div>
-      <div className={`space-y-2.5 bg-[#efeae2] p-4 ${compact ? '' : 'sm:p-5'}`}>
+      <div className={`space-y-2.5 bg-wa-bg p-4 ${compact ? '' : 'sm:p-5'}`}>
         {(compact ? messages.slice(1, 2) : messages).map((m, i) => (
           <div key={i} className={`flex ${m.from === 'admin' ? 'justify-end' : 'justify-start'}`}>
             <div
               className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2 text-[15px] leading-snug shadow-sm ${
-                m.from === 'admin' ? 'rounded-br-md bg-[#d9fdd3]' : 'rounded-bl-md bg-white'
+                m.from === 'admin' ? 'rounded-br-md bg-wa-out' : 'rounded-bl-md bg-wa-in'
               }`}
             >
               {m.text}
@@ -44,7 +44,7 @@ export function ChatDemo({ compact = false }: { compact?: boolean }) {
           </div>
         ))}
       </div>
-      <figcaption className="border-t border-line bg-white px-4 py-2 text-xs text-ink-soft">
+      <figcaption className="border-t border-line bg-card px-4 py-2 text-xs text-ink-soft">
         {compact ? 'Example message.' : 'Example conversation. Names and numbers are illustrative.'}
       </figcaption>
     </figure>

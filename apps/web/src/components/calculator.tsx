@@ -24,7 +24,7 @@ export function Calculator() {
   const s = amount ? circleSummary(amount, members, frequency) : null;
 
   return (
-    <div className="grid gap-8 rounded-[2rem] border border-line bg-white p-6 sm:p-9 lg:grid-cols-[1fr_1fr] lg:gap-12">
+    <div className="grid gap-8 rounded-[2rem] border border-line bg-card p-6 sm:p-9 lg:grid-cols-[1fr_1fr] lg:gap-12">
       <div className="space-y-7">
         <fieldset>
           <legend className="text-sm font-semibold">Each member pays</legend>
@@ -50,7 +50,7 @@ export function Calculator() {
               ))}
             </div>
           </div>
-          {!amount ? <p className="mt-2 text-sm text-red-700">Enter a whole number above zero.</p> : null}
+          {!amount ? <p className="mt-2 text-sm text-danger">Enter a whole number above zero.</p> : null}
         </fieldset>
 
         <fieldset>
@@ -102,7 +102,7 @@ export function Calculator() {
             ? `${s.rounds} rounds. Everyone has received once in about ${durationLabel(s.totalDays)}. Paid straight to whoever’s turn it is.`
             : 'Enter an amount to see your circle.'}
         </p>
-        <a href="#start" className="inline-flex w-full items-center justify-center rounded-full bg-teal px-6 py-3.5 font-semibold text-white transition hover:bg-teal-deep sm:w-auto">
+        <a href="#start" className="inline-flex w-full items-center justify-center rounded-full bg-brand px-6 py-3.5 font-semibold text-white transition hover:bg-brand-deep sm:w-auto">
           Start this circle
         </a>
         <p className="text-xs text-ink-soft">Example only. Fisusu is free during the pilot.</p>

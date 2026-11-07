@@ -26,7 +26,7 @@ export default function Schedule() {
                 {i < ordered.length - 1 ? <span className="absolute left-[11px] top-6 h-full w-px bg-line" aria-hidden="true" /> : null}
                 <span
                   className={`relative z-10 mt-1 size-6 shrink-0 rounded-full border-2 ${
-                    status === 'done' ? 'border-teal bg-teal' : status === 'now' ? 'border-amber bg-amber ring-4 ring-amber/25' : 'border-teal bg-paper'
+                    status === 'done' ? 'border-teal bg-brand' : status === 'now' ? 'border-amber bg-amber ring-4 ring-amber/25' : 'border-teal bg-paper'
                   }`}
                   aria-hidden="true"
                 />

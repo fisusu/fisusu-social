@@ -1,18 +1,66 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-paper: #faf8f3;
-  --color-sand: #f1ede3;
-  --color-line: #e4ded0;
-  --color-ink: #14231f;
-  --color-ink-soft: #4a5b56;
-  --color-teal: #0f766e;
-  --color-teal-deep: #0b5a54;
-  --color-teal-tint: #e3f1ef;
-  --color-amber: #f0a85c;
-  --color-amber-tint: #fcefdc;
+  --color-paper: var(--c-paper);
+  --color-sand: var(--c-sand);
+  --color-line: var(--c-line);
+  --color-ink: var(--c-ink);
+  --color-ink-soft: var(--c-ink-soft);
+  --color-card: var(--c-card);
+  --color-teal: var(--c-teal);
+  --color-teal-deep: var(--c-teal-deep);
+  --color-teal-tint: var(--c-teal-tint);
+  --color-brand: var(--c-brand);
+  --color-brand-deep: var(--c-brand-deep);
+  --color-amber: var(--c-amber);
+  --color-amber-tint: var(--c-amber-tint);
+  --color-amber-ink: var(--c-amber-ink);
+  --color-danger: var(--c-danger);
+  --color-danger-tint: var(--c-danger-tint);
+  --color-night: var(--c-night);
+  --color-snow: var(--c-snow);
+  --color-wa-bg: var(--c-wa-bg);
+  --color-wa-in: var(--c-wa-in);
+  --color-wa-out: var(--c-wa-out);
   --font-sans: var(--font-body-face), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Light is the default. Dark follows the system unless the person chose one (data-theme on <html>). */
+:root {
+  --c-paper: #faf8f3; --c-sand: #f1ede3; --c-line: #e4ded0; --c-ink: #14231f; --c-ink-soft: #4a5b56; --c-card: #ffffff;
+  --c-teal: #0f766e; --c-teal-deep: #0b5a54; --c-teal-tint: #e3f1ef;
+  --c-brand: #0f766e; --c-brand-deep: #0b5a54;
+  --c-amber: #f0a85c; --c-amber-tint: #fcefdc; --c-amber-ink: #8a5a1c;
+  --c-danger: #b42318; --c-danger-tint: #fdecea;
+  --c-night: #14231f; --c-snow: #faf8f3;
+  --c-wa-bg: #efeae2; --c-wa-in: #ffffff; --c-wa-out: #d9fdd3;
+  --glow: rgba(15, 118, 110, 0.1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --c-paper: #0d1916; --c-sand: #15241f; --c-line: #25372f; --c-ink: #eef3ef; --c-ink-soft: #a5b7af; --c-card: #12211c;
+    --c-teal: #35bfb1; --c-teal-deep: #94e7dd; --c-teal-tint: #11302b;
+    --c-brand: #0f766e; --c-brand-deep: #0c625b;
+    --c-amber-tint: #3a2a17; --c-amber-ink: #f3c58a;
+    --c-danger: #ff9188; --c-danger-tint: #3b1d1a;
+    --c-night: #08110f;
+    --c-wa-bg: #0b141a; --c-wa-in: #202c33; --c-wa-out: #005c4b;
+    --glow: rgba(53, 191, 177, 0.1);
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --c-paper: #0d1916; --c-sand: #15241f; --c-line: #25372f; --c-ink: #eef3ef; --c-ink-soft: #a5b7af; --c-card: #12211c;
+  --c-teal: #35bfb1; --c-teal-deep: #94e7dd; --c-teal-tint: #11302b;
+  --c-brand: #0f766e; --c-brand-deep: #0c625b;
+  --c-amber-tint: #3a2a17; --c-amber-ink: #f3c58a;
+  --c-danger: #ff9188; --c-danger-tint: #3b1d1a;
+  --c-night: #08110f;
+  --c-wa-bg: #0b141a; --c-wa-in: #202c33; --c-wa-out: #005c4b;
+  --glow: rgba(53, 191, 177, 0.1);
+  color-scheme: dark;
 }
 
 html {
@@ -22,6 +70,7 @@ html {
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+  transition: background-color 0.25s ease, color 0.25s ease;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -53,6 +102,17 @@ summary::-webkit-details-marker {
   animation-delay: var(--d, 0ms);
 }
 
+/* Menus open quickly. */
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+.pop {
+  animation: pop 0.14s ease-out both;
+}
+
 /* The recipient dot breathes. */
 @keyframes breathe {
   0%,
@@ -73,6 +133,7 @@ summary::-webkit-details-marker {
 
 @media (prefers-reduced-motion: reduce) {
   .rise,
+  .pop,
   .breathe {
     animation: none;
   }
@@ -82,4 +143,10 @@ summary::-webkit-details-marker {
 .dot-field {
   background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1.5px, transparent 1.5px);
   background-size: 28px 28px;
+}
+
+/* Soft teal glow behind the admin, for depth without noise. */
+.glow {
+  background-image: radial-gradient(48rem 26rem at 88% -6%, var(--glow), transparent 70%),
+    radial-gradient(34rem 22rem at -4% 100%, var(--glow), transparent 70%);
 }

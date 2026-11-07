@@ -15,7 +15,7 @@ function Qr({ uri }: { uri: string }) {
     return () => { live = false; };
   }, [uri]);
   // The SVG comes from our own otpauth URI, rendered by the qrcode library.
-  return <div className="size-44 shrink-0 overflow-hidden rounded-2xl border border-line bg-white p-1 [&>svg]:size-full" role="img" aria-label="QR code for your authenticator app" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div className="size-44 shrink-0 overflow-hidden rounded-2xl border border-line bg-card p-1 [&>svg]:size-full" role="img" aria-label="QR code for your authenticator app" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 const ago = (t: number) => {
@@ -75,7 +75,7 @@ export default function Security() {
                 <p className="mt-1 text-sm text-ink-soft">Or type this key in: <span className="break-all rounded bg-sand px-1.5 py-0.5 font-mono text-[13px] text-ink select-all">{setup.secret.match(/.{1,4}/g)?.join(' ')}</span></p>
                 <label htmlFor="tf-code" className="mt-5 block font-medium">2. Enter the 6-digit code it shows</label>
                 <input id="tf-code" autoFocus value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" className={`${field} mt-1.5 max-w-[12rem] text-xl tracking-[0.25em] tabular-nums`} />
-                {err ? <p role="alert" className="mt-3 text-sm font-medium text-red-700">{err}</p> : null}
+                {err ? <p role="alert" className="mt-3 text-sm font-medium text-danger">{err}</p> : null}
                 <div className="mt-4 flex gap-2">
                   <button type="submit" className={btnTeal} disabled={code.replace(/\s/g, '').length < 6}>Turn on</button>
                   <button type="button" className={btnLine} onClick={() => { setSetup(null); setCode(''); setErr(''); }}>Cancel</button>
@@ -87,7 +87,7 @@ export default function Security() {
           {backup ? (
             <div className="mt-6 rounded-2xl bg-amber-tint p-5" role="region" aria-label="Backup codes">
               <p className="font-semibold">Save your backup codes now</p>
-              <p className="mt-1 text-sm text-[#8a5a1c]">Each works once if you lose your phone. We keep only a scrambled copy, so we cannot show them again.</p>
+              <p className="mt-1 text-sm text-amber-ink">Each works once if you lose your phone. We keep only a scrambled copy, so we cannot show them again.</p>
               <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-[15px] sm:grid-cols-5">
                 {backup.map((c) => <li key={c} className="select-all">{c}</li>)}
               </ul>

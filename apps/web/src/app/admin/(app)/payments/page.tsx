@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ReminderPanel } from '@/components/admin/reminder-panel';
 import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
-import { btnDark, btnLine, btnTeal, Card, field, PageTitle, PayChip } from '@/components/admin/ui';
+import { Avatar, btnDark, btnLine, btnTeal, Card, field, PageTitle, PayChip } from '@/components/admin/ui';
 import { formatMoney } from '@/lib/circle';
 import { ROLE_LABEL } from '@/lib/auth/security';
 import { METHOD_LABEL, memberOf, receiverOf, roundDate, type Method } from '@/lib/admin/model';
@@ -58,6 +58,8 @@ export default function Payments() {
             return (
               <li key={m.id} className="px-5 py-4 sm:px-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                  <Avatar name={m.name} />
                   <div className="min-w-0">
                     <p className="font-medium">
                       {m.name} <span className="font-normal text-ink-soft">· {m.city}</span>
@@ -68,6 +70,7 @@ export default function Payments() {
                       {x.status === 'confirmed' && x.confirmedBy ? ` · confirmed by ${x.confirmedBy === 'receiver' ? receiver?.name : 'you (override)'}` : ''}
                       {x.status === 'rejected' && x.reason ? ` · ${x.reason}` : ''}
                     </p>
+                  </div>
                   </div>
                   <PayChip status={x.status} late={x.late} />
                 </div>

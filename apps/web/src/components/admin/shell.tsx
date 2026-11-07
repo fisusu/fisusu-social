@@ -3,68 +3,79 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Logo } from '@/components/logo';
-import { useAuth } from './auth';
+import { progress, roundDate, totalRounds } from '@/lib/admin/model';
+import { AccountMenu } from './account-menu';
+import { IconMembers, IconOverview, IconPayments, IconSchedule } from './icons';
 import { useAdmin } from './store';
-import { ROLES, ROLE_LABEL, type AdminRole } from '@/lib/auth/security';
 
 const nav = [
-  { href: '/admin', label: 'Overview' },
-  { href: '/admin/payments', label: 'Payments' },
-  { href: '/admin/members', label: 'Members' },
-  { href: '/admin/schedule', label: 'Schedule' },
-  { href: '/admin/team', label: 'Team' },
-  { href: '/admin/settings', label: 'Settings' },
-  { href: '/admin/security', label: 'Security' },
+  { href: '/admin', label: 'Overview', icon: IconOverview },
+  { href: '/admin/payments', label: 'Payments', icon: IconPayments },
+  { href: '/admin/members', label: 'Members', icon: IconMembers },
+  { href: '/admin/schedule', label: 'Schedule', icon: IconSchedule },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { state, dispatch } = useAdmin();
-  const auth = useAuth();
+  const g = state.group;
+  const p = progress(state);
   const active = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href));
+  const pct = p.total ? Math.round((p.confirmed / p.total) * 100) : 0;
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
-      <aside className="border-b border-line bg-white lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
-        <div className="flex items-center justify-between gap-3 px-5 py-4 lg:flex-col lg:items-start lg:gap-4 lg:px-6 lg:py-6">
+    <div className="glow min-h-screen lg:grid lg:grid-cols-[16rem_1fr]">
+      <aside className="border-b border-line bg-card/80 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
+        <div className="flex items-center justify-between gap-3 px-5 py-4 lg:flex-col lg:items-start lg:gap-3 lg:px-6 lg:pb-2 lg:pt-6">
           <Logo />
-          <span className="whitespace-nowrap rounded-full bg-amber-tint px-2.5 py-0.5 text-xs font-medium text-[#8a5a1c]">Demo data</span>
+          <span className="whitespace-nowrap rounded-full bg-amber-tint px-2.5 py-0.5 text-xs font-medium text-amber-ink">Demo data</span>
         </div>
-        <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-4 lg:pb-0">
-          {nav.map((n) => (
+
+        <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-col lg:px-4 lg:pb-0 lg:pt-4">
+          {nav.map(({ href, label, icon: Icon }) => (
             <Link
-              key={n.href}
-              href={n.href}
-              aria-current={active(n.href) ? 'page' : undefined}
-              className={`whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
-                active(n.href) ? 'bg-teal-tint text-teal-deep' : 'text-ink-soft hover:bg-sand hover:text-ink'
+              key={href}
+              href={href}
+              aria-current={active(href) ? 'page' : undefined}
+              className={`group relative flex items-center gap-3 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                active(href) ? 'bg-teal-tint text-teal-deep' : 'text-ink-soft hover:bg-sand hover:text-ink'
               }`}
             >
-              {n.label}
+              {active(href) ? <span className="absolute -left-4 hidden h-5 w-1 rounded-r-full bg-teal lg:block" aria-hidden="true" /> : null}
+              <Icon />
+              {label}
             </Link>
           ))}
         </nav>
-        <div className="px-4 pb-4 pt-2 text-xs leading-relaxed text-ink-soft lg:px-6 lg:pt-8">
-          <p className="hidden font-semibold text-ink lg:block">{state.group.name}</p>
-          <label htmlFor="view-as" className="mt-1 block lg:mt-3">View as (demo)</label>
-          <select id="view-as" value={auth.role} onChange={(e) => auth.setRole(e.target.value as AdminRole)} className="mt-1 w-full rounded-lg border border-line bg-paper px-2.5 py-1.5 text-sm text-ink">
-            {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
-          </select>
-          <button type="button" onClick={() => auth.signOut()} className="mt-3 w-full rounded-lg border border-line px-2.5 py-1.5 text-left text-sm font-medium text-ink hover:border-ink/40">Sign out</button>
+
+        <div className="mt-auto hidden p-4 lg:block">
+          <div className="rounded-2xl border border-line bg-paper p-4">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand font-display text-base font-semibold text-white" aria-hidden="true">
+                {g.name.charAt(0)}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{g.name}</p>
+                <p className="text-xs text-ink-soft">Round {g.round} of {totalRounds(state)} · due {roundDate(g, g.round)}</p>
+              </div>
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sand" role="img" aria-label={`${pct}% of payments confirmed this round`}>
+              <div className="h-full rounded-full bg-teal transition-all duration-500" style={{ width: `${pct}%` }} />
+            </div>
+            <p className="mt-2 text-xs text-ink-soft"><span className="tabular-nums">{p.confirmed}/{p.total}</span> payments confirmed</p>
+          </div>
         </div>
       </aside>
 
       <div className="min-w-0">
-        <main className="mx-auto w-full max-w-5xl px-4 py-7 sm:px-8 sm:py-10">{children}</main>
+        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-7 sm:px-8 sm:pt-10">{children}</main>
       </div>
 
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4">
+      <AccountMenu />
+
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex justify-center px-4 sm:bottom-6">
         {state.toast ? (
-          <button
-            type="button"
-            onClick={() => dispatch({ type: 'dismissToast' })}
-            className="pointer-events-auto rounded-full bg-ink px-5 py-3 text-sm font-medium text-paper shadow-lg"
-          >
+          <button type="button" onClick={() => dispatch({ type: 'dismissToast' })} className="rise pointer-events-auto max-w-sm rounded-full bg-ink px-5 py-3 text-sm font-medium text-paper shadow-lg">
             {state.toast}
           </button>
         ) : null}

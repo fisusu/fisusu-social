@@ -41,7 +41,7 @@ export function ReminderPanel({ memberIds, onClose }: { memberIds: string[]; onC
               role="radio"
               aria-checked={language === l}
               onClick={() => setLanguage(l)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${language === l ? 'bg-ink text-paper' : 'bg-white text-ink-soft'}`}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${language === l ? 'bg-ink text-paper' : 'bg-card text-ink-soft'}`}
             >
               {l}
             </button>
@@ -49,7 +49,7 @@ export function ReminderPanel({ memberIds, onClose }: { memberIds: string[]; onC
         </div>
       </div>
       {first ? (
-        <div className="mt-4 max-w-md rounded-2xl rounded-bl-md bg-white p-4 text-[15px] leading-snug shadow-sm">
+        <div className="mt-4 max-w-md rounded-2xl rounded-bl-md bg-card p-4 text-[15px] leading-snug shadow-sm">
           <p>{text}</p>
           <p className="mt-2 text-xs text-ink-soft">Example for {first.name}. Each member gets their own message, one to one.</p>
         </div>
@@ -58,7 +58,7 @@ export function ReminderPanel({ memberIds, onClose }: { memberIds: string[]; onC
       )}
       <ul className="mt-4 flex flex-wrap gap-2 text-sm">
         {reachable.map((m) => (
-          <li key={m.id} className="rounded-full bg-white px-3 py-1">{m.name}</li>
+          <li key={m.id} className="rounded-full bg-card px-3 py-1">{m.name}</li>
         ))}
       </ul>
       {skipped > 0 ? (
