@@ -154,6 +154,12 @@ CRUD + CSV import API, with the dashboard following.
 - **Co-admin/treasurer:** in M1. Guarantors: later (M4).
 - **Pilot:** no group lined up yet; build against seeded data and recruit 3 to 5 groups before launch.
 
+- **Who receives contributions (set per group at setup):**
+  - `DIRECT_TO_RECIPIENT` (default): members pay the person whose turn it is, straight to that person's verified bank account. The admin never receives the money.
+  - `VIA_COLLECTOR`: members pay one named collector who passes the pot on. Opt-in, shown to every member before they join, and the platform super admin can disable it globally.
+  - In direct mode the **recipient** confirms receipt (WhatsApp reply or dashboard), not the admin. An admin override is allowed but always audited and notified to the recipient.
+  - Each member's payout bank account is verified (account-name match) before their turn.
+
 ## Status
 
 - [x] Landing page with pilot waitlist (`apps/web`)
