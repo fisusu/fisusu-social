@@ -61,12 +61,15 @@ export class Bot {
 
   private async onMessage(m: Inbound, envId?: string): Promise<void> {
     const now = this.now();
+    // Operational log lines never contain numbers, names or message text: only what kind of thing arrived.
+    const sender = m.senderId.includes('@') ? m.senderId.split('@')[1] : 'none';
     if (m.fromMe) return;
-    if (m.chatKind !== 'person' && m.chatKind !== 'hidden' && m.chatKind !== 'group') return;
-    if (!this.d.store.firstTimeSeen(m.id || envId || '', now)) return; // WAHA retries; never act twice
+    if (m.chatKind !== 'person' && m.chatKind !== 'hidden' && m.chatKind !== 'group') return this.log(`inbound ignored: chat=${m.chatKind}`);
+    if (!this.d.store.firstTimeSeen(m.id || envId || '', now)) return this.log('inbound ignored: already handled');
 
     this.d.store.upsertPerson(m.senderId, { phone: m.senderPhone, name: m.senderName });
     const cmd = parseCommand(m.text);
+    this.log(`inbound chat=${m.chatKind} sender=${sender} phone=${m.senderPhone ? 'seen' : 'hidden'} command=${cmd.kind}${m.chatKind === 'group' ? ` connected=${this.d.store.link(m.chatId) ? 'yes' : 'no'}` : ''}`);
     if (m.chatKind === 'group') return this.onGroup(m, cmd, now);
     this.d.store.touchPrivate(m.senderId, now);
     return this.onPrivate(m, cmd, now);
@@ -86,14 +89,17 @@ export class Bot {
       let participants;
       try {
         participants = await provider.groupParticipants(m.chatId);
-      } catch {
+      } catch (e) {
+        this.log(`connect: could not read group participants: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`);
         return this.say(m.chatId, copy.cannotCheckAdmin(), { replyTo: m.id, kind: 'group' });
       }
       const me = participants.find((p) => p.id === m.senderId);
+      if (!me) this.log(`connect: sender not found among ${participants.length} participants (sender=${m.senderId.split('@')[1] ?? 'none'}; participant ids: ${[...new Set(participants.map((p) => p.id.split('@')[1] ?? 'none'))].join(',')})`);
       if (!me) return this.say(m.chatId, copy.cannotCheckAdmin(), { replyTo: m.id, kind: 'group' });
       if (me.role !== 'admin' && me.role !== 'superadmin') return this.say(m.chatId, copy.notAdmin(), { replyTo: m.id, kind: 'group' });
 
       const r = await backend.connectGroup({ code: cmd.code, waGroupId: m.chatId, adminWaId: m.senderId, adminPhone: m.senderPhone });
+      this.log(`connect ${r.ok ? 'ok' : `refused: ${r.reason}`}`);
       if (!r.ok) {
         const text = r.reason === 'unknown_code' ? copy.unknownCode() : r.reason === 'not_admin' ? copy.notAdmin() : r.reason === 'phone_hidden' ? copy.cannotSeeAdminNumber() : r.reason === 'already_connected' ? copy.alreadyConnected() : copy.unavailable();
         return this.say(m.chatId, text, { replyTo: m.id, kind: 'group' });

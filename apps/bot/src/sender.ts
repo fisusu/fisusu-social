@@ -47,10 +47,12 @@ export class Sender {
       const decision = mayMessage(person, kind, now, this.cfg);
       if (!decision.ok) {
         this.store.markSkipped(row.id, decision.reason);
+        this.log(`message not sent (${row.kind}): ${decision.reason}`);
         out.skipped++;
         continue;
       }
       if (!withinRate(this.store.sentSince(row.chatId, now - HOUR), group, this.cfg)) {
+        this.log(`message delayed (${row.kind}): rate limit`);
         this.store.retryLater(row.id, row.attempts, now + 5 * 60_000, 'rate_limited');
         out.deferred++;
         continue;
