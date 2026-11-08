@@ -86,7 +86,7 @@ function MemberDetails() {
   const lates = rows.filter((r) => r.late).length;
   const received = m.order < g.round;
   const turn = m.invitation ? 'Not set yet' : `Round ${m.order} · ${roundDate(g, m.order)}`;
-  const canRemove = manage && !m.invitation && !(m.order <= g.round && m.status === 'active' && (api ? g.status === 'active' : true));
+  const canRemove = manage && !m.invitation && api?.me?.memberId !== m.id && !(m.order <= g.round && m.status === 'active' && (api ? g.status === 'active' : true));
   const current = paymentOf(state, id);
 
   return (
