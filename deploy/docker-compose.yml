@@ -55,6 +55,9 @@ services:
       # The WhatsApp bot calls /bot/* with this. The endpoints stay closed if it is empty.
       BOT_SERVICE_TOKEN: ${BOT_SERVICE_TOKEN:?set BOT_SERVICE_TOKEN in .env}
       BOT_PHONE: ${BOT_PHONE:?set BOT_PHONE in .env}
+      BOT_INTERNAL_URL: http://bot:4100
+      # The platform owner(s), comma-separated. They get the Platform page (bot status, re-pairing).
+      PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS:-}
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: "5432"

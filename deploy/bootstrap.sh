@@ -45,6 +45,7 @@ else
   setv JWT_ACCESS_SECRET "$(secret 32)"; setv JWT_REFRESH_SECRET "$(secret 32)"; setv SCHEDULER_TOKEN "$(secret 24)"; setv BOT_SERVICE_TOKEN "$(secret 32)"
   setv DB_PASSWORD "$(secret 24)"
   setv WAHA_API_KEY "$(secret 24)"; setv WAHA_DASHBOARD_PASSWORD "$(secret 16)"; setv WEBHOOK_HMAC_KEY "$(secret 32)"
+  setv PLATFORM_ADMIN_EMAILS "${EMAIL}"
   echo "Wrote .env with new secrets. Back it up somewhere safe (a password manager): losing it means re-pairing WhatsApp and resetting logins."
 fi
 

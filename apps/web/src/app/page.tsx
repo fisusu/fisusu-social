@@ -8,9 +8,9 @@ const wrap = 'mx-auto w-full max-w-5xl px-5 sm:px-8';
 const h2 = 'text-balance font-display text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl';
 
 const steps = [
-  ['Add Fisusu to your group', 'Add our number to your WhatsApp group. Each member says yes.'],
-  ['Set your rules once', 'Amount, how often, who goes first. We build the schedule.'],
-  ['We keep the book', 'Reminders, records and answers, so you do not have to chase.'],
+  ['Connect the group you already have', 'Add the Fisusu number to your WhatsApp group, then a group admin sends /connect with the code from the dashboard. Nothing changes for your members.'],
+  ['Members say yes, you approve', 'Each member replies YES in the group and you approve them in the dashboard. Nobody is added or messaged before that.'],
+  ['Run it from one dashboard', 'See who has paid, confirm payments, message a member, and keep every round’s record. Members ask Fisusu privately for their balance and turn.'],
 ];
 
 const promises = [
@@ -78,8 +78,15 @@ export default function Home() {
 
         {/* How it works */}
         <section id="how" className={`${wrap} scroll-mt-16 py-20 sm:py-28`}>
-          <h2 className={`${h2} text-center`}>How it works</h2>
-          <ol className="mt-14 grid gap-5 md:grid-cols-3">
+          <h2 className={`${h2} text-center`}>Keep your WhatsApp group. Give the admin a proper book.</h2>
+          <p className="mx-auto mt-5 max-w-2xl text-balance text-center text-lg leading-relaxed text-ink-soft">
+            Your members stay where they already are. The admin gets one clear place to manage the circle, instead of scrolling back through chat to see who paid.
+          </p>
+          <p className="mx-auto mt-6 w-fit rounded-2xl bg-sand px-4 py-3 text-sm text-ink-soft">
+            <span className="mr-2 text-xs font-semibold uppercase tracking-wider text-teal">Example</span>
+            <code className="font-mono text-ink">/connect K7M2Q9</code>
+          </p>
+          <ol className="mt-12 grid gap-5 md:grid-cols-3">
             {steps.map(([t, b], i) => (
               <li key={t} className="rounded-3xl bg-card p-8">
                 <span className="font-display text-sm font-semibold text-teal">0{i + 1}</span>

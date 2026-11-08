@@ -1,14 +1,15 @@
 'use client';
 
-import { CalendarDays, ChevronDown, ChevronsUpDown, LayoutGrid, Lock as LockIcon, LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, ShieldCheck, SlidersHorizontal, Sun, Users, UsersRound, Wallet } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronsUpDown, LayoutGrid, Lock as LockIcon, LogOut, Menu, Monitor, Moon, PanelLeftClose, PanelLeftOpen, ServerCog, ShieldCheck, SlidersHorizontal, Sun, Users, UsersRound, Wallet } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Logo } from '@/components/logo';
 import { useTheme, type Theme } from '@/components/theme';
 import { cn } from '@/lib/cn';
 import { ROLES, ROLE_LABEL, type AdminRole } from '@/lib/auth/security';
 import { useAuth } from './auth';
+import { op } from '@/lib/api/client';
 import { useAdmin } from './store';
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400';
@@ -52,9 +53,10 @@ function NavItem({ link, path, child }: { link: NavLink; path: string; child?: b
 
 function WorkspaceSwitcher() {
   const { state, api } = useAdmin();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const name = state.group.name || 'Your circle';
-  const several = !!api && api.groups.length > 1;
+  const several = !!api; // connected mode: always a menu, because it also holds "New circle"
   const card = 'flex items-center gap-3 rounded-lg border border-nav-line bg-nav-card p-2.5 text-left';
   const inner = (
     <>
@@ -73,10 +75,13 @@ function WorkspaceSwitcher() {
       {open ? (
         <div role="menu" className="absolute left-0 right-0 top-full z-10 mt-1 rounded-lg border border-nav-line bg-black p-1">
           {api!.groups.map((g) => (
-            <button key={g.id} type="button" role="menuitem" onClick={() => { setOpen(false); api!.selectGroup(g.id); }} className={cn('block w-full truncate rounded-md px-3 py-2 text-left text-sm text-nav-sub hover:bg-nav-active hover:text-white', focus)}>
+            <button key={g.id} type="button" role="menuitem" onClick={() => { setOpen(false); api!.selectGroup(g.id); router.push('/admin'); }} className={cn('block w-full truncate rounded-md px-3 py-2 text-left text-sm text-nav-sub hover:bg-nav-active hover:text-white', focus)}>
               {g.name}
             </button>
           ))}
+          <div className="my-1 border-t border-nav-line" />
+          <Link role="menuitem" href="/admin/circles/new" onClick={() => setOpen(false)} className={cn('block rounded-md px-3 py-2 text-sm text-white hover:bg-nav-active', focus)}>New circle</Link>
+          {api!.groups.length ? <Link role="menuitem" href="/admin/circles/new?like=1" onClick={() => setOpen(false)} className={cn('block rounded-md px-3 py-2 text-sm text-nav-sub hover:bg-nav-active hover:text-white', focus)}>Start another cycle like this</Link> : null}
         </div>
       ) : null}
     </div>
@@ -150,9 +155,19 @@ function UserRow({ onCollapse }: { onCollapse: () => void }) {
   );
 }
 
+const platformLink: NavLink = { href: '/admin/platform', label: 'Platform', icon: ServerCog };
+
 function Sidebar({ path, onCollapse, className }: { path: string; onCollapse: () => void; className?: string }) {
+  const { api } = useAdmin();
   const inCircle = circle.some((l) => activeFor(path, l.href));
   const [circleOpen, setCircleOpen] = useState(true);
+  // The platform owner gets one extra link. Everyone else never sees it (and the API refuses them anyway).
+  const [platform, setPlatform] = useState(false);
+  const signedIn = api?.session === 'signedIn';
+  useEffect(() => {
+    if (!signedIn) return;
+    op<{ PlatformAccess: boolean }>('PlatformAccess').then((r) => setPlatform(r.PlatformAccess === true)).catch(() => setPlatform(false));
+  }, [signedIn]);
   return (
     <aside className={cn('admin-sidebar flex w-80 flex-col rounded-r-2xl bg-black pt-7 text-white', className)}>
       <div className="pl-4"><Logo light /></div>
@@ -173,7 +188,7 @@ function Sidebar({ path, onCollapse, className }: { path: string; onCollapse: ()
         </div>
       </nav>
       <div className="mx-3 mt-2 border-t border-nav-line pt-2">
-        <div className="space-y-1">{footer.map((l) => <NavItem key={l.href} link={l} path={path} />)}</div>
+        <div className="space-y-1">{(platform ? [...footer, platformLink] : footer).map((l) => <NavItem key={l.href} link={l} path={path} />)}</div>
       </div>
       <UserRow onCollapse={onCollapse} />
     </aside>

@@ -23,6 +23,52 @@ function PayBadge({ status, late }: { status: PayStatus; late?: boolean }) {
 
 const METHODS: Record<string, Method> = { bank: 'bank', dollar: 'dollar', usdt: 'usdt', cash: 'cash' };
 
+const WHY: Record<string, string> = {
+  not_reachable: 'They have not written to the Fisusu number recently, and WhatsApp punishes messaging strangers. Ask them to send HELLO to the Fisusu number, then try again.',
+  stopped: 'They told the bot to stop, so I will not message them.',
+  unavailable: 'The bot is not answering right now. Try again in a moment.',
+  bad_number: 'There is no usable phone number for this member.',
+  too_long: 'That message is too long. Keep it under 1,000 characters.',
+  empty: 'Write a message first.',
+};
+
+/** An admin writes to one member through the Fisusu number. Only people who wrote to it lately, and have not said STOP. */
+function MessageBox({ groupId, memberId, name }: { groupId: string; memberId: string; name: string }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const first = name.split(' ')[0];
+  return (
+    <Card className="mt-6">
+      <h2 className="type-h3">Message {first}</h2>
+      <p className="type-desc mt-1">Sent from the Fisusu WhatsApp number, privately. It only works for people who have written to that number in the last 30 days and have not sent STOP.</p>
+      <form
+        className="mt-4 space-y-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!text.trim() || busy) return;
+          setBusy(true); setNote(null);
+          try {
+            const r = await op<{ MessageMember: { ok: boolean; reason: string | null } }>('MessageMember', { group: groupId, member: memberId, text: text.trim() });
+            if (r.MessageMember.ok) { setNote({ ok: true, text: `On its way to ${first}.` }); setText(''); }
+            else setNote({ ok: false, text: WHY[r.MessageMember.reason ?? ''] ?? 'That could not be sent.' });
+          } catch (err) {
+            setNote({ ok: false, text: err instanceof Error ? err.message : 'That could not be sent.' });
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <Field label="Message" htmlFor="msg-text" hint={`${text.length}/1000`}>
+          <textarea id="msg-text" value={text} onChange={(e) => setText(e.target.value.slice(0, 1000))} rows={3} className="type-body w-full rounded-xl border border-line-strong bg-surface px-4 py-3 text-ink shadow-input placeholder:text-ink-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400" placeholder="Hello, a quick reminder about this round…" />
+        </Field>
+        <Button type="submit" variant="primary" disabled={busy || !text.trim()}>{busy ? 'Sending…' : 'Send'}</Button>
+        {note ? <p role="status" className={note.ok ? 'type-desc !text-brand-ink' : 'type-desc !text-test-fg'}>{note.text}</p> : null}
+      </form>
+    </Card>
+  );
+}
+
 function MemberDetails() {
   const id = useSearchParams().get('id') ?? '';
   const { state, dispatch, api } = useAdmin();
@@ -178,6 +224,8 @@ function MemberDetails() {
           {rows.length === 0 && !m.invitation && (!api || history) ? <div className="mt-4"><EmptyState small title="No payments yet." /></div> : null}
         </div>
       </div>
+
+      {api && g.id && m.status === 'active' && !m.invitation && manage && api.me?.memberId !== m.id ? <MessageBox groupId={g.id} memberId={m.id} name={m.name} /> : null}
     </>
   );
 }

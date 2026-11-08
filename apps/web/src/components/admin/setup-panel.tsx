@@ -70,22 +70,25 @@ export function SetupPanel() {
   );
 }
 
-function CreateCircle() {
+export interface CircleDefaults { name?: string; category?: string; currency?: 'NGN' | 'USD'; amount?: string; frequency?: 'weekly' | 'biweekly' | 'monthly'; mode?: 'direct' | 'collector' }
+
+/** The form that makes a circle. Used for the first one and for every further one. */
+export function CreateCircle({ title = 'Create your circle', subtitle = 'A few details. You can invite people as soon as it exists.', defaults = {}, onCreated }: { title?: string; subtitle?: string; defaults?: CircleDefaults; onCreated?: () => void }) {
   const { api } = useAdmin();
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState('friends_family');
-  const [currency, setCurrency] = useState<'NGN' | 'USD'>('NGN');
-  const [amountText, setAmountText] = useState('20000');
-  const [frequency, setFrequency] = useState<'weekly' | 'biweekly' | 'monthly'>('weekly');
+  const [name, setName] = useState(defaults.name ?? '');
+  const [category, setCategory] = useState(defaults.category ?? 'friends_family');
+  const [currency, setCurrency] = useState<'NGN' | 'USD'>(defaults.currency ?? 'NGN');
+  const [amountText, setAmountText] = useState(defaults.amount ?? '20000');
+  const [frequency, setFrequency] = useState<'weekly' | 'biweekly' | 'monthly'>(defaults.frequency ?? 'weekly');
   const [start, setStart] = useState(() => new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10));
-  const [mode, setMode] = useState<'direct' | 'collector'>('direct');
+  const [mode, setMode] = useState<'direct' | 'collector'>(defaults.mode ?? 'direct');
   const [err, setErr] = useState('');
   const amount = parseAmount(amountText);
   if (!api) return null;
 
   return (
     <>
-      <PageHeader title="Create your circle" subtitle="A few details. You can invite people as soon as it exists." />
+      <PageHeader title={title} subtitle={subtitle} />
       <Card className="max-w-2xl !p-6">
         <form
           className="space-y-5"
@@ -95,7 +98,8 @@ function CreateCircle() {
             setErr('');
             if (name.trim().length < 2) return setErr('Give your circle a name.');
             if (!amount) return setErr('Enter the contribution amount.');
-            await api.createGroup({ name: name.trim(), category, currency, contribution_amount: Number(amount), contribution_frequency: frequency, start_date: start, receive_mode: mode });
+            const ok = await api.createGroup({ name: name.trim(), category, currency, contribution_amount: Number(amount), contribution_frequency: frequency, start_date: start, receive_mode: mode });
+            if (ok) onCreated?.();
           }}
         >
           <Field label="Circle name" htmlFor="cg-name"><Input id="cg-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ajo Lagos Traders" maxLength={80} /></Field>

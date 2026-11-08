@@ -1,3 +1,4 @@
+import { AdminApi, AlertLog } from './admin.js';
 import { HttpBackend, MemoryBackend, UnavailableBackend, type BackendPort } from './backend.js';
 import { Bot } from './bot.js';
 import { loadConfig } from './config.js';
@@ -9,7 +10,12 @@ import { Store } from './store.js';
 const cfg = loadConfig();
 const store = new Store(cfg.BOT_DB_PATH);
 const provider = new WahaProvider(cfg.WAHA_URL, cfg.WAHA_API_KEY, cfg.WAHA_SESSION);
-const sender = new Sender(store, provider, cfg);
+const alerts = new AlertLog();
+const log = (line: string) => {
+  console.log(line);
+  alerts.record(line);
+};
+const sender = new Sender(store, provider, cfg, undefined, log);
 
 let backend: BackendPort = new UnavailableBackend();
 if (cfg.BACKEND_GRAPHQL_URL && cfg.BOT_SERVICE_TOKEN) {
@@ -22,8 +28,9 @@ if (cfg.BACKEND_GRAPHQL_URL && cfg.BOT_SERVICE_TOKEN) {
   console.warn('NOTICE no backend connected: the bot handles WhatsApp-side commands (connect, YES, STOP) and says it cannot do payment commands yet');
 }
 
-const bot = new Bot({ store, provider, backend, sender, cfg });
-const server = createWebhookServer({ bot, hmacKey: cfg.WEBHOOK_HMAC_KEY, status: () => provider.status() });
+const bot = new Bot({ store, provider, backend, sender, cfg, log });
+const admin = new AdminApi({ store, sender, gateway: provider, cfg, alerts, botStatus: () => bot.sessionStatus });
+const server = createWebhookServer({ bot, hmacKey: cfg.WEBHOOK_HMAC_KEY, status: () => provider.status(), admin, adminToken: cfg.BOT_SERVICE_TOKEN, log });
 server.listen(cfg.PORT, () => console.log(`fisusu bot listening on :${cfg.PORT}`));
 
 const ticker = setInterval(() => void bot.tick().catch((e) => console.error('tick failed', e)), 2000);

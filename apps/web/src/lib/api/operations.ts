@@ -33,6 +33,11 @@ export const OPERATIONS = {
     }
   }`,
   RequestPhoneChange: `mutation($phone: String!) { RequestPhoneChange(phone: $phone) { phone code expires_at bot_phone } }`,
+  PlatformAccess: `query { PlatformAccess }`,
+  PlatformBotStatus: `query { PlatformBotStatus { reachable whatsapp number_hint bot paused restricted_until queued failed skipped sent_last_hour sent_last_day groups people alerts { at text } } }`,
+  PlatformBotQr: `query { PlatformBotQr { status image } }`,
+  PlatformBotAction: `mutation($action: String!) { PlatformBotAction(action: $action) { ok reason } }`,
+  MessageMember: `mutation($group: ID!, $member: ID!, $text: String!) { MessageMember(group_id: $group, member_id: $member, text: $text) { ok reason } }`,
   InviteMembers: `mutation($input: InviteMembersInput!) { InviteMembers(input: $input) { id invitee_phone invitee_email status invite_code } }`,
   ApproveMember: `mutation($id: ID!) { ApproveMember(member_id: $id) { id status } }`,
   ActivateGroup: `mutation($id: ID!) { ActivateGroup(id: $id) { id status current_cycle total_cycles } }`,

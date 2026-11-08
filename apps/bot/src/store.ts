@@ -129,6 +129,26 @@ export class Store {
     this.db.prepare('delete from digest where wa_group_id = ?').run(waGroupId);
   }
 
+  /** Numbers for the platform admin: nothing in here identifies a person. */
+  stats(now: number): { queued: number; failed: number; skipped: number; sentLastHour: number; sentLastDay: number; groups: number; people: number } {
+    const n = (sql: string, ...a: number[]) => (this.db.prepare(sql).get(...a) as { n: number }).n;
+    return {
+      queued: n("select count(*) as n from outbox where status = 'queued'"),
+      failed: n("select count(*) as n from outbox where status = 'failed' and created_at > ?", now - 86_400_000),
+      skipped: n("select count(*) as n from outbox where status = 'skipped' and created_at > ?", now - 86_400_000),
+      sentLastHour: n('select count(*) as n from sent where at > ?', now - 3_600_000),
+      sentLastDay: n('select count(*) as n from sent where at > ?', now - 86_400_000),
+      groups: n('select count(*) as n from links'),
+      people: n('select count(*) as n from people'),
+    };
+  }
+
+  /** Someone the bot has met, found by phone number (digits). */
+  personByPhone(phone: string): Person | null {
+    const r = this.db.prepare('select * from people where phone = ? order by last_private_at desc limit 1').get(phone) as Record<string, unknown> | undefined;
+    return r ? { waId: r.wa_id as string, phone: (r.phone as string) ?? null, name: (r.name as string) ?? null, consent: r.consent as Consent, consentAt: (r.consent_at as number) ?? null, lastPrivateAt: (r.last_private_at as number) ?? null } : null;
+  }
+
   /** Queue a message. A repeated dedupe key is ignored, so retries and replays never double-send. */
   enqueue(m: { chatId: string; text: string; kind: string; dedupeKey?: string; replyTo?: string; notBefore: number }, now: number): number | null {
     const r = this.db

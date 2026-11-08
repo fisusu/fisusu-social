@@ -1,0 +1,139 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { describe, expect, it } from 'vitest';
+import { AdminApi, AlertLog, bearerMatches } from '../src/admin.js';
+import { createWebhookServer } from '../src/server.js';
+import type { WahaProvider } from '../src/messaging/waha.js';
+import { harness } from './helpers.js';
+
+const TOKEN = 'a'.repeat(32);
+
+function setup(opts: { status?: string } = {}) {
+  const h = harness();
+  const calls: string[] = [];
+  const gateway = {
+    status: opts.status ?? 'WORKING',
+    async sessionInfo() { return { status: gateway.status, number: '2348105334020' }; },
+    async startSession() { calls.push('start'); },
+    async stopSession() { calls.push('stop'); },
+    async logoutSession() { calls.push('logout'); },
+    async qrPng() { return Buffer.alloc(600, 1); },
+  };
+  const alerts = new AlertLog(h.now);
+  const admin = new AdminApi({ store: h.store, sender: h.sender, gateway: gateway as unknown as WahaProvider, cfg: h.cfg, alerts, botStatus: () => 'WORKING', now: h.now });
+  return { h, gateway, calls, alerts, admin };
+}
+
+describe('bearerMatches', () => {
+  it('accepts only the exact long token', () => {
+    expect(bearerMatches(`Bearer ${TOKEN}`, TOKEN)).toBe(true);
+    expect(bearerMatches(`Bearer ${TOKEN}x`, TOKEN)).toBe(false);
+    expect(bearerMatches(TOKEN, TOKEN)).toBe(false);
+    expect(bearerMatches(undefined, TOKEN)).toBe(false);
+    expect(bearerMatches('Bearer short', 'short')).toBe(false); // a short or missing token is never accepted
+    expect(bearerMatches(`Bearer ${TOKEN}`, undefined)).toBe(false);
+  });
+});
+
+describe('AdminApi', () => {
+  it('reports status with only the last four digits of the number and no personal data', async () => {
+    const { admin, h, alerts } = setup();
+    h.sender.queue('2348022222222@c.us', 'hi', { kind: 'reply' });
+    alerts.record('ALERT whatsapp is limiting messages');
+    alerts.record('something harmless');
+    const s = await admin.status();
+    expect(s).toMatchObject({ whatsapp: 'WORKING', numberHint: '…4020', bot: 'WORKING', paused: false, queued: 1, groups: 0 });
+    expect(s.alerts).toHaveLength(1);
+    expect(JSON.stringify(s)).not.toContain('2348105334020');
+    expect(JSON.stringify(s)).not.toContain('2348022222222');
+  });
+
+  it('says so when WhatsApp (WAHA) cannot be reached', async () => {
+    const { admin, gateway } = setup();
+    gateway.sessionInfo = async () => { throw new Error('down'); };
+    expect(await admin.status()).toMatchObject({ whatsapp: 'UNREACHABLE', numberHint: null });
+  });
+
+  it('runs session actions, and re-pairing logs out then starts again', async () => {
+    const { admin, calls } = setup();
+    expect(await admin.action('restart')).toEqual({ ok: true });
+    expect(await admin.action('logout')).toEqual({ ok: true });
+    expect(calls).toEqual(['stop', 'start', 'logout', 'start']);
+    expect(await admin.action('explode')).toEqual({ ok: false, reason: 'unknown_action' });
+  });
+
+  it('pausing stops every send until resumed', async () => {
+    const { admin, h } = setup();
+    h.sender.queue('2348022222222@c.us', 'hi', { kind: 'reply' });
+    await admin.action('pause');
+    expect(await h.sender.drain()).toMatchObject({ sent: 0 });
+    expect(h.provider.sent).toHaveLength(0);
+    await admin.action('resume');
+    expect(await h.sender.drain()).toMatchObject({ sent: 1 });
+  });
+
+  it('gives the QR code only while a scan is waiting', async () => {
+    const waiting = setup({ status: 'SCAN_QR_CODE' });
+    expect((await waiting.admin.qr()).image).toBeTruthy();
+    const working = setup();
+    expect(await working.admin.qr()).toEqual({ status: 'WORKING', image: null });
+  });
+
+  it('messages one member only if they wrote to the bot recently and have not said STOP', async () => {
+    const { admin, h } = setup();
+    expect(admin.send('2348022222222', 'Hello')).toEqual({ ok: false, reason: 'not_reachable' }); // never met
+    h.store.upsertPerson('2348022222222@c.us', { phone: '2348022222222', name: 'Folake' });
+    expect(admin.send('2348022222222', 'Hello')).toEqual({ ok: false, reason: 'not_reachable' }); // met, never wrote privately
+    h.store.touchPrivate('2348022222222@c.us', h.now());
+    expect(admin.send('2348022222222', '   ')).toEqual({ ok: false, reason: 'empty' });
+    expect(admin.send('12', 'Hello')).toEqual({ ok: false, reason: 'bad_number' });
+    expect(admin.send('2348022222222', 'x'.repeat(1001))).toEqual({ ok: false, reason: 'too_long' });
+    expect(admin.send('+234 802 222 2222', 'Please pay by Friday')).toEqual({ ok: true });
+    expect(await h.sender.drain()).toMatchObject({ sent: 1 });
+    expect(h.provider.sent.at(-1)).toMatchObject({ chatId: '2348022222222@c.us', text: 'Please pay by Friday' });
+    h.store.setConsent('2348022222222@c.us', 'stopped', h.now());
+    expect(admin.send('2348022222222', 'Again')).toEqual({ ok: false, reason: 'stopped' });
+    const old = setup();
+    old.h.store.upsertPerson('2348033333333@c.us', { phone: '2348033333333' });
+    old.h.store.touchPrivate('2348033333333@c.us', old.h.now() - 40 * 86_400_000);
+    expect(old.admin.send('2348033333333', 'Hello')).toEqual({ ok: false, reason: 'not_reachable' });
+  });
+});
+
+describe('/internal routes', () => {
+  async function run(token: string | undefined, fn: (call: (method: string, path: string, body?: unknown, auth?: string) => Promise<{ status: number; json: any }>) => Promise<void>) {
+    const { h, admin } = setup();
+    const server = createWebhookServer({ bot: h.bot, hmacKey: 'x'.repeat(16), status: async () => ({ status: 'WORKING' }), admin, adminToken: token, log: () => {} });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      await fn(async (method, path, body, auth) => {
+        const res = await fetch(base + path, { method, headers: { ...(auth ? { authorization: auth } : {}), 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+        return { status: res.status, json: await res.json() };
+      });
+    } finally {
+      server.close();
+    }
+  }
+
+  it('refuses everything without the right token', async () => {
+    await run(TOKEN, async (call) => {
+      expect((await call('GET', '/internal/status')).status).toBe(401);
+      expect((await call('GET', '/internal/status', undefined, 'Bearer wrong')).status).toBe(401);
+      expect((await call('POST', '/internal/action', { action: 'pause' }, 'Bearer nope')).status).toBe(401);
+    });
+    await run(undefined, async (call) => {
+      expect((await call('GET', '/internal/status', undefined, `Bearer ${TOKEN}`)).status).toBe(401); // no token configured: closed
+    });
+  });
+
+  it('serves status, actions and sends to the API', async () => {
+    await run(TOKEN, async (call) => {
+      const auth = `Bearer ${TOKEN}`;
+      expect((await call('GET', '/internal/status', undefined, auth)).json).toMatchObject({ whatsapp: 'WORKING', paused: false });
+      expect((await call('POST', '/internal/action', { action: 'pause' }, auth)).json).toEqual({ ok: true });
+      expect((await call('GET', '/internal/status', undefined, auth)).json.paused).toBe(true);
+      expect((await call('POST', '/internal/send', { phone: '2348022222222', text: 'Hi' }, auth)).json).toEqual({ ok: false, reason: 'not_reachable' });
+    });
+  });
+});

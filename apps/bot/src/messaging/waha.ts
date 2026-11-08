@@ -113,6 +113,50 @@ export class WahaProvider implements MessagingProvider {
     return undefined;
   }
 
+  /* ---- the WhatsApp session itself (platform admin) ---- */
+
+  async sessionInfo(): Promise<{ status: string; number?: string }> {
+    try {
+      const r = await this.call<{ status?: string; me?: { id?: string } | null }>('GET', `/api/sessions/${encodeURIComponent(this.session)}`);
+      return { status: r.status ?? 'UNKNOWN', number: digitsOf(r.me?.id) };
+    } catch (e) {
+      if (e instanceof ProviderError && e.httpStatus === 404) return { status: 'NOT_CREATED' };
+      throw e;
+    }
+  }
+
+  /** Starts the session, creating it first if WAHA does not know it. */
+  async startSession(): Promise<void> {
+    try {
+      await this.call('POST', `/api/sessions/${encodeURIComponent(this.session)}/start`);
+    } catch (e) {
+      if (!(e instanceof ProviderError) || e.httpStatus !== 404) throw e;
+      await this.call('POST', '/api/sessions', { name: this.session, start: true });
+    }
+  }
+  async stopSession(): Promise<void> {
+    await this.call('POST', `/api/sessions/${encodeURIComponent(this.session)}/stop`);
+  }
+  /** Unlinks the phone. The number must be paired again with a new QR code. */
+  async logoutSession(): Promise<void> {
+    await this.call('POST', `/api/sessions/${encodeURIComponent(this.session)}/logout`);
+  }
+
+  /** The pairing QR code as a PNG, only while the session waits for a scan. */
+  async qrPng(): Promise<Buffer | null> {
+    try {
+      const res = await this.fetchImpl(`${this.baseUrl.replace(/\/$/, '')}/api/${encodeURIComponent(this.session)}/auth/qr?format=image`, {
+        headers: { 'x-api-key': this.apiKey, accept: 'image/png' },
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+      if (!res.ok) return null;
+      const buf = Buffer.from(await res.arrayBuffer());
+      return buf.length > 500 ? buf : null;
+    } catch {
+      return null;
+    }
+  }
+
   async status(): Promise<{ status: string }> {
     const r = await this.call<{ status?: string }>('GET', `/api/sessions/${encodeURIComponent(this.session)}`);
     return { status: r.status ?? 'UNKNOWN' };

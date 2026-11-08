@@ -18,6 +18,8 @@ const RESTRICTED_FOR_MS = 6 * HOUR;
 export class Sender {
   /** While WhatsApp restricts messaging new contacts, private reminders wait. */
   restrictedUntil = 0;
+  /** Set from the platform admin: nothing is sent while paused, and everything queued waits. */
+  paused = false;
   constructor(
     private readonly store: Store,
     private readonly provider: MessagingProvider,
@@ -36,7 +38,7 @@ export class Sender {
 
   async drain(): Promise<{ sent: number; skipped: number; deferred: number; failed: number }> {
     const out = { sent: 0, skipped: 0, deferred: 0, failed: 0 };
-    if (this.draining) return out;
+    if (this.draining || this.paused) return out;
     this.draining = true;
     try {
       return await this.drainOnce(out);

@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
+import { bearerMatches, type AdminApi } from './admin.js';
 import type { Bot } from './bot.js';
 import { parseEnvelope, timestampFresh, verifyHmac } from './webhook.js';
 
@@ -22,7 +23,7 @@ function readBody(req: IncomingMessage): Promise<Buffer> {
   });
 }
 
-export function createWebhookServer(opts: { bot: Bot; hmacKey: string; status: () => Promise<{ status: string }>; now?: () => number; log?: (l: string) => void }): Server {
+export function createWebhookServer(opts: { bot: Bot; hmacKey: string; status: () => Promise<{ status: string }>; admin?: AdminApi; adminToken?: string; now?: () => number; log?: (l: string) => void }): Server {
   const now = opts.now ?? Date.now;
   const log = opts.log ?? ((l) => console.log(l));
   // One at a time, in arrival order, so a person's messages are handled in the order they were sent.
@@ -54,6 +55,24 @@ export function createWebhookServer(opts: { bot: Bot; hmacKey: string; status: (
         if (!env) return send(400, { error: 'unrecognised' });
         chain = chain.then(() => opts.bot.handle(env)).catch((e) => log(`ERROR webhook: ${e instanceof Error ? e.message : String(e)}`));
         return send(200, { ok: true }); // answer at once; WAHA retries on slow or failed responses
+      }
+      if (req.url?.startsWith('/internal/')) {
+        // Only the Fisusu API calls these, with the shared service token. Nothing here is reachable from the internet.
+        if (!opts.admin || !bearerMatches(req.headers.authorization, opts.adminToken)) return send(401, { error: 'unauthorized' });
+        const path = req.url.split('?')[0]!;
+        if (req.method === 'GET' && path === '/internal/status') return send(200, await opts.admin.status());
+        if (req.method === 'GET' && path === '/internal/qr') return send(200, await opts.admin.qr());
+        if (req.method === 'POST') {
+          let body: Record<string, unknown> = {};
+          try {
+            const raw = await readBody(req);
+            body = raw.length ? (JSON.parse(raw.toString('utf8')) as Record<string, unknown>) : {};
+          } catch {
+            return send(400, { error: 'bad json' });
+          }
+          if (path === '/internal/action') return send(200, await opts.admin.action(String(body.action ?? '')));
+          if (path === '/internal/send') return send(200, opts.admin.send(String(body.phone ?? ''), String(body.text ?? '')));
+        }
       }
       return send(404, { error: 'not found' });
     } catch (e) {
