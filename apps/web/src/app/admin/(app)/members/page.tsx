@@ -97,9 +97,15 @@ export default function Members() {
       </TableCard>
       {rows.length === 0 ? <div className="mt-4"><EmptyState small title="No members match." /></div> : null}
 
-      <Callout className="mt-6" title="Already have a WhatsApp group?">
-        Add the Fisusu number to the group and send <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">/connect</span> with your circle code. Everyone in the group is asked to say yes, one tap each. This is coming with the WhatsApp connection.
-      </Callout>
+      {state.group.whatsappConnected ? (
+        <Callout className="mt-6" title="Connected to WhatsApp">
+          The Fisusu bot is connected to this circle’s WhatsApp group. People who reply <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">YES</span> in the group appear here for your approval. After you approve them, they read and accept the rules by messaging the bot privately.
+        </Callout>
+      ) : (
+        <Callout className="mt-6" title="Already have a WhatsApp group?">
+          Add the Fisusu number to the group. A WhatsApp group admin then sends <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">/connect</span> and your circle code{state.group.inviteCode ? <> (<span className="type-code rounded-xs bg-surface px-1.5 py-0.5">{state.group.inviteCode}</span>)</> : ''}, from the phone number on their Fisusu account. Members then reply YES in the group, and you approve them here.
+        </Callout>
+      )}
     </>
   );
 }

@@ -64,6 +64,8 @@ export interface Group {
   minMembers?: number;
   /** Largest the circle may grow to. */
   maxMembers?: number;
+  /** Connected mode: the Fisusu WhatsApp bot is connected to this circle's WhatsApp group. */
+  whatsappConnected?: boolean;
 }
 
 export interface Activity {

@@ -64,7 +64,7 @@ export class Sender {
         out.skipped++;
         continue;
       }
-      if (!withinRate(this.store.sentSince(row.chatId, now - HOUR), group, this.cfg)) {
+      if (!withinRate(this.store.sentSince(row.chatId, now - HOUR), group, this.cfg, kind)) {
         this.log(`message delayed (${row.kind}): rate limit`);
         this.store.retryLater(row.id, row.attempts, now + 5 * 60_000, 'rate_limited');
         out.deferred++;

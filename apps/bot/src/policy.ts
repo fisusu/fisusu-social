@@ -25,6 +25,13 @@ export function mayMessage(person: Person | null, kind: Kind, now: number, cfg: 
 }
 
 export const HOUR = 3_600_000;
-export function withinRate(sentLastHour: number, isGroup: boolean, cfg: Pick<Config, 'MAX_PER_CHAT_PER_HOUR' | 'MAX_PER_GROUP_PER_HOUR'>): boolean {
-  return sentLastHour < (isGroup ? cfg.MAX_PER_GROUP_PER_HOUR : cfg.MAX_PER_CHAT_PER_HOUR);
+export function withinRate(
+  sentLastHour: number,
+  isGroup: boolean,
+  cfg: Pick<Config, 'MAX_PER_CHAT_PER_HOUR' | 'MAX_PER_GROUP_PER_HOUR' | 'MAX_REPLIES_PER_CHAT_PER_HOUR'>,
+  kind: Kind = 'reply',
+): boolean {
+  if (isGroup) return sentLastHour < cfg.MAX_PER_GROUP_PER_HOUR;
+  // A person who is talking to the bot gets answers; only things the bot starts itself are held to the small limit.
+  return sentLastHour < (kind === 'reply' || kind === 'stop-confirm' ? cfg.MAX_REPLIES_PER_CHAT_PER_HOUR : cfg.MAX_PER_CHAT_PER_HOUR);
 }

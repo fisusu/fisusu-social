@@ -16,6 +16,8 @@ const schema = z.object({
   REPLY_DELAY_MAX_MS: z.coerce.number().int().min(0).default(4500),
   /** A person is sent at most this many messages per hour. */
   MAX_PER_CHAT_PER_HOUR: z.coerce.number().int().min(1).default(4),
+  /** Answers to something the person just sent are not unprompted messages, so they get a higher ceiling. */
+  MAX_REPLIES_PER_CHAT_PER_HOUR: z.coerce.number().int().min(1).default(30),
   /** Groups get a higher ceiling because one message reaches everyone. */
   MAX_PER_GROUP_PER_HOUR: z.coerce.number().int().min(1).default(10),
   /** Only message people privately for reminders if they wrote to the bot within this many days. */

@@ -40,6 +40,7 @@ export interface RawGroup {
   grace_period_days: number;
   min_members: number;
   max_members?: number;
+  whatsapp_connected?: boolean;
   invite_code?: string | null;
   members?: RawMember[];
   invitations?: { id: string; invitee_email?: string | null; invitee_phone?: string | null; status: string }[];
@@ -195,6 +196,7 @@ export function toAdminState(raw: RawDashboard, meUserId: string, now: Date = ne
     inviteCode: g.invite_code ?? undefined,
     minMembers: g.min_members,
     maxMembers: g.max_members,
+    whatsappConnected: g.whatsapp_connected === true,
   };
 
   const receiverSlot = raw.PayoutSchedule.find((s) => s.cycle === cycle);

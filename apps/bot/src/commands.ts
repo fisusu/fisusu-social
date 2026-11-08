@@ -39,8 +39,8 @@ export function parseCommand(text: string): Command {
   const t = normalise(text);
   const connect = /^\/?connect\s+([a-z0-9]{4,16})$/.exec(t);
   if (connect) return { kind: 'connect', code: connect[1]!.toUpperCase() };
-  const verify = /^verify (\d{6})$/.exec(t);
-  if (verify) return { kind: 'verify', code: verify[1]! };
+  const verify = /^verify ((?:\d ?){5}\d)$/.exec(t); // "VERIFY 483 920" is fine too
+  if (verify) return { kind: 'verify', code: verify[1]!.replace(/ /g, '') };
   const from = /^received from ([\p{L}][\p{L}\p{N} ]{0,40})$/u.exec(t);
   if (from) return { kind: 'received', from: from[1]!.trim() };
   for (const [kind, re] of TABLE) if (re.test(t)) return { kind } as Command;

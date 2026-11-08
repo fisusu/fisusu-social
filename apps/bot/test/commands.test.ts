@@ -59,7 +59,9 @@ describe('chat ids', () => {
 
   it('reads VERIFY with a six-digit code, and nothing looser', () => {
     expect(parseCommand('VERIFY 483920')).toEqual({ kind: 'verify', code: '483920' });
-    expect(parseCommand('verify: 483 920')).toEqual({ kind: 'unknown' });
+    expect(parseCommand('verify: 483 920')).toEqual({ kind: 'verify', code: '483920' });
+    expect(parseCommand('Verify 483920 please')).toEqual({ kind: 'verify', code: '483920' });
+    expect(kind('verify 4839201')).toBe('unknown');
     expect(kind('verify 12345')).toBe('unknown');
     expect(kind('verify')).toBe('unknown');
   });

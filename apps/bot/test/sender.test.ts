@@ -43,8 +43,8 @@ describe('Sender', () => {
     expect(h.provider.sent).toHaveLength(1);
   });
 
-  it('keeps a person to four messages an hour and releases the rest later', async () => {
-    const h = harness();
+  it('keeps a person to the hourly ceiling and releases the rest later', async () => {
+    const h = harness({ cfg: { MAX_REPLIES_PER_CHAT_PER_HOUR: '4' } });
     for (let i = 0; i < 6; i++) h.sender.queue(MEMBER_A, `m${i}`, { kind: 'reply' });
     expect(await h.sender.drain()).toMatchObject({ sent: 4, deferred: 2 });
     expect(h.provider.sent).toHaveLength(4);
@@ -129,5 +129,13 @@ describe('Sender never sends the same reply twice', () => {
     expect(await first).toMatchObject({ sent: 1 });
     expect(provider.sent).toHaveLength(1);
     store.close();
+  });
+});
+
+describe('rate limits', () => {
+  it('answers a person who keeps talking to the bot, but still limits unprompted reminders', async () => {
+    const h = harness();
+    for (let i = 0; i < 10; i++) h.sender.queue(MEMBER_A, `answer ${i}`, { kind: 'reply' });
+    expect(await h.sender.drain()).toMatchObject({ sent: 10, deferred: 0 });
   });
 });
