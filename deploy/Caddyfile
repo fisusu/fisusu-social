@@ -4,6 +4,27 @@
 
 {$DOMAIN_WEB} {
 	encode zstd gzip
+	# The dashboard lives on app.<domain>.
+	redir /admin https://app.{$DOMAIN_WEB}/admin
+	@admin path /admin/*
+	redir @admin https://app.{$DOMAIN_WEB}{uri}
+	reverse_proxy web:3002
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		-Server
+	}
+}
+
+# The group-admin dashboard. Only the dashboard, its API routes and the assets it needs are served here;
+# everything else goes back to the public site.
+app.{$DOMAIN_WEB} {
+	encode zstd gzip
+	redir / /admin
+	@public not path /admin /admin/* /api/* /_next/* /icon.png /apple-icon.png /favicon.ico
+	redir @public https://{$DOMAIN_WEB}{uri}
 	reverse_proxy web:3002
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"

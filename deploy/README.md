@@ -26,7 +26,7 @@ Add `DRY_RUN=1` to see the commands without running them. It asks before creatin
 
 ## 2. Point DNS
 
-At your DNS provider, create `A` records for `fisusu.social` and `www.fisusu.social` pointing at the IP the script printed. HTTPS certificates are issued automatically once DNS resolves.
+At your DNS provider, create `A` records for `fisusu.social` , `www.fisusu.social` and `app.fisusu.social` (the dashboard) pointing at the IP the script printed. HTTPS certificates are issued automatically once DNS resolves.
 
 ## 3. First setup (on the VM)
 
@@ -47,7 +47,7 @@ cd /opt/fisusu/fisusu-social/deploy
 ./create-account.sh ada@example.com 'a-long-password' Ada Obi +2348012345678
 ```
 
-Then sign in at `https://fisusu.social/admin`. Do this for each pilot admin and send them their details privately.
+Then sign in at `https://app.fisusu.social`. Do this for each pilot admin and send them their details privately.
 
 ## 5. Pair the bot's WhatsApp number
 
