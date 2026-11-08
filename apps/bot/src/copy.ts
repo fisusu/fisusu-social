@@ -20,7 +20,7 @@ export const copy = {
   failure: (reason: string): string => {
     switch (reason) {
       case 'unknown_person':
-        return 'I could not find you in any circle yet. Ask your group admin to invite your number.';
+        return 'I could not find you in any circle yet. Ask your group admin for their invite link, tap it, and send the message it opens.';
       case 'nothing_due':
         return 'Nothing is waiting for you right now.';
       case 'not_receiver':

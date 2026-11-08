@@ -264,7 +264,7 @@ describe('rules and agreeing', () => {
   it('explains when the backend cannot place the person', async () => {
     const h = connected();
     await h.say(MEMBER_B, 'RULES');
-    expect(texts(h)).toEqual(['I could not find you in any circle yet. Ask your group admin to invite your number.']);
+    expect(texts(h)).toEqual(['I could not find you in any circle yet. Ask your group admin for their invite link, tap it, and send the message it opens.']);
   });
 });
 
