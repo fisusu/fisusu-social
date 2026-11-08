@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { Button, Callout, SegmentedControl, Tag } from '@/components/ui';
 import { formatMoney } from '@/lib/circle';
 import { receiverOf, reminderText, roundDate, type MessageLanguage } from '@/lib/admin/model';
 import { useAdmin } from './store';
-import { btnLine, btnTeal } from './ui';
 
 /** Preview of the WhatsApp reminder and a send button. Only members who have joined are messaged. */
 export function ReminderPanel({ memberIds, onClose }: { memberIds: string[]; onClose: () => void }) {
@@ -28,60 +28,31 @@ export function ReminderPanel({ memberIds, onClose }: { memberIds: string[]; onC
     : '';
 
   return (
-    <div className="rounded-3xl border border-teal/30 bg-teal-tint p-5 sm:p-6" role="region" aria-label="Reminder preview">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-semibold tracking-tight">
-          Remind {reachable.length} {reachable.length === 1 ? 'member' : 'members'} on WhatsApp
-        </h2>
-        <div className="flex gap-1.5" role="radiogroup" aria-label="Message language">
-          {(['English', 'Pidgin'] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              role="radio"
-              aria-checked={language === l}
-              onClick={() => setLanguage(l)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${language === l ? 'bg-ink text-paper' : 'bg-card text-ink-soft'}`}
-            >
-              {l}
-            </button>
-          ))}
+    <div role="region" aria-label="Reminder preview">
+      <Callout title={`Remind ${reachable.length} ${reachable.length === 1 ? 'member' : 'members'} on WhatsApp`}>
+        <div className="mb-3 mt-1">
+          <SegmentedControl label="Message language" value={language} onChange={setLanguage} options={[{ value: 'English', label: 'English' }, { value: 'Pidgin', label: 'Pidgin' }]} />
         </div>
-      </div>
-      {first ? (
-        <div className="mt-4 max-w-md rounded-2xl rounded-bl-md bg-card p-4 text-[15px] leading-snug shadow-sm">
-          <p>{text}</p>
-          <p className="mt-2 text-xs text-ink-soft">Example for {first.name}. Each member gets their own message, one to one.</p>
-        </div>
-      ) : (
-        <p className="mt-4 text-sm text-ink-soft">Nobody here has joined on WhatsApp yet.</p>
-      )}
-      <ul className="mt-4 flex flex-wrap gap-2 text-sm">
-        {reachable.map((m) => (
-          <li key={m.id} className="rounded-full bg-card px-3 py-1">{m.name}</li>
-        ))}
-      </ul>
-      {skipped > 0 ? (
-        <p className="mt-3 text-sm text-ink-soft">
-          {skipped} not messaged: they have not replied YES to join yet. Reminders are capped at 3 per round and members can mute them.
+        {first ? (
+          <div className="max-w-md rounded-lg border border-line bg-surface p-4">
+            <p className="type-cell text-ink">{text}</p>
+            <p className="type-small mt-2">Example for {first.name}. Each member gets their own message, one to one.</p>
+          </div>
+        ) : (
+          <p>Nobody here has joined on WhatsApp yet.</p>
+        )}
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {reachable.map((m) => <li key={m.id}><Tag>{m.name}</Tag></li>)}
+        </ul>
+        <p className="mt-3">
+          {skipped > 0 ? `${skipped} not messaged: they have not replied YES to join yet. ` : ''}
+          Reminders are capped at 3 per round, and members can mute them.
         </p>
-      ) : (
-        <p className="mt-3 text-sm text-ink-soft">Reminders are capped at 3 per round, and members can mute them.</p>
-      )}
-      <div className="mt-5 flex gap-3">
-        <button
-          type="button"
-          disabled={reachable.length === 0}
-          onClick={() => {
-            dispatch({ type: 'remind', memberIds });
-            onClose();
-          }}
-          className={btnTeal}
-        >
-          Send reminder
-        </button>
-        <button type="button" onClick={onClose} className={btnLine}>Cancel</button>
-      </div>
+        <div className="mt-4 flex gap-2">
+          <Button variant="primary" disabled={reachable.length === 0} onClick={() => { dispatch({ type: 'remind', memberIds }); onClose(); }}>Send reminder</Button>
+          <Button onClick={onClose}>Cancel</Button>
+        </div>
+      </Callout>
     </div>
   );
 }

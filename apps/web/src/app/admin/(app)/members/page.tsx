@@ -1,91 +1,103 @@
 'use client';
 
+import { Check, Minus } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
-import { Avatar, btnDark, btnLine, Card, Chip, field, PageTitle } from '@/components/admin/ui';
+import { Badge, Button, Callout, EmptyState, Field, Input, NameCell, PageHeader, SearchInput, SegmentedControl, TableCard, TBody, Td, Th, THead, Tr, Card, initials } from '@/components/ui';
 import { maskPhone } from '@/lib/admin/model';
+
+type Filter = 'all' | 'active' | 'invited';
 
 export default function Members() {
   const { state, dispatch, api } = useAdmin();
   const auth = useAuth();
   const manage = auth.can('members.manage');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
+  const [inviting, setInviting] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const active = state.members.filter((m) => m.status === 'active').length;
   const phoneOk = /^\+?[0-9]{8,15}$/.test(phone.replace(/[\s\-()]/g, ''));
+  const active = state.members.filter((m) => m.status === 'active').length;
+  const rows = [...state.members]
+    .sort((a, b) => a.order - b.order)
+    .filter((m) => (filter === 'all' ? true : filter === 'active' ? m.status === 'active' : m.status === 'invited'))
+    .filter((m) => !query || m.name.toLowerCase().includes(query.toLowerCase()));
 
   return (
     <>
-      <PageTitle eyebrow={`${active} active · ${state.members.length - active} invited`} title="Members" />
+      <PageHeader title="Members" subtitle={`${active} active · ${state.members.length - active} invited`}>
+        <Button variant="primary" disabled={!manage} onClick={() => setInviting((v) => !v)}>Invite a member</Button>
+      </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Card>
-          <ul className="divide-y divide-line">
-            {[...state.members].sort((a, b) => a.order - b.order).map((m) => (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
-                <div className="flex min-w-0 items-center gap-4">
-                  <span className="relative">
-                    <Avatar name={m.name} />
-                    <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-card bg-ink font-display text-[10px] font-semibold tabular-nums text-paper" title={`Payout position ${m.order}`}>{m.order}</span>
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{m.name} <span className="font-normal text-ink-soft">· {m.city}</span></p>
-                    <p className="text-sm tabular-nums text-ink-soft">{maskPhone(m.phone)}</p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {m.status === 'active' ? <Chip tone="teal">{api ? 'Joined' : 'On WhatsApp'}</Chip> : api && m.apiStatus === 'pending_approval' ? <Chip tone="amber">Needs your approval</Chip> : api && m.apiStatus === 'pending_rules' ? <Chip tone="amber">Reading the rules</Chip> : <Chip tone="amber">{api ? 'Invited' : 'Waiting for YES'}</Chip>}
-                  {!m.invitation ? (m.bankVerified ? <Chip tone="sand">Bank added</Chip> : <Chip tone="sand">Bank not added</Chip>) : null}
-                  {api && m.apiStatus === 'pending_approval' && auth.can('members.manage') ? (
-                    <button type="button" className={btnDark} disabled={api.busy} onClick={() => dispatch({ type: 'approveMember', memberId: m.id })}>Approve</button>
-                  ) : null}
-                  {!api && m.status === 'invited' ? (
-                    <button type="button" className={btnLine} disabled={!manage} onClick={() => dispatch({ type: 'resendInvite', memberId: m.id })}>Resend invite</button>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
+      {inviting ? (
+        <Card className="mb-6">
+          <h2 className="type-h3">Invite a member</h2>
+          <form
+            className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (name.trim().length < 2 || !phoneOk) return;
+              dispatch({ type: 'addMember', name, phone });
+              setName('');
+              setPhone('');
+              setInviting(false);
+            }}
+          >
+            <Field label="Name" htmlFor="m-name"><Input id="m-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" /></Field>
+            <Field label="WhatsApp number" htmlFor="m-phone" hint={phone && !phoneOk ? 'Enter the number with its country code.' : undefined}>
+              <Input id="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234 801 234 5678" autoComplete="off" />
+            </Field>
+            <Button type="submit" variant="primary" disabled={!manage || name.trim().length < 2 || !phoneOk}>Send invite</Button>
+          </form>
+          <p className="type-small mt-3">They are only added once they say yes. Nobody is messaged about money before that.</p>
         </Card>
+      ) : null}
 
-        <div className="flex flex-col gap-6">
-          <Card className="p-6">
-            <h2 className="font-display text-xl font-semibold tracking-tight">Add a member</h2>
-            <form
-              className="mt-4 space-y-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (name.trim().length < 2 || !phoneOk) return;
-                dispatch({ type: 'addMember', name, phone });
-                setName('');
-                setPhone('');
-              }}
-            >
-              <div>
-                <label htmlFor="m-name" className="text-sm font-medium">Name</label>
-                <input id="m-name" value={name} onChange={(e) => setName(e.target.value)} className={`${field} mt-1.5`} autoComplete="off" />
-              </div>
-              <div>
-                <label htmlFor="m-phone" className="text-sm font-medium">WhatsApp number</label>
-                <input id="m-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234 801 234 5678" className={`${field} mt-1.5`} autoComplete="off" />
-                {phone && !phoneOk ? <p className="mt-1.5 text-sm text-danger">Enter the number with its country code.</p> : null}
-              </div>
-              <button type="submit" className={btnDark} disabled={!manage || name.trim().length < 2 || !phoneOk}>Send invite</button>
-              {!manage ? <p className="text-xs text-ink-soft">Your role cannot invite members.</p> : null}
-              <p className="text-xs leading-relaxed text-ink-soft">They are only added once they reply YES on WhatsApp. Nobody is messaged about the money before that.</p>
-            </form>
-          </Card>
+      <TableCard
+        minWidth={820}
+        caption="Members of this circle"
+        toolbar={
+          <>
+            <SegmentedControl<Filter> label="Show members" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'invited', label: 'Invited' }]} />
+            <SearchInput label="Search members" placeholder="Search members" value={query} onChange={setQuery} />
+          </>
+        }
+      >
+        <THead>
+          <Tr>
+            <Th>Member</Th>
+            <Th>WhatsApp</Th>
+            <Th>Status</Th>
+            <Th>Bank</Th>
+            <Th>Turn</Th>
+            <Th className="text-right">Actions</Th>
+          </Tr>
+        </THead>
+        <TBody>
+          {rows.map((m) => (
+            <Tr key={m.id}>
+              <Td rowHeader><NameCell tile={initials(m.name)} name={m.name} tag={m.city !== '—' ? m.city : undefined} /></Td>
+              <Td className="tabular-nums">{m.phone ? maskPhone(m.phone) : '—'}</Td>
+              <Td>
+                {m.status === 'active' ? <Badge variant="on">{api ? 'Joined' : 'On WhatsApp'}</Badge> : api && m.apiStatus === 'pending_approval' ? <Badge variant="action">Needs your approval</Badge> : api && m.apiStatus === 'pending_rules' ? <Badge variant="action">Reading the rules</Badge> : <Badge variant="off">{api ? 'Invited' : 'Waiting for YES'}</Badge>}
+              </Td>
+              <Td>{m.invitation ? <span className="text-ink-subtle">–</span> : m.bankVerified ? <Check aria-label="Bank added" className="size-4 text-brand-ink" strokeWidth={1.5} /> : <Minus aria-label="Bank not added" className="size-4 text-ink-subtle" strokeWidth={1.5} />}</Td>
+              <Td className="tabular-nums">{m.invitation ? '–' : m.order}</Td>
+              <Td className="text-right">
+                {api && m.apiStatus === 'pending_approval' && manage ? <Button disabled={api.busy} onClick={() => dispatch({ type: 'approveMember', memberId: m.id })}>Approve</Button> : null}
+                {!api && m.status === 'invited' ? <Button disabled={!manage} onClick={() => dispatch({ type: 'resendInvite', memberId: m.id })}>Resend invite</Button> : null}
+              </Td>
+            </Tr>
+          ))}
+        </TBody>
+      </TableCard>
+      {rows.length === 0 ? <div className="mt-4"><EmptyState small title="No members match." /></div> : null}
 
-          <Card className="bg-teal-tint p-6">
-            <h2 className="font-display text-xl font-semibold tracking-tight">Already have a WhatsApp group?</h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-              Add the Fisusu number to the group and send <span className="rounded bg-card px-1.5 py-0.5 font-mono text-[13px] text-ink">/connect</span>. We list who is in it, you pick who to invite, and each person confirms with one tap.
-            </p>
-            <p className="mt-3 text-xs text-ink-soft">Coming with the WhatsApp connection.</p>
-          </Card>
-        </div>
-      </div>
+      <Callout className="mt-6" title="Already have a WhatsApp group?">
+        Add the Fisusu number to the group and send <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">/connect</span> with your circle code. Everyone in the group is asked to say yes, one tap each. This is coming with the WhatsApp connection.
+      </Callout>
     </>
   );
 }

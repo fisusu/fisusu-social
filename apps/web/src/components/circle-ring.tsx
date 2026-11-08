@@ -28,13 +28,13 @@ export function CircleRing({
   return (
     <div className="relative mx-auto" style={{ width: size, height: size, maxWidth: '100%' }}>
       <svg viewBox="0 0 100 100" role="img" aria-label={label} className="size-full overflow-visible">
-        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--color-line)" strokeWidth="0.6" strokeDasharray="1.2 2.2" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--color-line-strong)" strokeWidth="0.6" strokeDasharray="1.2 2.2" />
         {points.map((p, i) => {
           if (i === 0) {
             return (
               <g key={i}>
-                <circle className="breathe" cx={p.x} cy={p.y} r={dot * 1.5} fill="var(--color-amber)" />
-                <circle cx={p.x} cy={p.y} r={dot * 1.25} fill="var(--color-amber)" />
+                <circle className="breathe" cx={p.x} cy={p.y} r={dot * 1.5} fill="var(--color-ink)" />
+                <circle cx={p.x} cy={p.y} r={dot * 1.25} fill="var(--color-ink)" />
               </g>
             );
           }
@@ -45,8 +45,8 @@ export function CircleRing({
               cx={p.x}
               cy={p.y}
               r={dot}
-              fill={st === 'paid' ? 'var(--color-teal)' : st === 'reported' ? 'var(--color-amber-tint)' : 'var(--color-paper)'}
-              stroke={st === 'reported' ? 'var(--color-amber)' : 'var(--color-teal)'}
+              fill={st === 'paid' ? 'var(--color-brand-ink)' : st === 'reported' ? 'var(--color-brand-100)' : 'var(--color-surface)'}
+              stroke={st === 'reported' ? 'var(--color-brand-400)' : st === 'paid' ? 'var(--color-brand-ink)' : 'var(--color-line-strong)'}
               strokeWidth={st === 'paid' ? 0 : 1.3}
             />
           );

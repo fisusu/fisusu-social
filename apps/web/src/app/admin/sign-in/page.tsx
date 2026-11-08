@@ -6,9 +6,7 @@ import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
 import { Logo } from '@/components/logo';
 
-const input =
-  'mt-1.5 w-full rounded-xl border border-line bg-paper px-4 py-3 text-base text-ink outline-none transition focus:border-teal focus:ring-2 focus:ring-teal/25';
-const btn = 'inline-flex w-full items-center justify-center rounded-full bg-brand px-6 py-3.5 text-base font-semibold text-white transition hover:bg-brand-deep disabled:opacity-50';
+import { Button, Card, Field, Input } from '@/components/ui';
 
 type Step = 'phone' | 'code' | 'totp';
 
@@ -35,19 +33,21 @@ function ApiSignIn() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
+    <main className="grid min-h-screen place-items-center bg-canvas px-4 py-10">
       <div className="w-full max-w-md">
-        <Logo />
-        <form onSubmit={submit} className="mt-8 rounded-3xl border border-line bg-card p-7 sm:p-9" noValidate>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">Sign in to your group</h1>
-          <p className="mt-3 text-ink-soft">Use the email or phone number and password from your Fisusu account.</p>
-          <label htmlFor="si-id" className="mt-6 block text-sm font-medium">Email or phone number</label>
-          <input id="si-id" autoFocus autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} className={input} />
-          <label htmlFor="si-pw" className="mt-4 block text-sm font-medium">Password</label>
-          <input id="si-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
-          {err ? <p role="alert" className="mt-4 text-sm font-medium text-danger">{err}</p> : null}
-          <button type="submit" disabled={busy || identifier.trim().length < 3 || password.length < 1} className={`${btn} mt-6`}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        </form>
+        <div className="flex justify-center"><Logo /></div>
+        <Card className="mt-8 !p-8">
+          <form onSubmit={submit} noValidate>
+            <h1 className="type-h1">Sign in to your group</h1>
+            <p className="type-subtitle mt-1">Use the email or phone number and password from your Fisusu account.</p>
+            <div className="mt-6 space-y-4">
+              <Field label="Email or phone number" htmlFor="si-id"><Input id="si-id" autoFocus autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} /></Field>
+              <Field label="Password" htmlFor="si-pw"><Input id="si-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+            </div>
+            {err ? <p role="alert" className="type-desc mt-4 !text-test-fg">{err}</p> : null}
+            <Button type="submit" variant="primary" disabled={busy || identifier.trim().length < 3 || password.length < 1} className="mt-6 w-full">{busy ? 'Signing in…' : 'Sign in'}</Button>
+          </form>
+        </Card>
       </div>
     </main>
   );
@@ -106,45 +106,49 @@ function DemoSignIn() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center px-4 py-10">
+    <main className="grid min-h-screen place-items-center bg-canvas px-4 py-10">
       <div className="w-full max-w-md">
-        <Logo />
-        <form onSubmit={submit} className="mt-8 rounded-3xl border border-line bg-card p-7 sm:p-9" noValidate>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">
-            {step === 'phone' ? 'Sign in to your group' : step === 'code' ? 'Check WhatsApp' : 'Two-step verification'}
-          </h1>
-          {a.notice && step === 'phone' ? <p role="status" className="mt-4 rounded-xl bg-amber-tint px-4 py-3 text-sm text-amber-ink">{a.notice}</p> : null}
+        <div className="flex justify-center"><Logo /></div>
+        <Card className="mt-8 !p-8">
+          <form onSubmit={submit} noValidate>
+            <h1 className="type-h1">{step === 'phone' ? 'Sign in to your group' : step === 'code' ? 'Check WhatsApp' : 'Two-step verification'}</h1>
+            {a.notice && step === 'phone' ? <p role="status" className="type-desc mt-4 rounded-lg bg-test-bg px-4 py-3 !text-test-fg">{a.notice}</p> : null}
 
-          {step === 'phone' ? (
-            <>
-              <p className="mt-3 text-ink-soft">We will send a 6-digit code to your WhatsApp. No password to remember.</p>
-              <label htmlFor="si-phone" className="mt-6 block text-sm font-medium">WhatsApp number</label>
-              <input id="si-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234 801 234 5678" className={input} />
-            </>
-          ) : (
-            <>
-              <p className="mt-3 text-ink-soft">
-                {step === 'code' ? `We sent a code to ${phone}.` : 'Enter the 6-digit code from your authenticator app, or one of your backup codes.'}
-              </p>
-              {step === 'code' ? (
-                <p className="mt-3 rounded-xl bg-amber-tint px-3 py-2 text-sm text-amber-ink">
-                  Demo: your code is <strong className="tabular-nums">{demo}</strong>. In the real product it arrives on WhatsApp only.
+            {step === 'phone' ? (
+              <>
+                <p className="type-subtitle mt-1">We will send a 6-digit code to your WhatsApp. No password to remember.</p>
+                <div className="mt-6">
+                  <Field label="WhatsApp number" htmlFor="si-phone"><Input id="si-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234 801 234 5678" /></Field>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="type-subtitle mt-1">
+                  {step === 'code' ? `We sent a code to ${phone}.` : 'Enter the 6-digit code from your authenticator app, or one of your backup codes.'}
                 </p>
-              ) : null}
-              <label htmlFor="si-code" className="mt-6 block text-sm font-medium">{step === 'code' ? 'WhatsApp code' : 'Authenticator or backup code'}</label>
-              <input id="si-code" autoFocus value={code} onChange={(e) => setCode(e.target.value)} inputMode={step === 'code' ? 'numeric' : 'text'} autoComplete="one-time-code" className={`${input} text-xl tracking-[0.25em] tabular-nums`} />
-            </>
-          )}
+                {step === 'code' ? (
+                  <p className="type-desc mt-4 rounded-lg bg-test-bg px-3 py-2 !text-test-fg">
+                    Demo: your code is <strong className="tabular-nums">{demo}</strong>. In the real product it arrives on WhatsApp only.
+                  </p>
+                ) : null}
+                <div className="mt-6">
+                  <Field label={step === 'code' ? 'WhatsApp code' : 'Authenticator or backup code'} htmlFor="si-code">
+                    <Input id="si-code" autoFocus value={code} onChange={(e) => setCode(e.target.value)} inputMode={step === 'code' ? 'numeric' : 'text'} autoComplete="one-time-code" className="text-center text-xl tracking-[0.25em] tabular-nums" />
+                  </Field>
+                </div>
+              </>
+            )}
 
-          {err ? <p role="alert" className="mt-4 text-sm font-medium text-danger">{err}</p> : null}
-          <button type="submit" disabled={busy || (step !== 'phone' && code.trim().length < 6)} className={`${btn} mt-6`}>
-            {step === 'phone' ? 'Send code' : busy ? 'Checking…' : 'Sign in'}
-          </button>
-          {step !== 'phone' ? (
-            <button type="button" onClick={() => { setStep('phone'); setErr(''); setCode(''); }} className="mt-4 w-full text-center text-sm font-medium text-ink-soft hover:text-ink">Use a different number</button>
-          ) : null}
-        </form>
-        <p className="mt-6 text-center text-xs text-ink-soft">Demo sign-in. Any valid number works. Real sign-in is checked by the Fisusu server.</p>
+            {err ? <p role="alert" className="type-desc mt-4 !text-test-fg">{err}</p> : null}
+            <Button type="submit" variant="primary" disabled={busy || (step !== 'phone' && code.trim().length < 6)} className="mt-6 w-full">
+              {step === 'phone' ? 'Send code' : busy ? 'Checking…' : 'Sign in'}
+            </Button>
+            {step !== 'phone' ? (
+              <button type="button" onClick={() => { setStep('phone'); setErr(''); setCode(''); }} className="type-btn mt-4 w-full text-center text-ink-subtle hover:text-ink">Use a different number</button>
+            ) : null}
+          </form>
+        </Card>
+        <p className="type-small mt-6 text-center">Demo sign-in. Any valid number works. Real sign-in is checked by the Fisusu server.</p>
       </div>
     </main>
   );

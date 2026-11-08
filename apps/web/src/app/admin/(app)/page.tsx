@@ -1,14 +1,13 @@
 'use client';
 
-import Link from 'next/link';
+import { CalendarDays, Users, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
-import { IconAlert, IconCheck, IconClock, IconMoney } from '@/components/admin/icons';
 import { ReminderPanel } from '@/components/admin/reminder-panel';
 import { SetupPanel } from '@/components/admin/setup-panel';
 import { useAdmin } from '@/components/admin/store';
-import { Avatar, btnDark, btnLine, Card, Chip, Kpi, PageTitle, PayChip } from '@/components/admin/ui';
 import { CircleRing } from '@/components/circle-ring';
+import { Button, Card, GradientText, HighlightCard, LinkCard, PageHeader, StatGrid, StepRow } from '@/components/ui';
 import { formatMoney } from '@/lib/circle';
 import { memberOf, paymentOf, progress, receiverOf, roundDate, totalRounds } from '@/lib/admin/model';
 
@@ -21,10 +20,14 @@ export default function Overview() {
   const receiver = receiverOf(state);
   const money = (v: bigint) => formatMoney(v, g.currency);
   const pct = p.total ? Math.round((p.confirmed / p.total) * 100) : 0;
+  const canRemind = auth.can('reminders.send');
+  const first = (api?.user?.name ?? 'Ada Obi').split(' ')[0];
+
+  if (api && g.status && g.status !== 'active') return <SetupPanel />;
 
   // Ring: the receiver first, then everyone else in payout order.
   const ordered = [...state.members].sort((a, b) => a.order - b.order);
-  const at = ordered.findIndex((m) => m.id === receiver?.id);
+  const at = Math.max(0, ordered.findIndex((m) => m.id === receiver?.id));
   const rotated = [...ordered.slice(at), ...ordered.slice(0, at)];
   const states = rotated.slice(1).map((m) => {
     const st = paymentOf(state, m.id)?.status;
@@ -33,107 +36,81 @@ export default function Overview() {
 
   const unpaid = state.payments.filter((x) => x.status === 'due' || x.status === 'rejected');
   const awaiting = state.payments.filter((x) => x.status === 'reported');
-  const attention = [
-    ...unpaid.map((x) => ({ x, kind: 'unpaid' as const })),
-    ...awaiting.map((x) => ({ x, kind: 'awaiting' as const })),
-  ].sort((a, b) => Number(!!b.x.late) - Number(!!a.x.late));
-  const canRemind = auth.can('reminders.send');
-
-  if (api && state.group.status && state.group.status !== 'active') return <SetupPanel />;
+  const attention = [...unpaid.map((x) => ({ x, kind: 'unpaid' as const })), ...awaiting.map((x) => ({ x, kind: 'awaiting' as const }))].sort((a, b) => Number(!!b.x.late) - Number(!!a.x.late));
 
   return (
     <>
-      <PageTitle eyebrow={`Round ${g.round} of ${totalRounds(state)} · due ${roundDate(g, g.round)}`} title={`${receiver?.name ?? 'Nobody'} receives ${money(p.expected)}`}>
-        <button type="button" className={btnDark} disabled={unpaid.length === 0 || !canRemind} onClick={() => setReminding(unpaid.map((x) => x.memberId))}>
-          Remind {unpaid.length} to pay
-        </button>
-      </PageTitle>
+      <PageHeader
+        title={<>Welcome back, <GradientText>{first}</GradientText></>}
+        subtitle={`${g.name} · Round ${g.round} of ${totalRounds(state)} · due ${roundDate(g, g.round)}`}
+      />
 
-      {reminding ? (
-        <div className="mb-6">
-          <ReminderPanel memberIds={reminding} onClose={() => setReminding(null)} />
-        </div>
-      ) : null}
+      <StatGrid
+        hero={{ label: 'Received this round', value: money(p.received), hint: `${pct}% of ${money(p.expected)}${receiver ? ` · ${receiver.name} receives` : ''}` }}
+        cells={[
+          { label: 'Confirmed', value: `${p.confirmed}/${p.total}`, info: 'Payments the receiver has confirmed' },
+          { label: 'Awaiting receiver', value: p.reported, info: 'Marked as paid, not yet confirmed' },
+          { label: 'To pay', value: p.due },
+          { label: 'Late', value: p.late, info: 'Past the grace period' },
+        ]}
+      />
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Kpi label="Received" value={money(p.received)} hint={`${pct}% of ${money(p.expected)}`} bar={pct} icon={<IconMoney />} delay={0} />
-        <Kpi label="Confirmed" value={`${p.confirmed}/${p.total}`} hint="payments closed" bar={pct} icon={<IconCheck />} delay={60} />
-        <Kpi label="Awaiting receiver" value={p.reported} hint={receiver ? `${receiver.name.split(' ')[0]} confirms on WhatsApp` : ''} tone="amber" icon={<IconClock />} delay={120} />
-        <Kpi label="Late" value={p.late} hint={p.late ? 'Needs a nudge' : 'Nobody is late'} tone={p.late ? 'red' : 'sand'} icon={<IconAlert />} delay={180} />
-      </div>
+      <HighlightCard
+        className="mt-6"
+        title="Needs your attention"
+        subtitle={attention.length ? 'Payments that need a person to act.' : undefined}
+        action={unpaid.length > 0 && canRemind ? <Button onClick={() => setReminding(unpaid.map((x) => x.memberId))}>Remind {unpaid.length} to pay</Button> : undefined}
+      >
+        {reminding ? <ReminderPanel memberIds={reminding} onClose={() => setReminding(null)} /> : null}
+        {attention.length === 0 ? <p className="type-desc">Everyone has paid and been confirmed. Nothing to do.</p> : null}
+        {attention.map(({ x, kind }) => {
+          const m = memberOf(state, x.memberId);
+          if (!m) return null;
+          const why =
+            kind === 'awaiting'
+              ? `Marked as paid. Waiting for ${receiver?.name ?? 'the receiver'} to confirm.`
+              : x.late
+                ? `Late. ${money(g.amount)} due.`
+                : m.status !== 'active'
+                  ? 'Has not joined yet.'
+                  : `${money(g.amount)} due.`;
+          return <StepRow key={x.memberId} title={`${m.name}${m.city && m.city !== '—' ? ` · ${m.city}` : ''}`} description={why} href="/admin/payments" />;
+        })}
+      </HighlightCard>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.05fr]">
-        <Card className="p-6 sm:p-8" delay={240}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-semibold tracking-tight">This round</h2>
-            <Chip tone={g.receiveMode === 'direct' ? 'teal' : 'amber'}>
-              {g.receiveMode === 'direct' ? 'Paid straight to the receiver' : 'Paid through a collector'}
-            </Chip>
-          </div>
-          <div className="my-7">
-            <CircleRing total={rotated.length} paid={0} states={states} size={260} label={`${p.confirmed} of ${p.total} payments confirmed this round`}>
-              <p className="font-display text-4xl font-semibold tabular-nums">{p.confirmed}<span className="text-xl text-ink-soft">/{p.total}</span></p>
-              <p className="mt-0.5 text-xs text-ink-soft">confirmed</p>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Card>
+          <h2 className="type-h3">This round</h2>
+          <p className="type-desc mt-1">{g.receiveMode === 'direct' ? 'Everyone pays the receiver directly.' : 'Everyone pays the named collector.'}</p>
+          <div className="my-6">
+            <CircleRing total={rotated.length} paid={0} states={states} size={240} label={`${p.confirmed} of ${p.total} payments confirmed this round`}>
+              <p className="type-stat">{p.confirmed}<span className="type-body text-ink-subtle">/{p.total}</span></p>
+              <p className="type-small">confirmed</p>
             </CircleRing>
           </div>
-          <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-ink-soft" aria-label="Key">
-            <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-amber" />Receives</li>
-            <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-teal" />Confirmed</li>
-            <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border border-amber bg-amber-tint" />Awaiting receiver</li>
-            <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border border-teal" />To pay</li>
+          <ul className="type-small flex flex-wrap justify-center gap-x-5 gap-y-2" aria-label="Key">
+            <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-ink" />Receives</li>
+            <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-brand-ink" />Confirmed</li>
+            <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border border-brand-400 bg-brand-100" />Awaiting</li>
+            <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border border-line-strong" />To pay</li>
           </ul>
-          <p className="mt-5 text-center text-sm text-ink-soft">{receiver?.name} confirms each payment on WhatsApp, not you.</p>
         </Card>
+        <Card>
+          <h2 className="type-h3">Activity</h2>
+          <ul className="mt-4 divide-y divide-line">
+            {state.activity.slice(0, 7).map((a) => (
+              <li key={a.id} className="type-desc py-2.5 first:pt-0 last:pb-0">{a.text}</li>
+            ))}
+            {state.activity.length === 0 ? <li className="type-desc">Nothing yet.</li> : null}
+          </ul>
+        </Card>
+      </div>
 
-        <div className="flex flex-col gap-6">
-          <Card className="p-6" delay={300}>
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-xl font-semibold tracking-tight">Needs your attention</h2>
-              {attention.length ? <Chip tone="amber">{attention.length}</Chip> : null}
-            </div>
-            {attention.length === 0 ? (
-              <p className="mt-4 text-ink-soft">Everything is paid and confirmed. Nothing to do.</p>
-            ) : (
-              <ul className="mt-3 divide-y divide-line">
-                {attention.map(({ x, kind }) => {
-                  const m = memberOf(state, x.memberId);
-                  if (!m) return null;
-                  return (
-                    <li key={x.memberId} className="flex items-center justify-between gap-3 py-3">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <Avatar name={m.name} />
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">{m.name} <span className="font-normal text-ink-soft">· {m.city}</span></p>
-                          <div className="mt-1"><PayChip status={x.status} late={x.late} /></div>
-                        </div>
-                      </div>
-                      {kind === 'unpaid' ? (
-                        <button type="button" className={btnLine} disabled={m.status !== 'active' || !canRemind} onClick={() => setReminding([m.id])}>
-                          {m.status === 'active' ? 'Remind' : 'Not joined'}
-                        </button>
-                      ) : (
-                        <Link href="/admin/payments" className={btnLine}>Review</Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
-
-          <Card className="p-6" delay={360}>
-            <h2 className="font-display text-xl font-semibold tracking-tight">Activity</h2>
-            <ul className="relative mt-4 space-y-4 text-sm">
-              <span className="absolute bottom-1 left-[5px] top-1 w-px bg-line" aria-hidden="true" />
-              {state.activity.slice(0, 6).map((a) => (
-                <li key={a.id} className="relative flex gap-4">
-                  <span className="relative z-10 mt-1.5 size-[11px] shrink-0 rounded-full border-2 border-teal bg-card" aria-hidden="true" />
-                  <span className="min-w-0 text-ink-soft">{a.text}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </div>
+      <h2 className="type-h2 mb-4 mt-12">Go to</h2>
+      <div className="grid gap-4 md:grid-cols-3">
+        <LinkCard href="/admin/payments" icon={<Wallet className="size-5" strokeWidth={1.5} />} title="Payments" description="Confirm what has arrived and remind who has not paid." />
+        <LinkCard href="/admin/members" icon={<Users className="size-5" strokeWidth={1.5} />} title="Members" description="Invite people, approve joiners and see who is on WhatsApp." />
+        <LinkCard href="/admin/schedule" icon={<CalendarDays className="size-5" strokeWidth={1.5} />} title="Schedule" description="Whose turn it is, round by round." />
       </div>
     </>
   );

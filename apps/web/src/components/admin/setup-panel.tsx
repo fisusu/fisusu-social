@@ -1,100 +1,73 @@
 'use client';
 
 import { useState } from 'react';
+import { Badge, Button, Callout, Card, CopyField, Field, Input, NameCell, PageHeader, Select, TableCard, TBody, Td, Th, THead, Tr, initials } from '@/components/ui';
 import { formatMoney, parseAmount } from '@/lib/circle';
+import { Ticket } from 'lucide-react';
 import { useAdmin } from './store';
-import { Avatar, btnDark, btnTeal, Card, Chip, field, PageTitle } from './ui';
 
 const CATEGORIES: [string, string][] = [
-  ['friends_family', 'Friends and family'],
-  ['market_traders', 'Market traders'],
-  ['workplace', 'Workplace'],
-  ['cooperative', 'Cooperative'],
-  ['association', 'Association'],
-  ['religious', 'Religious group'],
-  ['diaspora', 'Diaspora'],
-  ['student', 'Students'],
-  ['business', 'Business'],
+  ['friends_family', 'Friends and family'], ['market_traders', 'Market traders'], ['workplace', 'Workplace'], ['cooperative', 'Cooperative'],
+  ['association', 'Association'], ['religious', 'Religious group'], ['diaspora', 'Diaspora'], ['student', 'Students'], ['business', 'Business'],
 ];
 
-/** Connected mode: create the first circle, or get a forming one ready to activate. */
+/** Connected mode: create the first circle, or get a forming one ready to start. */
 export function SetupPanel() {
   const { state, dispatch, api } = useAdmin();
   if (!api) return null;
   if (api.status === 'empty') return <CreateCircle />;
 
   const g = state.group;
-  const pending = state.members.filter((m) => m.apiStatus === 'pending_approval');
-  const waiting = state.members.filter((m) => m.apiStatus === 'pending_rules');
   const active = state.members.filter((m) => m.status === 'active').length;
   const min = g.minMembers ?? 3;
   const ready = g.status === 'ready';
   const isAdmin = !!api.me?.isAdmin;
+  const pct = Math.min(100, Math.round((active / min) * 100));
 
   return (
     <>
-      <PageTitle eyebrow={g.status === 'ready' ? 'Ready to start' : 'Getting set up'} title={g.name}>
-        {isAdmin ? (
-          <button type="button" className={btnTeal} disabled={!ready || api.busy} onClick={() => void api.activate()}>
-            {api.busy ? 'Starting…' : 'Start the circle'}
-          </button>
-        ) : null}
-      </PageTitle>
+      <PageHeader title={g.name} subtitle={ready ? 'Ready to start. Everyone needed has joined.' : 'Getting set up. Invite people and approve them to start.'}>
+        {isAdmin ? <Button variant="primary" disabled={!ready || api.busy} onClick={() => void api.activate()}>{api.busy ? 'Starting…' : 'Start the circle'}</Button> : null}
+      </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="p-6 sm:p-8">
-          <h2 className="font-display text-xl font-semibold tracking-tight">Members</h2>
-          <p className="mt-1.5 text-ink-soft">
-            <span className="tabular-nums">{active}</span> of at least <span className="tabular-nums">{min}</span> members have joined.
-            {ready ? ' You can start now.' : ` ${Math.max(0, min - active)} more needed to start.`}
-          </p>
-          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-sand" role="img" aria-label={`${active} of ${min} members`}>
-            <div className="h-full rounded-full bg-teal transition-all" style={{ width: `${Math.min(100, (active / min) * 100)}%` }} />
-          </div>
-          <ul className="mt-5 divide-y divide-line">
-            {state.members.map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-3 py-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <Avatar name={m.name} />
-                  <p className="truncate font-medium">{m.name}</p>
-                </div>
-                {m.apiStatus === 'pending_approval' && isAdmin ? (
-                  <button type="button" className={btnDark} disabled={api.busy} onClick={() => dispatch({ type: 'approveMember', memberId: m.id })}>
-                    Approve
-                  </button>
-                ) : m.apiStatus === 'pending_rules' ? (
-                  <Chip tone="amber">Reading the rules</Chip>
-                ) : m.status === 'active' ? (
-                  <Chip tone="teal">Joined</Chip>
-                ) : (
-                  <Chip tone="sand">Invited</Chip>
-                )}
-              </li>
-            ))}
-          </ul>
-          {pending.length + waiting.length > 0 ? (
-            <p className="mt-4 text-sm text-ink-soft">Members join in three steps: they accept the invite, you approve them, then they accept the group rules.</p>
-          ) : null}
-        </Card>
-
-        <Card className="p-6 sm:p-8">
-          <h2 className="font-display text-xl font-semibold tracking-tight">Invite people</h2>
-          {g.inviteCode ? (
-            <>
-              <p className="mt-1.5 text-ink-soft">Share this code. Anyone who enters it can ask to join, and you approve them.</p>
-              <p className="mt-4 select-all rounded-2xl bg-teal-tint px-5 py-4 text-center font-mono text-2xl tracking-[0.3em] text-teal-deep" aria-label={`Invite code ${g.inviteCode}`}>{g.inviteCode}</p>
-            </>
-          ) : null}
-          <p className="mt-5 text-sm text-ink-soft">You can also invite by phone number from the Members page.</p>
-          <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-2xl bg-paper p-4"><dt className="text-ink-soft">Each member pays</dt><dd className="mt-1 font-display text-xl font-semibold tabular-nums">{formatMoney(g.amount, g.currency)}</dd></div>
-            <div className="rounded-2xl bg-paper p-4"><dt className="text-ink-soft">Round pays</dt><dd className="mt-1 font-display text-xl font-semibold tabular-nums">{formatMoney(g.amount * BigInt(Math.max(active, 1)), g.currency)}</dd></div>
-          </dl>
-        </Card>
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px] lg:items-start">
+        <div className="min-w-0 space-y-6">
+          <Card>
+            <h2 className="type-h3">Members</h2>
+            <p className="type-desc mt-1"><span className="tabular-nums">{active}</span> of at least <span className="tabular-nums">{min}</span> have joined. {ready ? 'You can start now.' : `${Math.max(0, min - active)} more needed to start.`}</p>
+            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-line" role="img" aria-label={`${active} of ${min} members`}>
+              <div className="h-full rounded-full bg-brand-700 transition-all" style={{ width: `${pct}%` }} />
+            </div>
+          </Card>
+          <TableCard caption="People in this circle">
+            <THead><Tr><Th>Member</Th><Th>Status</Th><Th className="text-right">Actions</Th></Tr></THead>
+            <TBody>
+              {state.members.map((m) => (
+                <Tr key={m.id}>
+                  <Td rowHeader><NameCell tile={initials(m.name)} name={m.name} /></Td>
+                  <Td>{m.status === 'active' ? <Badge variant="on">Joined</Badge> : m.apiStatus === 'pending_approval' ? <Badge variant="action">Needs your approval</Badge> : m.apiStatus === 'pending_rules' ? <Badge variant="action">Reading the rules</Badge> : <Badge variant="off">Invited</Badge>}</Td>
+                  <Td className="text-right">{m.apiStatus === 'pending_approval' && isAdmin ? <Button disabled={api.busy} onClick={() => dispatch({ type: 'approveMember', memberId: m.id })}>Approve</Button> : null}</Td>
+                </Tr>
+              ))}
+            </TBody>
+          </TableCard>
+          <Callout title="How people join">
+            Members join in three steps: they accept the invite, you approve them, then they accept the group rules.
+          </Callout>
+        </div>
+        <div className="space-y-6">
+          {g.inviteCode ? <CopyField icon={<Ticket className="size-4" strokeWidth={1.5} />} label="Invite code" value={g.inviteCode} /> : null}
+          <Card>
+            <h2 className="type-h3">The numbers</h2>
+            <dl className="mt-3 divide-y divide-line">
+              <div className="flex justify-between py-2.5"><dt className="type-desc">Each member pays</dt><dd className="type-cell font-medium text-ink-strong tabular-nums">{formatMoney(g.amount, g.currency)}</dd></div>
+              <div className="flex justify-between py-2.5"><dt className="type-desc">A round pays</dt><dd className="type-cell font-medium text-ink-strong tabular-nums">{formatMoney(g.amount * BigInt(Math.max(active, 1)), g.currency)}</dd></div>
+            </dl>
+          </Card>
+        </div>
       </div>
     </>
   );
-
 }
 
 function CreateCircle() {
@@ -112,8 +85,8 @@ function CreateCircle() {
 
   return (
     <>
-      <PageTitle eyebrow="Welcome" title="Create your circle" />
-      <Card className="max-w-2xl p-6 sm:p-8">
+      <PageHeader title="Create your circle" subtitle="A few details. You can invite people as soon as it exists." />
+      <Card className="max-w-2xl !p-6">
         <form
           className="space-y-5"
           noValidate
@@ -125,59 +98,32 @@ function CreateCircle() {
             await api.createGroup({ name: name.trim(), category, currency, contribution_amount: Number(amount), contribution_frequency: frequency, start_date: start, receive_mode: mode });
           }}
         >
-          <div>
-            <label htmlFor="cg-name" className="text-sm font-medium">Circle name</label>
-            <input id="cg-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ajo Lagos Traders" className={`${field} mt-1.5`} maxLength={80} />
-          </div>
+          <Field label="Circle name" htmlFor="cg-name"><Input id="cg-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ajo Lagos Traders" maxLength={80} /></Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="cg-cat" className="text-sm font-medium">What kind of group</label>
-              <select id="cg-cat" value={category} onChange={(e) => setCategory(e.target.value)} className={`${field} mt-1.5`}>
-                {CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="cg-start" className="text-sm font-medium">First payment due</label>
-              <input id="cg-start" type="date" value={start} onChange={(e) => setStart(e.target.value)} className={`${field} mt-1.5`} />
-            </div>
+            <Field label="What kind of group" htmlFor="cg-cat"><Select id="cg-cat" className="!w-full" value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+            <Field label="First payment due" htmlFor="cg-start"><Input id="cg-start" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr]">
-            <div>
-              <label htmlFor="cg-amount" className="text-sm font-medium">Each member pays</label>
-              <input id="cg-amount" inputMode="numeric" value={amountText} onChange={(e) => setAmountText(e.target.value)} className={`${field} mt-1.5 tabular-nums`} />
-            </div>
-            <div>
-              <label htmlFor="cg-cur" className="text-sm font-medium">Currency</label>
-              <select id="cg-cur" value={currency} onChange={(e) => setCurrency(e.target.value as 'NGN' | 'USD')} className={`${field} mt-1.5`}>
-                <option>NGN</option>
-                <option>USD</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="cg-freq" className="text-sm font-medium">How often</label>
-              <select id="cg-freq" value={frequency} onChange={(e) => setFrequency(e.target.value as 'weekly' | 'biweekly' | 'monthly')} className={`${field} mt-1.5`}>
-                <option value="weekly">Weekly</option>
-                <option value="biweekly">Every 2 weeks</option>
-                <option value="monthly">Monthly</option>
-              </select>
-            </div>
+            <Field label="Each member pays" htmlFor="cg-amount"><Input id="cg-amount" inputMode="numeric" value={amountText} onChange={(e) => setAmountText(e.target.value)} className="tabular-nums" /></Field>
+            <Field label="Currency" htmlFor="cg-cur"><Select id="cg-cur" value={currency} onChange={(e) => setCurrency(e.target.value as 'NGN' | 'USD')}><option>NGN</option><option>USD</option></Select></Field>
+            <Field label="How often" htmlFor="cg-freq"><Select id="cg-freq" className="!w-full" value={frequency} onChange={(e) => setFrequency(e.target.value as 'weekly' | 'biweekly' | 'monthly')}><option value="weekly">Weekly</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Monthly</option></Select></Field>
           </div>
           <fieldset>
-            <legend className="text-sm font-medium">Who receives each round’s money?</legend>
-            <div className="mt-2.5 space-y-3">
+            <legend className="type-label !font-normal !text-ink">Who receives each round’s money?</legend>
+            <div className="mt-2 space-y-3">
               {([['direct', 'Straight to the person whose turn it is', 'Recommended. You never receive the money.'], ['collector', 'Through one named collector', 'You collect and pass the pot on. Every member is told first.']] as const).map(([v, t, b]) => (
                 <label key={v} className="block cursor-pointer">
                   <input type="radio" name="cg-mode" className="peer sr-only" checked={mode === v} onChange={() => setMode(v)} />
-                  <span className="block rounded-2xl border border-line bg-paper p-4 transition peer-checked:border-teal peer-checked:bg-teal-tint peer-focus-visible:ring-2 peer-focus-visible:ring-teal/40">
-                    <span className="block font-semibold">{t}</span>
-                    <span className="mt-0.5 block text-sm text-ink-soft">{b}</span>
+                  <span className="block rounded-lg border border-line p-4 transition peer-checked:border-brand-400 peer-checked:bg-brand-25 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-400">
+                    <span className="type-h3 block">{t}</span>
+                    <span className="type-desc mt-0.5 block">{b}</span>
                   </span>
                 </label>
               ))}
             </div>
           </fieldset>
-          {err ? <p role="alert" className="text-sm font-medium text-danger">{err}</p> : null}
-          <button type="submit" className={btnTeal} disabled={api.busy}>{api.busy ? 'Creating…' : 'Create circle'}</button>
+          {err ? <p role="alert" className="type-desc !text-test-fg">{err}</p> : null}
+          <Button type="submit" variant="primary" disabled={api.busy}>{api.busy ? 'Creating…' : 'Create circle'}</Button>
         </form>
       </Card>
     </>
