@@ -65,4 +65,11 @@ describe('chat ids', () => {
     expect(kind('verify 12345')).toBe('unknown');
     expect(kind('verify')).toBe('unknown');
   });
+
+  it('reads JOIN with a circle code, while a bare JOIN still means yes', () => {
+    expect(parseCommand('JOIN k7m2q9')).toEqual({ kind: 'joincode', code: 'K7M2Q9' });
+    expect(parseCommand('join K7M2Q9 please')).toEqual({ kind: 'joincode', code: 'K7M2Q9' });
+    expect(kind('join')).toBe('yes');
+    expect(kind('join us')).toBe('unknown');
+  });
 });

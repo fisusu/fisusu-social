@@ -327,3 +327,18 @@ describe('changing the number on an account', () => {
     expect(texts(h).at(-1)).toContain(`wa.me/${BOT_PHONE}`);
   });
 });
+
+describe('joining from an invite link', () => {
+  it('JOIN <code> in a private chat asks the admin for approval and says what happens next', async () => {
+    const h = connected();
+    await h.say(MEMBER_A, 'JOIN CIRCLE1');
+    expect(h.backend.joined).toEqual(['2348022222222']);
+    expect(texts(h)[0]).toContain('asked the admin of Ajo Lagos Traders to approve you');
+    expect(texts(h)[0]).toContain('RULES');
+  });
+  it('explains a wrong code', async () => {
+    const h = connected();
+    await h.say(MEMBER_A, 'JOIN NOPE1234');
+    expect(texts(h)[0]).toContain('could not find a circle with that code');
+  });
+});

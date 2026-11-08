@@ -11,6 +11,8 @@ export interface BackendPort {
   connectGroup(i: { code: string; waGroupId: string; adminWaId: string; adminPhone?: string }): Promise<Result<{ groupId: string; name: string }>>;
   /** A member said YES in the connected group. */
   join(i: { groupId: string; waId: string; phone?: string; name?: string }): Promise<Result>;
+  /** Someone sends JOIN <code> privately, from an invite link: they ask to join that circle. The admin still approves. */
+  joinByCode(i: { code: string; waId: string; phone?: string; name?: string }): Promise<Result<{ name: string }>>;
   reportPaid(i: { waId: string; phone?: string }): Promise<Said>;
   confirmReceived(i: { waId: string; phone?: string; from?: string }): Promise<Said>;
   /** The circle's rules, for someone the admin has approved. */
@@ -27,6 +29,7 @@ export class UnavailableBackend implements BackendPort {
   private no = async (): Promise<{ ok: false; reason: string }> => ({ ok: false, reason: 'unavailable' });
   connectGroup = this.no;
   join = this.no;
+  joinByCode = this.no;
   reportPaid = this.no;
   confirmReceived = this.no;
   rules = this.no;
@@ -52,6 +55,13 @@ export class MemoryBackend implements BackendPort {
   async join(i: { waId: string }) {
     this.joined.push(i.waId);
     return { ok: true as const };
+  }
+  async joinByCode(i: { code: string; phone?: string }) {
+    const g = this.codes.get(i.code);
+    if (!g) return { ok: false as const, reason: 'unknown_code' };
+    if (!i.phone) return { ok: false as const, reason: 'phone_hidden' };
+    this.joined.push(i.phone);
+    return { ok: true as const, name: g.name };
   }
   async reportPaid(i: { phone?: string }) {
     const m = i.phone ? this.members.get(i.phone) : undefined;
@@ -127,6 +137,8 @@ export class HttpBackend implements BackendPort {
     this.call<{ groupId: string; name: string }>('connect', { code: i.code, wa_group_id: i.waGroupId, admin_phone: i.adminPhone ?? null });
   join = (i: { groupId: string; waId: string; phone?: string; name?: string }) =>
     this.call('join', { group_id: i.groupId, phone: i.phone ?? null, name: i.name ?? null });
+  joinByCode = (i: { code: string; waId: string; phone?: string; name?: string }) =>
+    this.needPhone(i.phone, (phone) => this.call<{ name: string }>('join', { code: i.code, phone, name: i.name ?? null }));
   reportPaid = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('paid', { phone }));
   confirmReceived = (i: { waId: string; phone?: string; from?: string }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('received', { phone, from: i.from ?? null }));

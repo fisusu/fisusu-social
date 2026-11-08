@@ -5,6 +5,7 @@ export const copy = {
     `Connected to ${name}. I only message people who say yes. Members, reply YES to join. Reply STOP any time and I will leave you alone.`,
   notAdmin: () => 'Only a group admin can connect this group.',
   cannotCheckAdmin: () => 'I could not check that you are a group admin just now. Please try again in a moment.',
+  joinRequested: (name: string) => `Thanks. I have asked the admin of ${name} to approve you. Once they do, send RULES to read the group rules and AGREE to accept them.`,
   alreadyConnected: () => 'This WhatsApp group, or that circle, is already connected to something else. Your group admin can sort that out on the dashboard.',
   cannotSeeAdminNumber: () => 'WhatsApp is hiding your number from me, so I cannot match you to the circle’s admin. Please connect from the Fisusu dashboard instead.',
   unknownCode: () => 'I could not find that code. Check it in your Fisusu dashboard and send /connect again.',
@@ -24,6 +25,12 @@ export const copy = {
         return 'Nothing is waiting for you right now.';
       case 'not_receiver':
         return 'Only the member receiving this round can confirm payments.';
+      case 'unknown_code':
+        return 'I could not find a circle with that code. Check the invite link and try again, or ask your group admin.';
+      case 'group_started':
+        return 'That circle has already started, so it is not taking new people. Ask your group admin.';
+      case 'full':
+        return 'That circle is full. Ask your group admin.';
       case 'phone_hidden':
         return 'WhatsApp is hiding your number from me, so I cannot tell who you are. Ask your group admin to add you on the Fisusu dashboard instead.';
       case 'not_approved':

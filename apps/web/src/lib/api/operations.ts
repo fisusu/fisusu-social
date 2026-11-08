@@ -33,6 +33,7 @@ export const OPERATIONS = {
     }
   }`,
   RequestPhoneChange: `mutation($phone: String!) { RequestPhoneChange(phone: $phone) { phone code expires_at bot_phone } }`,
+  WhatsappBotNumber: `query { WhatsappBotNumber }`,
   PlatformAccess: `query { PlatformAccess }`,
   PlatformBotStatus: `query { PlatformBotStatus { reachable whatsapp number_hint bot paused restricted_until queued failed skipped sent_last_hour sent_last_day groups people alerts { at text } } }`,
   PlatformBotQr: `query { PlatformBotQr { status image } }`,

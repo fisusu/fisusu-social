@@ -173,7 +173,7 @@ function ApiProvider({ children }: { children: React.ReactNode }) {
       case 'addMember':
         return void act(async () => {
           await op('InviteMembers', { input: { group_id: gid, phone_numbers: [a.phone.replace(/[\s\-()]/g, '')] } });
-          return 'Invite created. They join when they accept it.';
+          return 'Invite saved. Send them the message below from your own WhatsApp.';
         });
       case 'approveMember':
         return void act(async () => { await op('ApproveMember', { id: a.memberId }); return 'Approved. They now accept the group rules.'; });

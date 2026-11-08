@@ -66,7 +66,7 @@ export default function Home() {
           </div>
           <div className="rise relative mx-auto mt-16 aspect-[16/9] max-w-4xl overflow-hidden rounded-[2rem]" style={{ '--d': '320ms' } as React.CSSProperties}>
             <Image
-              src="/images/market-circle.jpg"
+              src="/images/market-circle.webp"
               alt="Four women at a market stall smiling as they look at a phone together"
               fill
               priority

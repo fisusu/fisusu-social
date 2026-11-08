@@ -1,11 +1,12 @@
 'use client';
 
-import { Check, Minus } from 'lucide-react';
+import { Check, Link2, Minus } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
-import { Badge, Button, Callout, EmptyState, Field, Input, NameCell, PageHeader, SearchInput, SegmentedControl, TableCard, TBody, Td, Th, THead, Tr, Card, initials } from '@/components/ui';
+import { Badge, Button, Callout, CopyField, EmptyState, Field, Input, NameCell, PageHeader, SearchInput, SegmentedControl, TableCard, TBody, Td, Th, THead, Tr, Card, initials } from '@/components/ui';
+import { op } from '@/lib/api/client';
 import { maskPhone } from '@/lib/admin/model';
 
 type Filter = 'all' | 'active' | 'invited';
@@ -19,6 +20,17 @@ export default function Members() {
   const [inviting, setInviting] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  // Connected mode: the bot cannot message strangers, so the admin sends the invite from their own WhatsApp.
+  const [botNumber, setBotNumber] = useState<string | null>(null);
+  const [shareFor, setShareFor] = useState<{ name: string; phone: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!api) return;
+    op<{ WhatsappBotNumber: string | null }>('WhatsappBotNumber').then((r) => setBotNumber(r.WhatsappBotNumber)).catch(() => undefined);
+  }, [api]);
+  const code = state.group.inviteCode;
+  const joinLink = botNumber && code ? `https://wa.me/${botNumber}?text=${encodeURIComponent(`JOIN ${code}`)}` : null;
+  const inviteText = (who?: string) => `${who ? `Hi ${who.split(' ')[0]}, ` : ''}I would like you to join our savings circle “${state.group.name}” on Fisusu. Tap this link and press send, and I will approve you: ${joinLink}`;
   const phoneOk = /^\+?[0-9]{8,15}$/.test(phone.replace(/[\s\-()]/g, ''));
   const active = state.members.filter((m) => m.status === 'active').length;
   const rows = [...state.members]
@@ -41,6 +53,7 @@ export default function Members() {
               e.preventDefault();
               if (name.trim().length < 2 || !phoneOk) return;
               dispatch({ type: 'addMember', name, phone });
+              if (api) { setShareFor({ name: name.trim(), phone: phone.replace(/\D/g, '') }); setCopied(false); }
               setName('');
               setPhone('');
               setInviting(false);
@@ -54,6 +67,30 @@ export default function Members() {
           </form>
           <p className="type-small mt-3">They are only added once they say yes. Nobody is messaged about money before that.</p>
         </Card>
+      ) : null}
+
+      {api && shareFor ? (
+        <Card className="mb-6">
+          <h2 className="type-h3">Now send {shareFor.name.split(' ')[0]} the invite</h2>
+          <p className="type-desc mt-1">Fisusu does not message people first, so the invite goes from your own WhatsApp. They tap the link, press send, and appear here for your approval.</p>
+          {joinLink ? (
+            <>
+              <p className="type-cell mt-3 rounded-lg border border-line bg-canvas p-3">{inviteText(shareFor.name)}</p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <Button variant="primary" href={`https://wa.me/${shareFor.phone}?text=${encodeURIComponent(inviteText(shareFor.name))}`}>Open WhatsApp to send</Button>
+                <Button onClick={() => { void navigator.clipboard?.writeText(inviteText(shareFor.name)).then(() => setCopied(true)).catch(() => undefined); }}>{copied ? 'Copied' : 'Copy message'}</Button>
+                <Button onClick={() => setShareFor(null)}>Done</Button>
+              </div>
+            </>
+          ) : <p className="type-desc mt-3">The invite link is not ready yet. Try again in a moment.</p>}
+        </Card>
+      ) : null}
+
+      {api && joinLink ? (
+        <div className="mb-6">
+          <CopyField icon={<Link2 className="size-4" strokeWidth={1.5} />} label="Invite link for anyone" value={joinLink} />
+          <p className="type-small mt-2">Anyone who taps it and sends the message asks to join. You still approve each person.</p>
+        </div>
       ) : null}
 
       <TableCard
