@@ -267,3 +267,46 @@ describe('rules and agreeing', () => {
     expect(texts(h)).toEqual(['I could not find you in any circle yet. Ask your group admin to invite your number.']);
   });
 });
+
+describe('people WhatsApp identifies by a hidden id', () => {
+  const LID_ADMIN = '4674@lid';
+  const LID_MEMBER = '5551@lid';
+  const lidHarness = () => {
+    const h = harness({ participants: [{ id: LID_ADMIN, role: 'superadmin', phone: '2348011111111' }, { id: LID_MEMBER, role: 'participant', phone: '2348022222222' }] });
+    h.backend.codes.set('CIRCLE1', { groupId: 'g-1', name: 'Ajo Lagos Traders', adminPhone: '2348011111111' });
+    return h;
+  };
+
+  it('finds the admin’s number from the group’s member list when connecting', async () => {
+    const h = lidHarness();
+    await h.say(LID_ADMIN, '/connect CIRCLE1', { group: GROUP });
+    expect(h.store.link(GROUP)).toMatchObject({ groupId: 'g-1' });
+  });
+
+  it('passes a member’s real number to the backend when they say YES', async () => {
+    const h = lidHarness();
+    await h.say(LID_ADMIN, '/connect CIRCLE1', { group: GROUP });
+    const joins: unknown[] = [];
+    h.backend.join = async (i) => { joins.push(i); return { ok: true as const }; };
+    await h.say(LID_MEMBER, 'yes', { group: GROUP });
+    expect(joins).toEqual([{ groupId: 'g-1', waId: LID_MEMBER, phone: '2348022222222', name: undefined }]);
+  });
+
+  it('uses the gateway’s lookup for a private chat from a hidden id', async () => {
+    const h = lidHarness();
+    h.provider.lids['999@lid'] = '2348022222222';
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    await h.say('999@lid', 'balance');
+    expect(texts(h)).toEqual(['You owe ₦20,000 this round.']);
+  });
+});
+
+describe('groups the bot is not connected to', () => {
+  it('ignores them completely and remembers nobody from them', async () => {
+    const h = connected();
+    await h.say(MEMBER_A, 'yes', { group: GROUP });
+    await h.say(MEMBER_A, 'paid', { group: GROUP });
+    expect(h.provider.sent).toHaveLength(0);
+    expect(h.store.person(MEMBER_A)).toBeNull();
+  });
+});

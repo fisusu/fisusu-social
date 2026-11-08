@@ -19,6 +19,8 @@ interface Deps {
 }
 
 const HOUR = 3_600_000;
+/** Commands that need to know who is asking, by phone number. */
+const NEEDS_PHONE = new Set<Command['kind']>(['connect', 'yes', 'agree', 'paid', 'received', 'rules', 'balance', 'turn', 'status']);
 
 export class Bot {
   /** Latest WhatsApp session state reported by WAHA (WORKING, SCAN_QR_CODE, FAILED, ...). */
@@ -67,12 +69,35 @@ export class Bot {
     if (m.chatKind !== 'person' && m.chatKind !== 'hidden' && m.chatKind !== 'group') return this.log(`inbound ignored: chat=${m.chatKind}`);
     if (!this.d.store.firstTimeSeen(m.id || envId || '', now)) return this.log('inbound ignored: already handled');
 
-    this.d.store.upsertPerson(m.senderId, { phone: m.senderPhone, name: m.senderName });
     const cmd = parseCommand(m.text);
+    // This number can sit in many WhatsApp groups. Ignore, and never store anyone from, a group that is not connected.
+    if (m.chatKind === 'group' && !this.d.store.link(m.chatId) && cmd.kind !== 'connect') return;
+    if (!m.senderPhone && m.senderId.endsWith('@lid') && NEEDS_PHONE.has(cmd.kind)) m.senderPhone = await this.phoneOf(m);
+    this.d.store.upsertPerson(m.senderId, { phone: m.senderPhone, name: m.senderName });
     this.log(`inbound chat=${m.chatKind} sender=${sender} phone=${m.senderPhone ? 'seen' : 'hidden'} command=${cmd.kind}${m.chatKind === 'group' ? ` connected=${this.d.store.link(m.chatId) ? 'yes' : 'no'}` : ''}`);
     if (m.chatKind === 'group') return this.onGroup(m, cmd, now);
     this.d.store.touchPrivate(m.senderId, now);
     return this.onPrivate(m, cmd, now);
+  }
+
+  private readonly phones = new Map<string, { phone?: string; at: number }>();
+
+  /** WhatsApp may identify someone by a hidden @lid id. Find the phone number behind it: the group's member list first, then the gateway's lookup. */
+  private async phoneOf(m: Inbound): Promise<string | undefined> {
+    const now = this.now();
+    const hit = this.phones.get(m.senderId);
+    if (hit && (hit.phone || now - hit.at < 10 * 60_000)) return hit.phone;
+    let phone: string | undefined;
+    if (m.chatKind === 'group') {
+      try {
+        phone = (await this.d.provider.groupParticipants(m.chatId)).find((p) => p.id === m.senderId)?.phone;
+      } catch {
+        /* fall through to the lookup */
+      }
+    }
+    phone ??= await this.d.provider.resolvePhone?.(m.senderId);
+    this.phones.set(m.senderId, { phone, at: now });
+    return phone;
   }
 
   private say(chatId: string, text: string, o: { kind?: 'reply' | 'stop-confirm' | 'group'; replyTo?: string; dedupeKey?: string } = {}): void {

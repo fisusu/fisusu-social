@@ -35,6 +35,8 @@ export function fakeProvider(participants: Participant[] = []) {
     async sendSeen() { calls.push('seen'); },
     async setTyping(_c: string, on: boolean) { calls.push(on ? 'typing-on' : 'typing-off'); },
     async groupParticipants() { return p.participants; },
+    lids: {} as Record<string, string>,
+    async resolvePhone(lid: string) { return p.lids[lid]; },
     async status() { return { status: 'WORKING' }; },
   };
   return p satisfies MessagingProvider & Record<string, unknown>;

@@ -225,3 +225,6 @@ CRUD + CSV import API, with the dashboard following.
 - To finish the VM deployment either (A) grant that account `roles/compute.instanceAdmin.v1` and `roles/compute.securityAdmin` (and enable `iap.googleapis.com` with `roles/iap.tunnelResourceAccessor` for SSH), or (B) have a project owner run `deploy/provision-gcp.sh` and open ports 80 and 443 on `fisusu-net`.
 - The VM would live in the travel product's GCP project (`projectx`). A separate project would keep billing and blast radius apart. Decide before launch.
 - Cloud Run was possible with this key but is a poor fit for WAHA (it needs an always-on process and a disk for the WhatsApp session), so the single VM stays the plan.
+
+## Note: the test number is a real phone (2026-11-08)
+The bot's test number is the owner's own WhatsApp, linked as a second device. It is in many personal groups, and messages typed from that phone are "from me", so they never reach the bot: test with a second phone. The bot now ignores (and stores nothing about) groups it is not connected to, and resolves WhatsApp's hidden `@lid` ids to phone numbers through the group member list or WAHA's `/lids/{lid}`. A dedicated SIM is still needed before real users.

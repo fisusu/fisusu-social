@@ -66,15 +66,41 @@ export class WahaProvider implements MessagingProvider {
   }
 
   async groupParticipants(groupId: string): Promise<Participant[]> {
-    const rows = await this.call<{ id: string; role: Participant['role'] }[]>(
+    const rows = await this.call<{ id: string; role?: Participant['role']; admin?: string | null; phoneNumber?: string; pn?: string }[]>(
       'GET',
       `/api/${encodeURIComponent(this.session)}/groups/${encodeURIComponent(groupId)}/participants/v2`,
     );
-    return Array.isArray(rows) ? rows.filter((r) => typeof r.id === 'string').map((r) => ({ id: r.id, role: r.role ?? 'participant' })) : [];
+    if (!Array.isArray(rows)) return [];
+    return rows
+      .filter((r) => typeof r.id === 'string')
+      .map((r) => {
+        const phone = digitsOf(r.phoneNumber ?? r.pn ?? (r.id.endsWith('@c.us') ? r.id : undefined));
+        return { id: r.id, role: r.role ?? roleOf(r.admin), ...(phone ? { phone } : {}) };
+      });
+  }
+
+  async resolvePhone(lid: string): Promise<string | undefined> {
+    try {
+      const r = await this.call<{ pn?: string | null; phoneNumber?: string | null }>('GET', `/api/${encodeURIComponent(this.session)}/lids/${encodeURIComponent(lid)}`);
+      return digitsOf(r?.pn ?? r?.phoneNumber ?? undefined);
+    } catch {
+      return undefined;
+    }
   }
 
   async status(): Promise<{ status: string }> {
     const r = await this.call<{ status?: string }>('GET', `/api/sessions/${encodeURIComponent(this.session)}`);
     return { status: r.status ?? 'UNKNOWN' };
   }
+}
+
+/** "2348012345678@c.us" or "2348012345678@s.whatsapp.net" or plain digits -> digits, if it looks like a phone number. */
+function digitsOf(v: string | undefined | null): string | undefined {
+  const d = (v ?? '').split('@')[0]!.replace(/\D/g, '');
+  return /^[0-9]{8,15}$/.test(d) ? d : undefined;
+}
+
+/** WAHA's NOWEB engine reports `admin: 'admin' | 'superadmin' | null`. */
+function roleOf(admin: string | null | undefined): Participant['role'] {
+  return admin === 'admin' || admin === 'superadmin' ? admin : 'participant';
 }

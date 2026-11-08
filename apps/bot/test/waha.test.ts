@@ -50,7 +50,29 @@ describe('WahaProvider', () => {
     reply.body = [{ id: '2348011111111@c.us', role: 'superadmin' }, { id: '99@lid', role: 'participant' }];
     const rows = await waha().groupParticipants('120363@g.us');
     expect(seen[0]).toMatchObject({ method: 'GET', url: '/api/default/groups/120363%40g.us/participants/v2' });
-    expect(rows).toEqual([{ id: '2348011111111@c.us', role: 'superadmin' }, { id: '99@lid', role: 'participant' }]);
+    expect(rows).toEqual([{ id: '2348011111111@c.us', role: 'superadmin', phone: '2348011111111' }, { id: '99@lid', role: 'participant' }]);
+  });
+
+  it('takes the phone number and admin flag WhatsApp gives next to a hidden id', async () => {
+    reply.body = [
+      { id: '4674@lid', phoneNumber: '2349012345678@c.us', admin: 'superadmin' },
+      { id: '5551@lid', phoneNumber: '2348022222222@s.whatsapp.net', admin: null },
+      { id: '777@lid', admin: null },
+    ];
+    expect(await waha().groupParticipants('120363@g.us')).toEqual([
+      { id: '4674@lid', role: 'superadmin', phone: '2349012345678' },
+      { id: '5551@lid', role: 'participant', phone: '2348022222222' },
+      { id: '777@lid', role: 'participant' },
+    ]);
+  });
+
+  it('looks up the number behind a hidden id, and says nothing when it cannot', async () => {
+    reply.body = { lid: '4674@lid', pn: '2349012345678@c.us' };
+    expect(await waha().resolvePhone('4674@lid')).toBe('2349012345678');
+    expect(seen.at(-1)!.url).toBe('/api/default/lids/4674%40lid');
+    reply.status = 404;
+    reply.body = { message: 'not found' };
+    expect(await waha().resolvePhone('1@lid')).toBeUndefined();
   });
 
   it('reports the session status', async () => {
