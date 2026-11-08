@@ -8,7 +8,7 @@ interface Seen { method: string; url: string; headers: Record<string, string | s
 
 let server: Server;
 let seen: Seen[];
-let reply: { status: number; body: unknown };
+let reply: { status: number; body: unknown; routes?: Record<string, { status: number; body: unknown }> };
 let base: string;
 
 beforeEach(async () => {
@@ -20,8 +20,9 @@ beforeEach(async () => {
     req.on('end', () => {
       const raw = Buffer.concat(chunks).toString();
       seen.push({ method: req.method ?? '', url: req.url ?? '', headers: req.headers, body: raw ? JSON.parse(raw) : undefined });
-      res.writeHead(reply.status, { 'content-type': 'application/json' });
-      res.end(typeof reply.body === 'string' ? reply.body : JSON.stringify(reply.body));
+      const r = reply.routes?.[req.url ?? ''] ?? reply;
+      res.writeHead(r.status, { 'content-type': 'application/json' });
+      res.end(typeof r.body === 'string' ? r.body : JSON.stringify(r.body));
     });
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
@@ -73,6 +74,23 @@ describe('WahaProvider', () => {
     reply.status = 404;
     reply.body = { message: 'not found' };
     expect(await waha().resolvePhone('1@lid')).toBeUndefined();
+  });
+
+  it('finds a hidden id’s number from the member lists of shared groups when the lookup is unavailable', async () => {
+    reply.routes = {
+      '/api/default/lids/4674%40lid': { status: 400, body: { message: 'Enable NOWEB store' } },
+      '/api/default/groups': {
+        status: 200,
+        body: {
+          '1@g.us': { participants: [{ id: '111@lid', phoneNumber: '2348011111111@s.whatsapp.net' }] },
+          '2@g.us': { participants: [{ id: '4674@lid', phoneNumber: '2348082205956@s.whatsapp.net' }] },
+        },
+      },
+    };
+    const w = waha();
+    expect(await w.resolvePhone('4674@lid')).toBe('2348082205956');
+    expect(await w.resolvePhone('999@lid')).toBeUndefined();
+    expect(seen.filter((s) => s.url === '/api/default/groups')).toHaveLength(1); // the group list is fetched once, then kept for a minute
   });
 
   it('reports the session status', async () => {

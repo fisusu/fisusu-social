@@ -79,13 +79,38 @@ export class WahaProvider implements MessagingProvider {
       });
   }
 
+  /** Groups and their members, kept for a minute so a burst of private messages does not fetch them each time. */
+  private groupsCache: { at: number; rows: { participants?: { id?: string; phoneNumber?: string; pn?: string }[] }[] } | null = null;
+
+  /**
+   * The phone number behind a hidden @lid id. WAHA's own lookup needs its "store" switched on, which pulls in chat
+   * history we do not want, so fall back to the member lists of groups this number shares with the person.
+   */
   async resolvePhone(lid: string): Promise<string | undefined> {
     try {
       const r = await this.call<{ pn?: string | null; phoneNumber?: string | null }>('GET', `/api/${encodeURIComponent(this.session)}/lids/${encodeURIComponent(lid)}`);
-      return digitsOf(r?.pn ?? r?.phoneNumber ?? undefined);
+      const found = digitsOf(r?.pn ?? r?.phoneNumber ?? undefined);
+      if (found) return found;
     } catch {
-      return undefined;
+      /* the store is off: use the groups */
     }
+    try {
+      if (!this.groupsCache || Date.now() - this.groupsCache.at > 60_000) {
+        const all = await this.call<Record<string, { participants?: { id?: string; phoneNumber?: string; pn?: string }[] }> | { participants?: { id?: string; phoneNumber?: string; pn?: string }[] }[]>(
+          'GET',
+          `/api/${encodeURIComponent(this.session)}/groups`,
+        );
+        this.groupsCache = { at: Date.now(), rows: Array.isArray(all) ? all : Object.values(all ?? {}) };
+      }
+      for (const g of this.groupsCache.rows) {
+        const hit = (g.participants ?? []).find((p) => p.id === lid);
+        const phone = digitsOf(hit?.phoneNumber ?? hit?.pn);
+        if (phone) return phone;
+      }
+    } catch {
+      /* nothing more to try */
+    }
+    return undefined;
   }
 
   async status(): Promise<{ status: string }> {

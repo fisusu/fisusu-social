@@ -31,8 +31,21 @@ export class Sender {
     this.store.enqueue({ chatId, text, kind: o.kind, dedupeKey: o.dedupeKey, replyTo: o.replyTo, notBefore: now + (o.delayMs ?? 0) }, now);
   }
 
+  /** True while a drain is running. Sending takes seconds (typing pauses), and the ticker comes round every 2: never run two at once, or the same reply goes out twice. */
+  private draining = false;
+
   async drain(): Promise<{ sent: number; skipped: number; deferred: number; failed: number }> {
     const out = { sent: 0, skipped: 0, deferred: 0, failed: 0 };
+    if (this.draining) return out;
+    this.draining = true;
+    try {
+      return await this.drainOnce(out);
+    } finally {
+      this.draining = false;
+    }
+  }
+
+  private async drainOnce(out: { sent: number; skipped: number; deferred: number; failed: number }): Promise<{ sent: number; skipped: number; deferred: number; failed: number }> {
     for (const row of this.store.due(this.clock.now(), 10)) {
       const now = this.clock.now();
       const kind = row.kind as Kind;

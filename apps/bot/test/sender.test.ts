@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ProviderError } from '../src/messaging/types.js';
 import { mayMessage } from '../src/policy.js';
-import { ADMIN, GROUP, MEMBER_A, harness, testConfig } from './helpers.js';
+import { Sender } from '../src/sender.js';
+import { Store } from '../src/store.js';
+import { ADMIN, GROUP, MEMBER_A, fakeProvider, harness, testConfig } from './helpers.js';
 
 describe('mayMessage', () => {
   const cfg = testConfig();
@@ -109,5 +111,23 @@ describe('Sender', () => {
     h.sender.queue(MEMBER_A, 'Hello', { kind: 'reply' });
     expect(await h.sender.drain()).toMatchObject({ failed: 1 });
     expect(ADMIN).toBeTruthy();
+  });
+});
+
+describe('Sender never sends the same reply twice', () => {
+  it('ignores a second drain that starts while the first is still sending', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const store = new Store(':memory:');
+    const provider = fakeProvider();
+    const sender = new Sender(store, provider, testConfig(), { now: () => 1_700_000_000_000, sleep: () => gate, random: () => 0 }, () => {});
+    sender.queue('2348022222222@c.us', 'Hello', { kind: 'reply' });
+    const first = sender.drain();
+    await new Promise((r) => setTimeout(r, 10)); // the first drain is now waiting on its typing pause
+    expect(await sender.drain()).toEqual({ sent: 0, skipped: 0, deferred: 0, failed: 0 }); // the ticker comes round again
+    release();
+    expect(await first).toMatchObject({ sent: 1 });
+    expect(provider.sent).toHaveLength(1);
+    store.close();
   });
 });
