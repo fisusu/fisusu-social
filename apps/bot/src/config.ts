@@ -24,7 +24,7 @@ const schema = z.object({
   DIGEST_QUIET_MS: z.coerce.number().int().min(0).default(20_000),
   /** Backend connection. Without these the bot only handles WhatsApp-side commands. */
   BACKEND_GRAPHQL_URL: z.string().url().optional(),
-  BOT_SERVICE_TOKEN: z.string().optional(),
+  BOT_SERVICE_TOKEN: z.string().min(24, 'BOT_SERVICE_TOKEN must be at least 24 characters').optional(),
   /** Development only: answer from in-memory data instead of the backend. */
   ALLOW_MEMORY_BACKEND: z.enum(['true', 'false']).default('false'),
 });

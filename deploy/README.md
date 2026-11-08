@@ -101,7 +101,7 @@ gunzip -c /var/backups/fisusu/db-YYYYMMDD-HHMMSS.sql.gz | docker compose exec -T
 
 ## What is not done yet (read before launch)
 
-1. **The bot is not connected to the backend.** It can join a group, hear YES and STOP, and answer HELP, but `/connect`, PAID, RECEIVED and BALANCE reply that they are not available yet. The backend needs a service identity for the bot and endpoints that act for a person identified by phone number.
+1. **The bot is connected to the backend** (`/bot/*`, shared `BOT_SERVICE_TOKEN`). It has been tested against the API's test suite and a fake WhatsApp, not yet with real people.
 2. **Not tried with real WhatsApp.** The bot is tested against a fake WAHA that follows its documentation. How group messages name their sender, and whether phone numbers are visible (WhatsApp can hide them behind `@lid` ids), must be confirmed with a real group.
 3. **Images were not built here** (no Docker on the build machine). Each Dockerfile step was run separately and the compose file validated, but the first `docker compose up --build` on the VM is the first real build.
 4. **Uploads** (profile photos, payment receipts) use a Google Cloud Storage bucket the VM is not set up for. Those uploads will fail until a bucket and credentials are added.

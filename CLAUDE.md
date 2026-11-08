@@ -12,7 +12,7 @@ Everything customers see says **Fisusu**. Esusu/Ajo/Adashe savings-group platfor
 ## Stack
 - `apps/web`: Next.js 15 (App Router), React 19, Tailwind v4, Zod, Vitest. TypeScript strict.
 - Core API: `fisusu/backend` (Laravel + Lighthouse GraphQL), separate repo.
-- WhatsApp: `apps/bot` (Node, plain `http`, `node:sqlite`) talks to WAHA (NOWEB engine) behind a `MessagingProvider` interface. It replies, it does not message first; money talk is private only; see `apps/bot/README.md`. The backend contract it needs is `src/backend.ts` (not connected yet: it answers honestly that it cannot do payment commands).
+- WhatsApp: `apps/bot` (Node, plain `http`, `node:sqlite`) talks to WAHA (NOWEB engine) behind a `MessagingProvider` interface. It replies, it does not message first; money talk is private only; see `apps/bot/README.md`. The backend contract is `src/backend.ts`: `HttpBackend` calls the API's token-protected `/bot/*` endpoints (`BOT_SERVICE_TOKEN`), which find the person by phone number and reuse the dashboard's rules; without the token the bot answers honestly that it cannot do payment commands.
 - Deploy: one GCP Compute Engine VM, Docker Compose, Caddy (`deploy/`, runbook in `deploy/README.md`). Only 80/443 are public; WAHA and the backend are internal.
 
 ## Design

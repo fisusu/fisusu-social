@@ -242,3 +242,28 @@ describe('safety', () => {
     expect(h.logs.some((l) => l.startsWith('ALERT whatsapp session is FAILED'))).toBe(true);
   });
 });
+
+describe('rules and agreeing', () => {
+  it('RULES and AGREE go to the backend in a private chat', async () => {
+    const h = connected();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 0, receiving: false });
+    await h.say(MEMBER_A, 'RULES');
+    await h.say(MEMBER_A, 'I agree');
+    expect(texts(h)).toEqual(['Rules.', 'You have joined.']);
+  });
+
+  it('AGREE in the group still just means "I join", and RULES is sent to a private chat', async () => {
+    const h = connected();
+    await h.say(ADMIN, '/connect CIRCLE1', { group: GROUP });
+    await h.say(MEMBER_A, 'agree', { group: GROUP });
+    expect(h.backend.joined).toEqual([MEMBER_A]);
+    await h.say(MEMBER_B, 'rules', { group: GROUP });
+    expect(texts(h).at(-1)).toContain(`wa.me/${BOT_PHONE}`);
+  });
+
+  it('explains when the backend cannot place the person', async () => {
+    const h = connected();
+    await h.say(MEMBER_B, 'RULES');
+    expect(texts(h)).toEqual(['I could not find you in any circle yet. Ask your group admin to invite your number.']);
+  });
+});

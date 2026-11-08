@@ -52,6 +52,8 @@ services:
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
       SCHEDULER_TOKEN: ${SCHEDULER_TOKEN:?set SCHEDULER_TOKEN in .env}
+      # The WhatsApp bot calls /bot/* with this. The endpoints stay closed if it is empty.
+      BOT_SERVICE_TOKEN: ${BOT_SERVICE_TOKEN:?set BOT_SERVICE_TOKEN in .env}
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: "5432"
@@ -129,10 +131,13 @@ services:
       WEBHOOK_HMAC_KEY: ${WEBHOOK_HMAC_KEY}
       BOT_PHONE: ${BOT_PHONE:?set BOT_PHONE in .env}
       BOT_DB_PATH: /data/bot.sqlite
+      BACKEND_GRAPHQL_URL: http://api:8080/graphql
+      BOT_SERVICE_TOKEN: ${BOT_SERVICE_TOKEN:?set BOT_SERVICE_TOKEN in .env}
     volumes:
       - bot_data:/data
     depends_on:
       - waha
+      - api
 
 volumes:
   caddy_data:

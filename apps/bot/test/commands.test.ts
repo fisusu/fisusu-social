@@ -12,7 +12,7 @@ describe('parseCommand', () => {
     expect(kind('/connect no')).toBe('unknown');
   });
   it('understands yes, no and stop in plain English and Pidgin', () => {
-    for (const t of ['YES', 'Yes!', 'yes o', 'Yes abeg', 'okay', 'I agree 👍']) expect(kind(t)).toBe('yes');
+    for (const t of ['YES', 'Yes!', 'yes o', 'Yes abeg', 'okay']) expect(kind(t)).toBe('yes');
     for (const t of ['no', 'Not interested']) expect(kind(t)).toBe('no');
     for (const t of ['STOP', 'stop.', 'Unsubscribe', 'no more messages']) expect(kind(t)).toBe('stop');
   });
@@ -43,5 +43,17 @@ describe('chat ids', () => {
   it('turns phone numbers into chat ids', () => {
     expect(phoneToChatId('+234 801 234 5678')).toBe('2348012345678@c.us');
     expect(phoneToChatId('12')).toBeNull();
+  });
+
+  it('tells accepting the rules (AGREE) from joining (YES), and reads RULES', () => {
+    for (const t of ['AGREE', 'I agree 👍', 'yes i agree', 'accept']) expect(kind(t)).toBe('agree');
+    for (const t of ['rules', 'Show rules', 'the rules?']) expect(kind(t)).toBe('rules');
+  });
+
+  it('reads which payment a receiver is confirming', () => {
+    expect(parseCommand('received')).toEqual({ kind: 'received' });
+    expect(parseCommand('Received from Tunde')).toEqual({ kind: 'received', from: 'tunde' });
+    expect(parseCommand('received from tunde b')).toEqual({ kind: 'received', from: 'tunde b' });
+    expect(kind('received from')).toBe('unknown');
   });
 });

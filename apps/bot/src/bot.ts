@@ -95,7 +95,7 @@ export class Bot {
 
       const r = await backend.connectGroup({ code: cmd.code, waGroupId: m.chatId, adminWaId: m.senderId, adminPhone: m.senderPhone });
       if (!r.ok) {
-        const text = r.reason === 'unknown_code' ? copy.unknownCode() : r.reason === 'not_admin' ? copy.notAdmin() : copy.unavailable();
+        const text = r.reason === 'unknown_code' ? copy.unknownCode() : r.reason === 'not_admin' ? copy.notAdmin() : r.reason === 'phone_hidden' ? copy.cannotSeeAdminNumber() : r.reason === 'already_connected' ? copy.alreadyConnected() : copy.unavailable();
         return this.say(m.chatId, text, { replyTo: m.id, kind: 'group' });
       }
       store.setLink({ waGroupId: m.chatId, groupId: r.groupId, name: r.name, connectedBy: m.senderId, connectedAt: now });
@@ -105,6 +105,7 @@ export class Bot {
     if (!link) return; // not connected: say nothing in groups we were only added to
 
     switch (cmd.kind) {
+      case 'agree': // in the group, "agree" means "I join", the same as YES
       case 'yes': {
         store.setConsent(m.senderId, 'yes', now);
         if (store.markJoined(m.chatId, m.senderId, now)) {
@@ -122,6 +123,7 @@ export class Bot {
       case 'balance':
       case 'turn':
       case 'status':
+      case 'rules':
         // Money talk stays private. One nudge per person per hour, so a busy group does not fill up with replies.
         return this.say(m.chatId, copy.toPrivate(cfg.BOT_PHONE), { replyTo: m.id, kind: 'group', dedupeKey: `private:${m.senderId}:${Math.floor(now / HOUR)}` });
       default:
@@ -147,11 +149,21 @@ export class Bot {
         return reply(copy.help());
       case 'paid':
       case 'received':
+      case 'rules':
+      case 'agree':
       case 'balance':
       case 'turn':
       case 'status': {
         const r =
-          cmd.kind === 'paid' ? await backend.reportPaid(who) : cmd.kind === 'received' ? await backend.confirmReceived(who) : await backend.summary({ ...who, what: cmd.kind });
+          cmd.kind === 'paid'
+            ? await backend.reportPaid(who)
+            : cmd.kind === 'received'
+              ? await backend.confirmReceived({ ...who, from: cmd.from })
+              : cmd.kind === 'rules'
+                ? await backend.rules(who)
+                : cmd.kind === 'agree'
+                  ? await backend.agree(who)
+                  : await backend.summary({ ...who, what: cmd.kind });
         return reply(r.ok ? r.text : copy.failure(r.reason));
       }
       case 'no':

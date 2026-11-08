@@ -12,7 +12,11 @@ export interface BackendPort {
   /** A member said YES in the connected group. */
   join(i: { groupId: string; waId: string; phone?: string; name?: string }): Promise<Result>;
   reportPaid(i: { waId: string; phone?: string }): Promise<Said>;
-  confirmReceived(i: { waId: string; phone?: string }): Promise<Said>;
+  confirmReceived(i: { waId: string; phone?: string; from?: string }): Promise<Said>;
+  /** The circle's rules, for someone the admin has approved. */
+  rules(i: { waId: string; phone?: string }): Promise<Said>;
+  /** They accept the rules (AGREE) and become a member of the circle. */
+  agree(i: { waId: string; phone?: string }): Promise<Said>;
   summary(i: { waId: string; phone?: string; what: 'balance' | 'turn' | 'status' }): Promise<Said>;
 }
 
@@ -23,6 +27,8 @@ export class UnavailableBackend implements BackendPort {
   join = this.no;
   reportPaid = this.no;
   confirmReceived = this.no;
+  rules = this.no;
+  agree = this.no;
   summary = this.no;
 }
 
@@ -58,9 +64,68 @@ export class MemoryBackend implements BackendPort {
     this.confirmed.push(i.phone!);
     return { ok: true as const, text: 'Recorded. Thank you for confirming.' };
   }
+  async rules(i: { phone?: string }) {
+    return i.phone && this.members.has(i.phone) ? { ok: true as const, text: 'Rules.' } : { ok: false as const, reason: 'unknown_person' };
+  }
+  async agree(i: { phone?: string }) {
+    return i.phone && this.members.has(i.phone) ? { ok: true as const, text: 'You have joined.' } : { ok: false as const, reason: 'unknown_person' };
+  }
   async summary(i: { phone?: string; what: 'balance' | 'turn' | 'status' }) {
     const m = i.phone ? this.members.get(i.phone) : undefined;
     if (!m) return { ok: false as const, reason: 'unknown_person' };
     return { ok: true as const, text: i.what === 'balance' ? `You owe ₦${m.owes.toLocaleString('en-NG')} this round.` : i.what === 'turn' ? 'Your turn is in round 3.' : '7 of 10 have paid.' };
   }
+}
+
+/**
+ * The real backend: the Fisusu API's /bot/* endpoints, called with the bot's service token. The backend finds the
+ * person by phone number and applies the same rules as the dashboard. Nothing is retried: a payment is never
+ * recorded twice, and a failure is reported honestly so the person can try again.
+ */
+export class HttpBackend implements BackendPort {
+  constructor(
+    private readonly base: string,
+    private readonly token: string,
+    private readonly timeoutMs = 10_000,
+    private readonly fetchFn: typeof fetch = fetch,
+    private readonly log: (line: string) => void = (l) => console.error(l),
+  ) {}
+
+  private async call<T extends object>(path: string, body: Record<string, unknown>): Promise<Result<T>> {
+    try {
+      const res = await this.fetchFn(new URL(`/bot/${path}`, this.base), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${this.token}` },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+      if (res.status === 401) {
+        this.log('ALERT the backend rejected the bot service token (BOT_SERVICE_TOKEN); the bot cannot act until it matches');
+        return { ok: false, reason: 'unavailable' };
+      }
+      const json = (await res.json()) as Result<T>;
+      if (typeof json !== 'object' || json === null || typeof (json as { ok?: unknown }).ok !== 'boolean') return { ok: false, reason: 'unavailable' };
+      return json;
+    } catch (e) {
+      this.log(`backend call ${path} failed: ${e instanceof Error ? e.message : 'error'}`);
+      return { ok: false, reason: 'unavailable' };
+    }
+  }
+
+  /** WhatsApp sometimes hides numbers; without one nobody can be identified, so do not ask the backend. */
+  private needPhone<T>(phone: string | undefined, then: (p: string) => Promise<Result<T & object>>): Promise<Result<T & object>> {
+    return phone ? then(phone) : Promise.resolve({ ok: false, reason: 'phone_hidden' });
+  }
+
+  connectGroup = (i: { code: string; waGroupId: string; adminWaId: string; adminPhone?: string }) =>
+    this.call<{ groupId: string; name: string }>('connect', { code: i.code, wa_group_id: i.waGroupId, admin_phone: i.adminPhone ?? null });
+  join = (i: { groupId: string; waId: string; phone?: string; name?: string }) =>
+    this.call('join', { group_id: i.groupId, phone: i.phone ?? null, name: i.name ?? null });
+  reportPaid = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('paid', { phone }));
+  confirmReceived = (i: { waId: string; phone?: string; from?: string }) =>
+    this.needPhone(i.phone, (phone) => this.call<{ text: string }>('received', { phone, from: i.from ?? null }));
+  rules = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('rules', { phone }));
+  agree = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('agree', { phone }));
+  summary = (i: { waId: string; phone?: string; what: 'balance' | 'turn' | 'status' }) =>
+    this.needPhone(i.phone, (phone) => this.call<{ text: string }>('summary', { phone, what: i.what }));
 }

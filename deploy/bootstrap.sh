@@ -42,7 +42,7 @@ else
   setv() { sed -i "s|^$1=.*|$1=$2|" .env; }
   setv DOMAIN_WEB "$DOMAIN"; setv ACME_EMAIL "$EMAIL"; setv BOT_PHONE "$BOTNUM"
   setv APP_KEY "base64:$(openssl rand -base64 32)"
-  setv JWT_ACCESS_SECRET "$(secret 32)"; setv JWT_REFRESH_SECRET "$(secret 32)"; setv SCHEDULER_TOKEN "$(secret 24)"
+  setv JWT_ACCESS_SECRET "$(secret 32)"; setv JWT_REFRESH_SECRET "$(secret 32)"; setv SCHEDULER_TOKEN "$(secret 24)"; setv BOT_SERVICE_TOKEN "$(secret 32)"
   setv DB_PASSWORD "$(secret 24)"
   setv WAHA_API_KEY "$(secret 24)"; setv WAHA_DASHBOARD_PASSWORD "$(secret 16)"; setv WEBHOOK_HMAC_KEY "$(secret 32)"
   echo "Wrote .env with new secrets. Back it up somewhere safe (a password manager): losing it means re-pairing WhatsApp and resetting logins."

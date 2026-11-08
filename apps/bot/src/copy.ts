@@ -5,12 +5,14 @@ export const copy = {
     `Connected to ${name}. I only message people who say yes. Members, reply YES to join. Reply STOP any time and I will leave you alone.`,
   notAdmin: () => 'Only a group admin can connect this group.',
   cannotCheckAdmin: () => 'I could not check that you are a group admin just now. Please try again in a moment.',
+  alreadyConnected: () => 'This WhatsApp group, or that circle, is already connected to something else. Your group admin can sort that out on the dashboard.',
+  cannotSeeAdminNumber: () => 'WhatsApp is hiding your number from me, so I cannot match you to the circle’s admin. Please connect from the Fisusu dashboard instead.',
   unknownCode: () => 'I could not find that code. Check it in your Fisusu dashboard and send /connect again.',
   digest: (more: number, total: number) => `${more} more ${more === 1 ? 'member has' : 'members have'} joined. ${total} in total have said yes.`,
   stopped: () => 'Done. I will not message you again. Send YES any time to come back.',
   welcomeBack: () => 'Welcome. Send HELP to see what I can do.',
   help: () =>
-    'I can tell you your BALANCE, whose TURN it is, and who has paid (STATUS). Send PAID when you have paid, or RECEIVED when someone has paid you. Send STOP and I will stop messaging you.',
+    'I can tell you your BALANCE, whose TURN it is, and how many have paid (STATUS). Send PAID when you have paid, or RECEIVED when someone has paid you (RECEIVED FROM and a name if several have). Send RULES to read your circle’s rules and AGREE to accept them. Send STOP and I will stop messaging you.',
   unknownCommand: () => 'Sorry, I did not get that. Send HELP to see what I can do.',
   unavailable: () => 'I cannot do that yet. Your group admin can see everything on the Fisusu dashboard.',
   toPrivate: (botPhone: string) => `Please send that to me in a private chat, so your details stay private: https://wa.me/${botPhone}`,
@@ -22,6 +24,20 @@ export const copy = {
         return 'Nothing is waiting for you right now.';
       case 'not_receiver':
         return 'Only the member receiving this round can confirm payments.';
+      case 'phone_hidden':
+        return 'WhatsApp is hiding your number from me, so I cannot tell who you are. Ask your group admin to add you on the Fisusu dashboard instead.';
+      case 'not_approved':
+        return 'Your group admin has not approved you yet. I will not be able to share the rules until they do.';
+      case 'already_reported':
+        return 'I already told them you paid. They confirm once it arrives.';
+      case 'several':
+        return 'You are in more than one circle with something due, so I cannot tell which one you mean. Please use the Fisusu app for now.';
+      case 'nothing_to_confirm':
+        return 'No payments are waiting for you to confirm.';
+      case 'nobody_by_that_name':
+        return 'I could not find a waiting payment from that name. Send RECEIVED to see who is waiting.';
+      case 'rejected':
+        return 'That did not go through. Please try again in a moment, or ask your group admin.';
       default:
         return copy.unavailable();
     }

@@ -1,7 +1,9 @@
 /** Turns what people type into a small set of commands. Table-driven so it is easy to extend and test. */
 export type Command =
   | { kind: 'connect'; code: string }
-  | { kind: 'yes' | 'no' | 'stop' | 'paid' | 'received' | 'balance' | 'turn' | 'status' | 'help' | 'unknown' };
+  /** `from` is set for "received from Tunde": which payment the receiver is confirming. */
+  | { kind: 'received'; from?: string }
+  | { kind: 'yes' | 'no' | 'stop' | 'paid' | 'balance' | 'turn' | 'status' | 'rules' | 'agree' | 'help' | 'unknown' };
 
 const FILLER = new Set(['o', 'oh', 'abeg', 'please', 'pls', 'plz', 'na', 'sha', 'ma', 'sir']);
 
@@ -18,7 +20,9 @@ export function normalise(text: string): string {
 
 const TABLE: [Exclude<Command['kind'], 'connect' | 'unknown'>, RegExp][] = [
   ['stop', /^(stop|unsubscribe|opt out|leave me alone|no more messages|cancel)$/],
-  ['yes', /^(yes|yeah|yep|yup|y|ok|okay|join|i agree|agree|i join|count me in|yes i agree)$/],
+  ['yes', /^(yes|yeah|yep|yup|y|ok|okay|join|i join|count me in)$/],
+  ['agree', /^(agree|i agree|yes i agree|accept|i accept)$/],
+  ['rules', /^(rules|the rules|show rules|group rules|show me the rules)$/],
   ['no', /^(no|nope|not interested|decline)$/],
   ['paid', /^(i )?(have )?(paid|done|sent|payment done|don pay|i don pay|i paid it|transfer done)( it)?$/],
   ['received', /^(i )?(have )?(received|receive|don receive|got it|i got it)( it| the money| payment)?$/],
@@ -33,6 +37,8 @@ export function parseCommand(text: string): Command {
   const t = normalise(text);
   const connect = /^\/?connect\s+([a-z0-9]{4,16})$/.exec(t);
   if (connect) return { kind: 'connect', code: connect[1]!.toUpperCase() };
+  const from = /^received from ([\p{L}][\p{L}\p{N} ]{0,40})$/u.exec(t);
+  if (from) return { kind: 'received', from: from[1]!.trim() };
   for (const [kind, re] of TABLE) if (re.test(t)) return { kind } as Command;
   return { kind: 'unknown' };
 }

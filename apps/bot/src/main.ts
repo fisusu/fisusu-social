@@ -1,4 +1,4 @@
-import { MemoryBackend, UnavailableBackend, type BackendPort } from './backend.js';
+import { HttpBackend, MemoryBackend, UnavailableBackend, type BackendPort } from './backend.js';
 import { Bot } from './bot.js';
 import { loadConfig } from './config.js';
 import { WahaProvider } from './messaging/waha.js';
@@ -12,7 +12,10 @@ const provider = new WahaProvider(cfg.WAHA_URL, cfg.WAHA_API_KEY, cfg.WAHA_SESSI
 const sender = new Sender(store, provider, cfg);
 
 let backend: BackendPort = new UnavailableBackend();
-if (cfg.ALLOW_MEMORY_BACKEND === 'true' && cfg.NODE_ENV !== 'production') {
+if (cfg.BACKEND_GRAPHQL_URL && cfg.BOT_SERVICE_TOKEN) {
+  backend = new HttpBackend(new URL(cfg.BACKEND_GRAPHQL_URL).origin, cfg.BOT_SERVICE_TOKEN);
+  console.log(`backend connected: ${new URL(cfg.BACKEND_GRAPHQL_URL).origin}`);
+} else if (cfg.ALLOW_MEMORY_BACKEND === 'true' && cfg.NODE_ENV !== 'production') {
   backend = new MemoryBackend();
   console.warn('WARNING no backend: answers come from in-memory demo data (development only)');
 } else {

@@ -25,10 +25,12 @@ pnpm --filter @fisusu-social/bot dev       # needs the variables below and a run
 | `WEBHOOK_HMAC_KEY` | Same value as `WHATSAPP_HOOK_HMAC_KEY` on WAHA |
 | `BOT_PHONE` | The bot's own number, digits with country code (used in `wa.me` links) |
 | `BOT_DB_PATH` | SQLite file for the bot's memory (default `./data/bot.sqlite`) |
-| `BACKEND_GRAPHQL_URL`, `BOT_SERVICE_TOKEN` | Reserved for the backend connection (not built yet) |
+| `BACKEND_GRAPHQL_URL`, `BOT_SERVICE_TOKEN` | The backend connection. Its origin is where `/bot/*` lives; the token (24+ characters) must equal the API's `BOT_SERVICE_TOKEN` |
 | `ALLOW_MEMORY_BACKEND=true` | Development only: answer from in-memory demo data |
 
-Without a backend the bot says it cannot do payment commands yet. It never pretends.
+With the backend connected (`HttpBackend`) the bot calls the API's `/bot/*` endpoints with the service token; the API finds the person by phone number and applies the dashboard's rules (only the receiver confirms; nothing is retried, so a payment is never recorded twice). Without it the bot says it cannot do payment commands yet. It never pretends.
+
+What people can say, privately: `PAID`, `RECEIVED` (or `RECEIVED FROM <name>` when several are waiting), `BALANCE`, `TURN`, `STATUS`, `RULES`, `AGREE`. In the group: `YES` (or `AGREE`) to join. Joining asks the admin for approval; the admin approves in the dashboard; the person then reads `RULES` and sends `AGREE`. Someone with no Fisusu account yet gets one made from their WhatsApp number (it cannot sign in until they set a password). WhatsApp can hide a number (`@lid`); then the bot cannot tell who is asking and says so.
 
 ## Layout
 
