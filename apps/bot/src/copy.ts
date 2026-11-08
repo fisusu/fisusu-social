@@ -36,6 +36,14 @@ export const copy = {
         return 'No payments are waiting for you to confirm.';
       case 'nobody_by_that_name':
         return 'I could not find a waiting payment from that name. Send RECEIVED to see who is waiting.';
+      case 'no_request':
+        return 'I have no number change waiting for this phone. Start again from Settings in the Fisusu dashboard, and send the new code from the new number within 15 minutes.';
+      case 'wrong_code':
+        return 'That code does not match. Check it on the dashboard and send VERIFY and the 6 digits again.';
+      case 'too_many':
+        return 'Too many wrong tries. Please start again from Settings in the Fisusu dashboard.';
+      case 'number_taken':
+        return 'Another Fisusu account now uses this number, so I cannot move yours to it.';
       case 'rejected':
         return 'That did not go through. Please try again in a moment, or ask your group admin.';
       default:

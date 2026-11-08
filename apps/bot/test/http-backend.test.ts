@@ -29,11 +29,13 @@ describe('HttpBackend', () => {
     await backend.confirmReceived({ waId: 'a', phone: '2348022222222', from: 'tunde' });
     await backend.rules({ waId: 'a', phone: '2348022222222' });
     await backend.agree({ waId: 'a', phone: '2348022222222' });
+    await backend.verify({ waId: 'a', phone: '2348082205956', code: '483920' });
     await backend.summary({ waId: 'a', phone: '2348022222222', what: 'turn' });
-    expect(calls.map((c) => c.url.replace('http://api:8080', ''))).toEqual(['/bot/connect', '/bot/join', '/bot/received', '/bot/rules', '/bot/agree', '/bot/summary']);
+    expect(calls.map((c) => c.url.replace('http://api:8080', ''))).toEqual(['/bot/connect', '/bot/join', '/bot/received', '/bot/rules', '/bot/agree', '/bot/verify', '/bot/summary']);
     expect(calls[0]!.body).toEqual({ code: 'ABC123', wa_group_id: '1@g.us', admin_phone: '2348011111111' });
     expect(calls[2]!.body).toEqual({ phone: '2348022222222', from: 'tunde' });
-    expect(calls[5]!.body).toEqual({ phone: '2348022222222', what: 'turn' });
+    expect(calls[5]!.body).toEqual({ phone: '2348082205956', code: '483920' });
+    expect(calls[6]!.body).toEqual({ phone: '2348022222222', what: 'turn' });
   });
 
   it('does not ask the backend about someone whose number WhatsApp hides', async () => {

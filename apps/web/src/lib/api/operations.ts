@@ -32,6 +32,7 @@ export const OPERATIONS = {
       id cycle status amount due_date payment_method admin_override rejection_reason created_at is_adjustment adjusts_id member { id }
     }
   }`,
+  RequestPhoneChange: `mutation($phone: String!) { RequestPhoneChange(phone: $phone) { phone code expires_at bot_phone } }`,
   InviteMembers: `mutation($input: InviteMembersInput!) { InviteMembers(input: $input) { id invitee_phone invitee_email status invite_code } }`,
   ApproveMember: `mutation($id: ID!) { ApproveMember(member_id: $id) { id status } }`,
   ActivateGroup: `mutation($id: ID!) { ActivateGroup(id: $id) { id status current_cycle total_cycles } }`,

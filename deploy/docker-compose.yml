@@ -54,6 +54,7 @@ services:
       SCHEDULER_TOKEN: ${SCHEDULER_TOKEN:?set SCHEDULER_TOKEN in .env}
       # The WhatsApp bot calls /bot/* with this. The endpoints stay closed if it is empty.
       BOT_SERVICE_TOKEN: ${BOT_SERVICE_TOKEN:?set BOT_SERVICE_TOKEN in .env}
+      BOT_PHONE: ${BOT_PHONE:?set BOT_PHONE in .env}
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: "5432"

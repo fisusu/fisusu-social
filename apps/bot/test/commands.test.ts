@@ -56,4 +56,11 @@ describe('chat ids', () => {
     expect(parseCommand('received from tunde b')).toEqual({ kind: 'received', from: 'tunde b' });
     expect(kind('received from')).toBe('unknown');
   });
+
+  it('reads VERIFY with a six-digit code, and nothing looser', () => {
+    expect(parseCommand('VERIFY 483920')).toEqual({ kind: 'verify', code: '483920' });
+    expect(parseCommand('verify: 483 920')).toEqual({ kind: 'unknown' });
+    expect(kind('verify 12345')).toBe('unknown');
+    expect(kind('verify')).toBe('unknown');
+  });
 });

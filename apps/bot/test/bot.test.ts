@@ -310,3 +310,20 @@ describe('groups the bot is not connected to', () => {
     expect(h.store.person(MEMBER_A)).toBeNull();
   });
 });
+
+describe('changing the number on an account', () => {
+  it('VERIFY goes to the backend privately, with the number it came from', async () => {
+    const h = connected();
+    await h.say(MEMBER_A, 'verify 123456');
+    expect(texts(h)).toEqual(['Done.']);
+    await h.say(MEMBER_A, 'verify 000000');
+    expect(texts(h).at(-1)).toContain('does not match');
+  });
+
+  it('keeps a verification code out of the group', async () => {
+    const h = connected();
+    await h.say(ADMIN, '/connect CIRCLE1', { group: GROUP });
+    await h.say(MEMBER_A, 'verify 123456', { group: GROUP });
+    expect(texts(h).at(-1)).toContain(`wa.me/${BOT_PHONE}`);
+  });
+});

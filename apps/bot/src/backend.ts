@@ -15,6 +15,8 @@ export interface BackendPort {
   confirmReceived(i: { waId: string; phone?: string; from?: string }): Promise<Said>;
   /** The circle's rules, for someone the admin has approved. */
   rules(i: { waId: string; phone?: string }): Promise<Said>;
+  /** "VERIFY 123456": the sender proves they own the number an account asked to switch to. */
+  verify(i: { waId: string; phone?: string; code: string }): Promise<Said>;
   /** They accept the rules (AGREE) and become a member of the circle. */
   agree(i: { waId: string; phone?: string }): Promise<Said>;
   summary(i: { waId: string; phone?: string; what: 'balance' | 'turn' | 'status' }): Promise<Said>;
@@ -28,6 +30,7 @@ export class UnavailableBackend implements BackendPort {
   reportPaid = this.no;
   confirmReceived = this.no;
   rules = this.no;
+  verify = this.no;
   agree = this.no;
   summary = this.no;
 }
@@ -69,6 +72,9 @@ export class MemoryBackend implements BackendPort {
   }
   async agree(i: { phone?: string }) {
     return i.phone && this.members.has(i.phone) ? { ok: true as const, text: 'You have joined.' } : { ok: false as const, reason: 'unknown_person' };
+  }
+  async verify(i: { phone?: string; code: string }) {
+    return i.code === '123456' && i.phone ? { ok: true as const, text: 'Done.' } : { ok: false as const, reason: 'wrong_code' };
   }
   async summary(i: { phone?: string; what: 'balance' | 'turn' | 'status' }) {
     const m = i.phone ? this.members.get(i.phone) : undefined;
@@ -125,6 +131,8 @@ export class HttpBackend implements BackendPort {
   confirmReceived = (i: { waId: string; phone?: string; from?: string }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('received', { phone, from: i.from ?? null }));
   rules = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('rules', { phone }));
+  verify = (i: { waId: string; phone?: string; code: string }) =>
+    this.needPhone(i.phone, (phone) => this.call<{ text: string }>('verify', { phone, code: i.code }));
   agree = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('agree', { phone }));
   summary = (i: { waId: string; phone?: string; what: 'balance' | 'turn' | 'status' }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('summary', { phone, what: i.what }));

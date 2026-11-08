@@ -3,6 +3,8 @@ export type Command =
   | { kind: 'connect'; code: string }
   /** `from` is set for "received from Tunde": which payment the receiver is confirming. */
   | { kind: 'received'; from?: string }
+  /** "VERIFY 123456": proves a new phone number for an account. */
+  | { kind: 'verify'; code: string }
   | { kind: 'yes' | 'no' | 'stop' | 'paid' | 'balance' | 'turn' | 'status' | 'rules' | 'agree' | 'help' | 'unknown' };
 
 const FILLER = new Set(['o', 'oh', 'abeg', 'please', 'pls', 'plz', 'na', 'sha', 'ma', 'sir']);
@@ -37,6 +39,8 @@ export function parseCommand(text: string): Command {
   const t = normalise(text);
   const connect = /^\/?connect\s+([a-z0-9]{4,16})$/.exec(t);
   if (connect) return { kind: 'connect', code: connect[1]!.toUpperCase() };
+  const verify = /^verify (\d{6})$/.exec(t);
+  if (verify) return { kind: 'verify', code: verify[1]! };
   const from = /^received from ([\p{L}][\p{L}\p{N} ]{0,40})$/u.exec(t);
   if (from) return { kind: 'received', from: from[1]!.trim() };
   for (const [kind, re] of TABLE) if (re.test(t)) return { kind } as Command;

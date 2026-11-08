@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
 import { Button, Callout, Card, CopyField, Field, Input, PageHeader, Select, SideNote } from '@/components/ui';
+import { op } from '@/lib/api/client';
 import { editRights, memberLimit, type CirclePatch } from '@/lib/admin/model';
 import { formatMoney, FREQUENCIES, type Frequency } from '@/lib/circle';
 import type { ReceiveMode } from '@/lib/onboarding';
@@ -14,6 +15,81 @@ const modes: { value: ReceiveMode; title: string; body: string }[] = [
   { value: 'direct', title: 'Straight to the person whose turn it is', body: 'Recommended. Members pay the receiver’s own account. You never receive the money.' },
   { value: 'collector', title: 'Through one named collector', body: 'One person collects and passes the pot on. Every member is told before the next round.' },
 ];
+
+interface Change { phone: string; code: string; expires_at: string; bot_phone: string | null }
+
+/** Connected mode: the number the account (and the WhatsApp bot) knows you by, changed by proving the new number. */
+function YourNumber() {
+  const [current, setCurrent] = useState<string | null | undefined>(undefined);
+  const [phone, setPhone] = useState('');
+  const [change, setChange] = useState<Change | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const valid = /^\+?[1-9][0-9]{7,14}$/.test(phone.replace(/[\s\-()]/g, ''));
+
+  const load = async () => {
+    try {
+      const r = await op<{ Me: { phone_number?: string | null } }>('Me');
+      setCurrent(r.Me.phone_number ?? null);
+      return r.Me.phone_number ?? null;
+    } catch {
+      return undefined;
+    }
+  };
+  useEffect(() => { void load(); }, []);
+
+  // While a code is waiting, look for the change every few seconds until it happens or the code runs out.
+  useEffect(() => {
+    if (!change) return;
+    const until = new Date(change.expires_at).getTime();
+    const t = setInterval(async () => {
+      if (Date.now() > until) { clearInterval(t); setChange(null); setError('The code ran out. Start again.'); return; }
+      const now = await load();
+      if (now === change.phone) { clearInterval(t); setChange(null); setPhone(''); setDone(true); }
+    }, 3000);
+    return () => clearInterval(t);
+  }, [change]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const start = async () => {
+    setBusy(true); setError(''); setDone(false);
+    try {
+      const r = await op<{ RequestPhoneChange: Change }>('RequestPhoneChange', { phone: phone.replace(/[\s\-()]/g, '').replace(/^(?!\+)/, '+') });
+      setChange(r.RequestPhoneChange);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start the change. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const mask = (p: string) => (p.length <= 7 ? p : `${p.slice(0, 6)}••• ••${p.slice(-3)}`);
+
+  return (
+    <Card>
+      <h3 className="type-h3">Your WhatsApp number</h3>
+      <p className="type-desc mt-1">
+        {current === undefined ? 'Loading…' : current ? <>Fisusu knows you as <span className="tabular-nums font-medium text-ink-strong">{mask(current)}</span>. The WhatsApp bot uses this to know who is writing.</> : 'No number on this account yet.'}
+      </p>
+      {done ? <p className="type-cell mt-3 font-medium text-brand-ink" role="status">Done. Your number is now {current ? mask(current) : 'updated'}.</p> : null}
+      {change ? (
+        <div className="mt-4 rounded-lg border border-line bg-canvas p-4" role="status">
+          <p className="type-cell font-medium text-ink-strong">Now prove it is yours</p>
+          <p className="type-desc mt-1">From the phone with <span className="tabular-nums">{mask(change.phone)}</span>, send this message to the Fisusu WhatsApp number{change.bot_phone ? <> (<a className="underline underline-offset-2" href={`https://wa.me/${change.bot_phone}?text=VERIFY%20${change.code}`}>open WhatsApp</a>)</> : ''}:</p>
+          <p className="type-code mt-3 inline-block rounded-md border border-line bg-surface px-3 py-2 text-lg tracking-widest">VERIFY {change.code}</p>
+          <p className="type-small mt-3">It works once and runs out in 15 minutes. This page updates by itself when the bot has seen it.</p>
+          <div className="mt-3"><Button onClick={() => { setChange(null); }}>Cancel</Button></div>
+        </div>
+      ) : (
+        <form className="mt-4 grid gap-4 md:grid-cols-[1fr_auto] md:items-end" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) void start(); }}>
+          <Field label="New number" htmlFor="ph-new" hint={error || (phone && !valid ? 'Enter it with the country code, for example +234 801 234 5678.' : 'You will send a code to the Fisusu WhatsApp number from this phone.')}>
+            <Input id="ph-new" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234 801 234 5678" />
+          </Field>
+          <Button type="submit" variant="primary" disabled={!valid || busy}>Change number</Button>
+        </form>
+      )}
+    </Card>
+  );
+}
 
 const EDIT_FREQUENCIES: Frequency[] = ['weekly', 'biweekly', 'monthly'];
 
@@ -87,7 +163,7 @@ function CircleDetails() {
 }
 
 export default function Settings() {
-  const { state, dispatch } = useAdmin();
+  const { state, dispatch, api } = useAdmin();
   const auth = useAuth();
   const g = state.group;
   const rules: [string, string][] = [
@@ -134,6 +210,13 @@ export default function Settings() {
               ))}
             </dl>
           </Card>
+
+          {api ? (
+            <>
+              <h2 className="type-h2 !mt-12">Your account</h2>
+              <YourNumber />
+            </>
+          ) : null}
 
           {g.inviteCode ? <CopyField icon={<Ticket className="size-4" strokeWidth={1.5} />} label="Invite code" value={g.inviteCode} /> : null}
 

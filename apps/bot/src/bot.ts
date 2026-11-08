@@ -20,7 +20,7 @@ interface Deps {
 
 const HOUR = 3_600_000;
 /** Commands that need to know who is asking, by phone number. */
-const NEEDS_PHONE = new Set<Command['kind']>(['connect', 'yes', 'agree', 'paid', 'received', 'rules', 'balance', 'turn', 'status']);
+const NEEDS_PHONE = new Set<Command['kind']>(['verify', 'connect', 'yes', 'agree', 'paid', 'received', 'rules', 'balance', 'turn', 'status']);
 
 export class Bot {
   /** Latest WhatsApp session state reported by WAHA (WORKING, SCAN_QR_CODE, FAILED, ...). */
@@ -155,6 +155,7 @@ export class Bot {
       case 'turn':
       case 'status':
       case 'rules':
+      case 'verify':
         // Money talk stays private. One nudge per person per hour, so a busy group does not fill up with replies.
         return this.say(m.chatId, copy.toPrivate(cfg.BOT_PHONE), { replyTo: m.id, kind: 'group', dedupeKey: `private:${m.senderId}:${Math.floor(now / HOUR)}` });
       default:
@@ -182,6 +183,7 @@ export class Bot {
       case 'received':
       case 'rules':
       case 'agree':
+      case 'verify':
       case 'balance':
       case 'turn':
       case 'status': {
@@ -194,7 +196,9 @@ export class Bot {
                 ? await backend.rules(who)
                 : cmd.kind === 'agree'
                   ? await backend.agree(who)
-                  : await backend.summary({ ...who, what: cmd.kind });
+                  : cmd.kind === 'verify'
+                    ? await backend.verify({ ...who, code: cmd.code })
+                    : await backend.summary({ ...who, what: cmd.kind });
         return reply(r.ok ? r.text : copy.failure(r.reason));
       }
       case 'no':
