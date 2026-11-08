@@ -23,6 +23,9 @@ function StateBadge({ status }: { status: string }) {
   return <Badge variant="warn">{text}</Badge>;
 }
 
+type Tab = 'health' | 'bot' | 'circles' | 'accounts';
+const SUBTITLE: Record<Tab, string> = { health: 'Is everything working?', bot: 'The WhatsApp bot and the number it runs on', circles: 'Every circle on Fisusu', accounts: 'Everyone with a Fisusu account' };
+
 interface CircleRow {
   id: string; name: string; status: string; currency: string; contribution_amount: number; frequency: string; members: number; waiting: number;
   max_members: number; current_cycle: number; total_cycles: number; whatsapp_connected: boolean; admin_name: string | null; created_at: string;
@@ -94,6 +97,109 @@ function CirclesTab() {
   );
 }
 
+interface Check { name: string; status: 'ok' | 'warn' | 'down'; detail: string; ms: number | null }
+interface HealthData { overall: 'ok' | 'warn' | 'down'; checked_at: string; checks: Check[] }
+
+/** Is each part working? Looks again every 10 seconds. */
+function HealthTab() {
+  const [h, setH] = useState<HealthData | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let off = false;
+    const get = () => op<{ PlatformHealth: HealthData }>('PlatformHealth').then((r) => { if (!off) { setH(r.PlatformHealth); setFailed(false); } }).catch(() => { if (!off) setFailed(true); });
+    void get();
+    const t = setInterval(get, 10000);
+    return () => { off = true; clearInterval(t); };
+  }, []);
+  if (failed && !h) return <Callout title="Could not run the checks">The API did not answer. If you can read this page, the website is up but the API may be down.</Callout>;
+  if (!h) return <p className="type-desc" role="status">Running checks…</p>;
+  const headline = h.overall === 'ok' ? 'Everything is working' : h.overall === 'warn' ? 'Something needs a look' : 'Something is down';
+  return (
+    <>
+      <Card className="mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="type-stat-label">Overall</p>
+            <p className="type-h2 mt-1">{headline}</p>
+          </div>
+          <Badge variant={h.overall === 'ok' ? 'on' : h.overall === 'warn' ? 'action' : 'warn'}>{h.overall === 'ok' ? 'Healthy' : h.overall === 'warn' ? 'Check' : 'Down'}</Badge>
+        </div>
+        <p className="type-small mt-2">Checked {new Date(h.checked_at).toLocaleTimeString()}. This page checks again every 10 seconds.</p>
+      </Card>
+      <Card className="!p-0">
+        <ul className="divide-y divide-line">
+          {h.checks.map((c) => (
+            <li key={c.name} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4">
+              <span className="type-cell w-44 shrink-0 font-medium text-ink-strong">{c.name}</span>
+              <span className="w-24 shrink-0">{c.status === 'ok' ? <Badge variant="on">Working</Badge> : c.status === 'warn' ? <Badge variant="action">Check</Badge> : <Badge variant="warn">Down</Badge>}</span>
+              <span className="type-desc min-w-0 flex-1">{c.detail}</span>
+              {c.ms !== null ? <span className="type-small tabular-nums">{c.ms} ms</span> : null}
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </>
+  );
+}
+
+interface AccountRow { id: string; name: string; email_hint: string; phone_hint: string | null; circles: number; is_circle_admin: boolean; has_bank_account: boolean; is_active: boolean; created_at: string }
+interface Accounts { total: number; active: number; admins: number; via_whatsapp: number; accounts: AccountRow[] }
+
+/** People with an account. Email and phone are masked, and nothing about money is shown. */
+function AccountsTab() {
+  const [data, setData] = useState<Accounts | null>(null);
+  const [search, setSearch] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let off = false;
+    const t = setTimeout(() => {
+      op<{ PlatformAccounts: Accounts }>('PlatformAccounts', { search: search.trim() || null })
+        .then((r) => { if (!off) { setData(r.PlatformAccounts); setFailed(false); } })
+        .catch(() => { if (!off) setFailed(true); });
+    }, search ? 300 : 0);
+    return () => { off = true; clearTimeout(t); };
+  }, [search]);
+  if (failed) return <Callout title="Could not load the accounts">Try again in a moment.</Callout>;
+  if (!data) return <p className="type-desc" role="status">Loading accounts…</p>;
+  return (
+    <>
+      <StatGrid
+        hero={{ label: 'Accounts', value: String(data.total), hint: `${data.active} active` }}
+        cells={[
+          { label: 'Circle admins', value: String(data.admins) },
+          { label: 'Joined through WhatsApp', value: String(data.via_whatsapp), info: 'Accounts the bot made when someone said YES or sent JOIN' },
+          { label: 'Active', value: String(data.active) },
+        ]}
+      />
+      <div className="mt-6">
+        <TableCard
+          minWidth={900}
+          caption="All accounts"
+          toolbar={<><span className="type-desc">{data.accounts.length} shown</span><SearchInput label="Search accounts" placeholder="Search by name or email" value={search} onChange={setSearch} /></>}
+        >
+          <THead>
+            <Tr><Th>Person</Th><Th>Email</Th><Th>WhatsApp</Th><Th>Circles</Th><Th>Role</Th><Th>Bank</Th><Th>Joined</Th></Tr>
+          </THead>
+          <TBody>
+            {data.accounts.map((a) => (
+              <Tr key={a.id}>
+                <Td rowHeader><NameCell tile={initials(a.name)} name={a.name} tag={a.is_active ? undefined : 'Deactivated'} /></Td>
+                <Td>{a.email_hint}</Td>
+                <Td className="tabular-nums">{a.phone_hint ?? '—'}</Td>
+                <Td className="tabular-nums">{a.circles}</Td>
+                <Td>{a.is_circle_admin ? <Badge variant="on">Admin</Badge> : <span className="text-ink-subtle">Member</span>}</Td>
+                <Td>{a.has_bank_account ? 'Added' : <span className="text-ink-subtle">–</span>}</Td>
+                <Td className="tabular-nums">{new Date(a.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</Td>
+              </Tr>
+            ))}
+          </TBody>
+        </TableCard>
+        {data.accounts.length === 0 ? <div className="mt-4"><EmptyState small title={search ? 'Nobody matches that.' : 'No accounts yet.'} /></div> : null}
+      </div>
+    </>
+  );
+}
+
 export default function Platform() {
   const { api } = useAdmin();
   const [allowed, setAllowed] = useState<boolean | null>(null);
@@ -102,7 +208,7 @@ export default function Platform() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [confirmRepair, setConfirmRepair] = useState(false);
-  const [tab, setTab] = useState<'bot' | 'circles'>('bot');
+  const [tab, setTab] = useState<Tab>('health');
   const alive = useRef(true);
 
   const refresh = useCallback(async () => {
@@ -159,13 +265,15 @@ export default function Platform() {
   const s = status;
   return (
     <>
-      <PageHeader title="Platform" subtitle={tab === 'bot' ? 'The WhatsApp bot and the number it runs on' : 'Every circle on Fisusu'}>
+      <PageHeader title="Platform" subtitle={SUBTITLE[tab]}>
         {s && tab === 'bot' ? <StateBadge status={s.whatsapp} /> : null}
       </PageHeader>
       <div className="mb-6">
-        <SegmentedControl<'bot' | 'circles'> label="Platform section" value={tab} onChange={setTab} options={[{ value: 'bot', label: 'WhatsApp bot' }, { value: 'circles', label: 'Circles' }]} />
+        <SegmentedControl<Tab> label="Platform section" value={tab} onChange={setTab} options={[{ value: 'health', label: 'Health' }, { value: 'bot', label: 'WhatsApp bot' }, { value: 'circles', label: 'Circles' }, { value: 'accounts', label: 'Accounts' }]} />
       </div>
+      {tab === 'health' ? <HealthTab /> : null}
       {tab === 'circles' ? <CirclesTab /> : null}
+      {tab === 'accounts' ? <AccountsTab /> : null}
       {tab === 'bot' ? (
         <>
 
