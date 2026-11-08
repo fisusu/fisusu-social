@@ -25,6 +25,13 @@ export const OPERATIONS = {
 
   CreateGroup: `mutation($input: CreateGroupInput!) { CreateGroup(input: $input) { ${GROUP_FIELDS} } }`,
   SetReceiveMode: `mutation($id: ID!, $mode: String!) { UpdateGroup(id: $id, input: { receive_mode: $mode }) { id receive_mode } }`,
+  UpdateCircle: `mutation($id: ID!, $input: UpdateGroupInput!) { UpdateGroup(id: $id, input: $input) { ${GROUP_FIELDS} } }`,
+  RemoveMember: `mutation($id: ID!, $reason: String!) { RemoveMember(member_id: $id, reason: $reason) { id status } }`,
+  MemberHistory: `query($id: ID!) {
+    Contributions(group_id: $id) {
+      id cycle status amount due_date payment_method admin_override rejection_reason created_at is_adjustment adjusts_id member { id }
+    }
+  }`,
   InviteMembers: `mutation($input: InviteMembersInput!) { InviteMembers(input: $input) { id invitee_phone invitee_email status invite_code } }`,
   ApproveMember: `mutation($id: ID!) { ApproveMember(member_id: $id) { id status } }`,
   ActivateGroup: `mutation($id: ID!) { ActivateGroup(id: $id) { id status current_cycle total_cycles } }`,

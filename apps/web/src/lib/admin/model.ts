@@ -62,6 +62,8 @@ export interface Group {
   totalCycles?: number;
   inviteCode?: string;
   minMembers?: number;
+  /** Largest the circle may grow to. */
+  maxMembers?: number;
 }
 
 export interface Activity {
@@ -79,6 +81,15 @@ export interface AdminState {
   toast: string | null;
 }
 
+export interface CirclePatch {
+  name?: string;
+  amount?: bigint;
+  frequency?: Frequency;
+  startISO?: string;
+  graceDays?: number;
+  maxMembers?: number;
+}
+
 export type Action =
   | { type: 'report'; memberId: string; method: Method; detail?: string }
   | { type: 'confirm'; memberId: string; by: 'receiver' | 'admin' }
@@ -88,6 +99,8 @@ export type Action =
   | { type: 'resendInvite'; memberId: string }
   | { type: 'approveMember'; memberId: string }
   | { type: 'setReceiveMode'; mode: ReceiveMode }
+  | { type: 'updateCircle'; patch: CirclePatch }
+  | { type: 'removeMember'; memberId: string; reason: string }
   | { type: 'toast'; text: string }
   | { type: 'dismissToast' };
 
@@ -130,6 +143,7 @@ export function seed(): AdminState {
       round: 4,
       receiveMode: 'direct',
       graceDays: 3,
+      maxMembers: 12,
     },
     members,
     payments,
@@ -151,6 +165,19 @@ const log = (s: AdminState, text: string): Pick<AdminState, 'activity' | 'nextId
 export const memberOf = (s: AdminState, id: string) => s.members.find((m) => m.id === id);
 export const receiverOf = (s: AdminState): Member | undefined => s.members.find((m) => m.order === s.group.round);
 export const paymentOf = (s: AdminState, id: string) => s.payments.find((p) => p.memberId === id);
+/**
+ * What the admin may change. A circle that is running keeps its money terms and schedule fixed (the backend
+ * refuses edits to an active circle; changing them needs every member's consent). The demo circle is running.
+ */
+export interface EditRights { name: boolean; size: boolean; grace: boolean; money: boolean; schedule: boolean }
+export function editRights(g: Pick<Group, 'status'>): EditRights {
+  if (g.status === undefined) return { name: true, size: true, grace: true, money: false, schedule: false };
+  const running = ['active', 'paused', 'completed', 'cancelled'].includes(g.status);
+  return { name: !running, size: !running, grace: !running, money: !running, schedule: !running };
+}
+export const memberLimit = (g: Pick<Group, 'maxMembers'>): number => g.maxMembers ?? 30;
+export const isRoundOpenFor = (s: AdminState, m: Member): boolean => m.order > s.group.round;
+
 export const totalRounds = (s: AdminState) => s.group.totalCycles || s.members.length;
 
 export function reducer(s: AdminState, a: Action): AdminState {
@@ -205,6 +232,7 @@ export function reducer(s: AdminState, a: Action): AdminState {
     case 'addMember': {
       const name = a.name.trim();
       if (name.length < 2) return { ...s, toast: 'Enter the member’s name.' };
+      if (s.members.length >= memberLimit(s.group)) return { ...s, toast: `The circle is full (${memberLimit(s.group)} people). Raise the size in Settings first.` };
       const id = `m${Math.max(0, ...s.members.map((m) => Number(m.id.slice(1)) || 0)) + 1}`;
       const order = Math.max(0, ...s.members.map((m) => m.order)) + 1;
       return {
@@ -232,6 +260,32 @@ export function reducer(s: AdminState, a: Action): AdminState {
           ? 'Payout mode changed to one named collector. Every member is told before the next round.'
           : 'Payout mode changed to straight to the receiver. Every member is told before the next round.';
       return { ...s, group: { ...s.group, receiveMode: a.mode }, ...log(s, text), toast: 'Saved. Members will be told.' };
+    }
+    case 'updateCircle': {
+      const rights = editRights(s.group);
+      const p = a.patch;
+      const g = { ...s.group };
+      const changes: string[] = [];
+      if (p.name !== undefined && rights.name && p.name.trim().length >= 2 && p.name.trim() !== g.name) { g.name = p.name.trim(); changes.push('name'); }
+      if (p.maxMembers !== undefined && rights.size && p.maxMembers !== g.maxMembers) {
+        const floor = Math.max(3, s.members.length);
+        if (p.maxMembers < floor) return { ...s, toast: `The circle already has ${s.members.length} people. Remove someone first, or pick ${floor} or more.` };
+        if (p.maxMembers > 100) return { ...s, toast: 'A circle can have up to 100 people.' };
+        g.maxMembers = p.maxMembers; changes.push(`size (${p.maxMembers} people)`);
+      }
+      if (p.graceDays !== undefined && rights.grace && p.graceDays !== g.graceDays && p.graceDays >= 0 && p.graceDays <= 30) { g.graceDays = p.graceDays; changes.push('grace period'); }
+      if (p.amount !== undefined && rights.money && p.amount > 0n && p.amount !== g.amount) { g.amount = p.amount; changes.push('contribution'); }
+      if (p.frequency !== undefined && rights.schedule && p.frequency !== g.frequency) { g.frequency = p.frequency; changes.push('schedule'); }
+      if (p.startISO !== undefined && rights.schedule && /^\d{4}-\d{2}-\d{2}$/.test(p.startISO) && p.startISO !== g.startISO) { g.startISO = p.startISO; changes.push('start date'); }
+      if (changes.length === 0) return { ...s, toast: 'Nothing to save.' };
+      return { ...s, group: g, ...log(s, `Circle updated: ${changes.join(', ')}.`), toast: 'Saved.' };
+    }
+    case 'removeMember': {
+      const m = memberOf(s, a.memberId);
+      if (!m) return s;
+      if (m.order <= s.group.round && m.status === 'active') return { ...s, toast: `${m.name} has already had their turn or receives this round, so they cannot be removed now.` };
+      const rest = s.members.filter((x) => x.id !== m.id).map((x) => (x.order > m.order ? { ...x, order: x.order - 1 } : x));
+      return { ...s, members: rest, payments: s.payments.filter((x) => x.memberId !== m.id), ...log(s, `${m.name} was removed from the circle.`), toast: `${m.name} was removed.` };
     }
     case 'toast':
       return { ...s, toast: a.text };

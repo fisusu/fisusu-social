@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskPhone, paymentOf, progress, receiverOf, reducer, reminderText, roundDate, seed } from './model';
+import { editRights, maskPhone, paymentOf, progress, receiverOf, reducer, reminderText, roundDate, seed } from './model';
 
 describe('admin model', () => {
   it('starts with round 4 and Folake receiving', () => {
@@ -69,5 +69,47 @@ describe('admin model', () => {
     expect(text).toContain('Hello Amaka');
     expect(text).toContain('dey due');
     expect(text).toContain('Folake S.');
+  });
+});
+
+describe('editing the circle', () => {
+  it('lets a running circle change its size and name but not its money or schedule', () => {
+    const s0 = seed();
+    const s1 = reducer(s0, { type: 'updateCircle', patch: { name: 'Ajo Lagos', maxMembers: 15, amount: 99999n, frequency: 'monthly' } });
+    expect(s1.group.maxMembers).toBe(15);
+    expect(s1.group.name).toBe('Ajo Lagos');
+    expect(s1.group.amount).toBe(20000n);
+    expect(s1.group.frequency).toBe('weekly');
+    expect(s1.activity[0]?.text).toContain('size');
+  });
+  it('allows everything before the circle starts, nothing once it is active', () => {
+    expect(editRights({ status: 'forming' })).toEqual({ name: true, size: true, grace: true, money: true, schedule: true });
+    expect(editRights({ status: 'active' })).toEqual({ name: false, size: false, grace: false, money: false, schedule: false });
+  });
+  it('does not shrink the circle below the people already in it', () => {
+    const s0 = seed();
+    const s1 = reducer(s0, { type: 'updateCircle', patch: { maxMembers: 5 } });
+    expect(s1.group.maxMembers).toBe(12);
+    expect(s1.toast).toMatch(/already has 10 people/);
+  });
+  it('stops inviting once the circle is full, and again after it is made bigger', () => {
+    let s = reducer(seed(), { type: 'updateCircle', patch: { maxMembers: 10 } });
+    s = reducer(s, { type: 'addMember', name: 'Zainab K.', phone: '+2348000000001' });
+    expect(s.members).toHaveLength(10);
+    expect(s.toast).toMatch(/full/);
+    s = reducer(s, { type: 'updateCircle', patch: { maxMembers: 11 } });
+    s = reducer(s, { type: 'addMember', name: 'Zainab K.', phone: '+2348000000001' });
+    expect(s.members).toHaveLength(11);
+  });
+  it('removes someone whose turn has not come and closes the order up', () => {
+    const s1 = reducer(seed(), { type: 'removeMember', memberId: 'm7', reason: 'Moved away' });
+    expect(s1.members.find((m) => m.id === 'm7')).toBeUndefined();
+    expect(s1.members.find((m) => m.id === 'm8')?.order).toBe(7);
+    expect(s1.payments.find((p) => p.memberId === 'm7')).toBeUndefined();
+  });
+  it('refuses to remove someone who has had or has this round’s turn', () => {
+    const s1 = reducer(seed(), { type: 'removeMember', memberId: 'm2', reason: 'x' });
+    expect(s1.members.find((m) => m.id === 'm2')).toBeDefined();
+    expect(s1.toast).toMatch(/cannot be removed/);
   });
 });

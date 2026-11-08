@@ -39,6 +39,7 @@ export interface RawGroup {
   start_date?: string | null;
   grace_period_days: number;
   min_members: number;
+  max_members?: number;
   invite_code?: string | null;
   members?: RawMember[];
   invitations?: { id: string; invitee_email?: string | null; invitee_phone?: string | null; status: string }[];
@@ -193,6 +194,7 @@ export function toAdminState(raw: RawDashboard, meUserId: string, now: Date = ne
     totalCycles: g.total_cycles || undefined,
     inviteCode: g.invite_code ?? undefined,
     minMembers: g.min_members,
+    maxMembers: g.max_members,
   };
 
   const receiverSlot = raw.PayoutSchedule.find((s) => s.cycle === cycle);

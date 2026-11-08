@@ -179,6 +179,26 @@ function ApiProvider({ children }: { children: React.ReactNode }) {
         return void act(async () => { await op('ApproveMember', { id: a.memberId }); return 'Approved. They now accept the group rules.'; });
       case 'setReceiveMode':
         return void act(async () => { await op('SetReceiveMode', { id: gid, mode: a.mode }); return 'Saved. Members will be told.'; });
+      case 'updateCircle':
+        return void act(async () => {
+          const p = a.patch;
+          const input: Record<string, unknown> = {};
+          if (p.name !== undefined) input.name = p.name.trim();
+          if (p.amount !== undefined) input.contribution_amount = Number(p.amount);
+          if (p.frequency !== undefined && p.frequency !== 'daily') input.contribution_frequency = p.frequency;
+          if (p.startISO !== undefined) input.start_date = p.startISO;
+          if (p.graceDays !== undefined) input.grace_period_days = p.graceDays;
+          if (p.maxMembers !== undefined) input.max_members = p.maxMembers;
+          if (!Object.keys(input).length) return 'Nothing to save.';
+          await op('UpdateCircle', { id: gid, input });
+          return 'Saved.';
+        });
+      case 'removeMember':
+        return void act(async () => {
+          if (a.memberId.startsWith('invite-')) throw new Error('An invitation cannot be removed yet. It expires on its own.');
+          await op('RemoveMember', { id: a.memberId, reason: a.reason });
+          return 'Removed. They were told.';
+        });
       case 'report':
         return setToast('Members mark their own payment as paid, on WhatsApp or the app.');
       case 'resendInvite':
