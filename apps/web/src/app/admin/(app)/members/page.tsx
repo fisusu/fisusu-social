@@ -79,7 +79,7 @@ export default function Members() {
         <TBody>
           {rows.map((m) => (
             <Tr key={m.id}>
-              <Td rowHeader><Link href={`/admin/members/${encodeURIComponent(m.id)}`} className="block rounded-md hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"><NameCell tile={initials(m.name)} name={m.name} tag={m.city !== '—' ? m.city : undefined} /></Link></Td>
+              <Td rowHeader><Link href={`/admin/member?id=${encodeURIComponent(m.id)}`} className="block rounded-md hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"><NameCell tile={initials(m.name)} name={m.name} tag={m.city !== '—' ? m.city : undefined} /></Link></Td>
               <Td className="tabular-nums">{m.phone ? maskPhone(m.phone) : '—'}</Td>
               <Td>
                 {m.status === 'active' ? <Badge variant="on">{api ? 'Joined' : 'On WhatsApp'}</Badge> : api && m.apiStatus === 'pending_approval' ? <Badge variant="action">Needs your approval</Badge> : api && m.apiStatus === 'pending_rules' ? <Badge variant="action">Reading the rules</Badge> : <Badge variant="off">{api ? 'Invited' : 'Waiting for YES'}</Badge>}
@@ -87,7 +87,7 @@ export default function Members() {
               <Td>{m.invitation ? <span className="text-ink-subtle">–</span> : m.bankVerified ? <Check aria-label="Bank added" className="size-4 text-brand-ink" strokeWidth={1.5} /> : <Minus aria-label="Bank not added" className="size-4 text-ink-subtle" strokeWidth={1.5} />}</Td>
               <Td className="tabular-nums">{m.invitation ? '–' : m.order}</Td>
               <Td className="text-right">
-                <Button href={`/admin/members/${encodeURIComponent(m.id)}`} className="mr-2">View</Button>
+                <Button href={`/admin/member?id=${encodeURIComponent(m.id)}`} className="mr-2">View</Button>
                 {api && m.apiStatus === 'pending_approval' && manage ? <Button disabled={api.busy} onClick={() => dispatch({ type: 'approveMember', memberId: m.id })}>Approve</Button> : null}
                 {!api && m.status === 'invited' ? <Button disabled={!manage} onClick={() => dispatch({ type: 'resendInvite', memberId: m.id })}>Resend invite</Button> : null}
               </Td>

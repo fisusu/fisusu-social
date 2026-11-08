@@ -2,8 +2,8 @@
 
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
 import { Badge, Button, Callout, Card, EmptyState, Field, Input, PageHeader, StatGrid, TableCard, TBody, Td, Th, THead, Tr } from '@/components/ui';
@@ -23,9 +23,8 @@ function PayBadge({ status, late }: { status: PayStatus; late?: boolean }) {
 
 const METHODS: Record<string, Method> = { bank: 'bank', dollar: 'dollar', usdt: 'usdt', cash: 'cash' };
 
-export default function MemberPage() {
-  const { id: raw } = useParams<{ id: string }>();
-  const id = decodeURIComponent(raw);
+function MemberDetails() {
+  const id = useSearchParams().get('id') ?? '';
   const { state, dispatch, api } = useAdmin();
   const auth = useAuth();
   const manage = auth.can('members.manage');
@@ -180,5 +179,13 @@ export default function MemberPage() {
         </div>
       </div>
     </>
+  );
+}
+
+export default function MemberPage() {
+  return (
+    <Suspense fallback={<p className="type-desc" role="status">Loading…</p>}>
+      <MemberDetails />
+    </Suspense>
   );
 }
