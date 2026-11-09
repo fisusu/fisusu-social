@@ -4,6 +4,9 @@
 
 {$DOMAIN_WEB} {
 	encode zstd gzip
+	# Landing photos have a version in their file name (…v1.webp), so they can be kept by browsers for a year.
+	@photos path /images/*.v*.webp
+	header @photos Cache-Control "public, max-age=31536000, immutable"
 	# The dashboard lives on app.<domain>.
 	redir /admin https://app.{$DOMAIN_WEB}/admin
 	@admin path /admin/*

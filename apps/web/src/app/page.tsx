@@ -1,7 +1,5 @@
-import Image from 'next/image';
-import { CircleProvider } from '@/components/circle-context';
+import Link from 'next/link';
 import { Logo } from '@/components/logo';
-import { OnboardingWizard } from '@/components/onboarding-wizard';
 import { ThemeButton } from '@/components/theme';
 
 const wrap = 'mx-auto w-full max-w-5xl px-5 sm:px-8';
@@ -28,7 +26,7 @@ const faqs = [
 
 export default function Home() {
   return (
-    <CircleProvider>
+    <>
       <header className="sticky top-0 z-30 bg-paper/90 backdrop-blur">
         <div className={`${wrap} flex h-16 items-center justify-between`}>
           <Logo />
@@ -38,9 +36,9 @@ export default function Home() {
           </nav>
           <div className="flex items-center gap-3">
             <ThemeButton />
-            <a href="#start" className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-brand hover:text-white">
+            <Link href="/start" className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-brand hover:text-white">
               Start your circle
-            </a>
+            </Link>
           </div>
         </div>
       </header>
@@ -59,19 +57,24 @@ export default function Home() {
             Fisusu keeps the book for your savings group, so everyone knows where they stand.
           </p>
           <div className="rise mt-9" style={{ '--d': '240ms' } as React.CSSProperties}>
-            <a href="#start" className="inline-flex items-center justify-center rounded-full bg-brand px-8 py-4 text-base font-semibold text-white transition hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal">
+            <Link href="/start" className="inline-flex items-center justify-center rounded-full bg-brand px-8 py-4 text-base font-semibold text-white transition hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal">
               Start your circle
-            </a>
+            </Link>
             <p className="mt-4 text-sm text-ink-soft">Free during the pilot.</p>
           </div>
-          <div className="rise relative mx-auto mt-16 aspect-[16/9] max-w-4xl overflow-hidden rounded-[2rem]" style={{ '--d': '320ms' } as React.CSSProperties}>
-            <Image
-              src="/images/market-circle.webp"
-              alt="Four women at a market stall smiling as they look at a phone together"
-              fill
-              priority
+          {/* The photo is made in four sizes ahead of time (no server work), cached for a year, and not animated in: it is the first thing people see. */}
+          <div className="relative mx-auto mt-16 aspect-[16/9] max-w-4xl overflow-hidden rounded-[2rem] bg-sand bg-cover" style={{ backgroundImage: 'url(data:image/webp;base64,UklGRr4AAABXRUJQVlA4ILIAAADwBACdASoYAA4APu1iqU2ppaOiMAgBMB2JbACdMoBnArYvc+gW+VW/Oam40afSFoAA/p+96hSxIvc0wpysPrVcZcizpactVV7/nqhOMNvxRbcAMFQ1WXshecRPIrE3gMz5Csg15OlCDWFiKPVvkEzvpjTMKoHZrROZFzdZGebrrwuyshdm2A945/NIrqpQuy9UoH3W0QuUArCVI8siaKCzEjm+urr1w7D6bnAcJxSCAAAA)' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/market-circle-960.v1.webp"
+              srcSet="/images/market-circle-640.v1.webp 640w, /images/market-circle-960.v1.webp 960w, /images/market-circle-1280.v1.webp 1280w, /images/market-circle-1600.v1.webp 1600w"
               sizes="(min-width: 1024px) 896px, 100vw"
-              className="object-cover"
+              width={1600}
+              height={900}
+              alt="Four women at a market stall smiling as they look at a phone together"
+              fetchPriority="high"
+              decoding="async"
+              className="absolute inset-0 size-full object-cover"
             />
           </div>
         </section>
@@ -129,25 +132,12 @@ export default function Home() {
             </div>
           </div>
         </section>
-
-        {/* Start */}
-        <section id="start" className="scroll-mt-16 bg-sand">
-          <div className={`${wrap} py-20 sm:py-28`}>
-            <div className="mx-auto max-w-xl">
-              <h2 className={`${h2} text-center`}>Start your circle</h2>
-              <p className="mt-4 text-center text-lg text-ink-soft">Two minutes. We will message you on WhatsApp when the pilot opens.</p>
-              <div className="mt-10">
-                <OnboardingWizard />
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
 
       <footer className={`${wrap} flex flex-col items-center gap-3 py-12 text-center text-sm text-ink-soft`}>
         <Logo />
         <p>Savings circles, kept honest. Fisusu is not a bank. © {new Date().getFullYear()} Fisusu</p>
       </footer>
-    </CircleProvider>
+    </>
   );
 }
