@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
+import { SiteFooter } from '@/components/site-footer';
 import { ThemeButton } from '@/components/theme';
 
 const wrap = 'mx-auto w-full max-w-5xl px-5 sm:px-8';
@@ -141,10 +142,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className={`${wrap} flex flex-col items-center gap-3 py-12 text-center text-sm text-ink-soft`}>
-        <Logo />
-        <p>Savings circles, kept honest. Fisusu is not a bank. © {new Date().getFullYear()} Fisusu</p>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

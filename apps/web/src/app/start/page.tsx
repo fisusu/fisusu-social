@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CircleProvider } from '@/components/circle-context';
 import { Logo } from '@/components/logo';
+import { SiteFooter } from '@/components/site-footer';
 import { OnboardingWizard } from '@/components/onboarding-wizard';
 import { ThemeButton } from '@/components/theme';
 
@@ -36,9 +37,7 @@ export default function Start() {
           </div>
         </div>
       </main>
-      <footer className={`${wrap} py-10 text-center text-sm text-ink-soft`}>
-        <p>Fisusu is not a bank. Nobody in your group is contacted until you connect it.</p>
-      </footer>
+      <SiteFooter />
     </CircleProvider>
   );
 }

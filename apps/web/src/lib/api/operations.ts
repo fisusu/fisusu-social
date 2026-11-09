@@ -39,6 +39,7 @@ export const OPERATIONS = {
   PlatformCircles: `query($search: String) { PlatformCircles(search: $search, first: 100) { total active whatsapp accounts circles { id name status currency contribution_amount frequency members waiting max_members current_cycle total_cycles whatsapp_connected admin_name created_at } } }`,
   PlatformHealth: `query { PlatformHealth { overall checked_at checks { name status detail ms } } }`,
   PlatformAccounts: `query($search: String) { PlatformAccounts(search: $search, first: 100) { total active admins via_whatsapp accounts { id name email_hint phone_hint circles is_circle_admin has_bank_account is_active created_at } } }`,
+  PlatformAudit: `query($category: String) { PlatformAudit(category: $category, first: 100) { total entries { id at actor action summary ip } } }`,
   PlatformBotQr: `query { PlatformBotQr { status image } }`,
   PlatformBotAction: `mutation($action: String!) { PlatformBotAction(action: $action) { ok reason } }`,
   MessageMember: `mutation($group: ID!, $member: ID!, $text: String!) { MessageMember(group_id: $group, member_id: $member, text: $text) { ok reason } }`,

@@ -23,8 +23,8 @@ function StateBadge({ status }: { status: string }) {
   return <Badge variant="warn">{text}</Badge>;
 }
 
-type Tab = 'health' | 'bot' | 'circles' | 'accounts';
-const SUBTITLE: Record<Tab, string> = { health: 'Is everything working?', bot: 'The WhatsApp bot and the number it runs on', circles: 'Every circle on Fisusu', accounts: 'Everyone with a Fisusu account' };
+type Tab = 'health' | 'bot' | 'circles' | 'accounts' | 'activity';
+const SUBTITLE: Record<Tab, string> = { health: 'Is everything working?', bot: 'The WhatsApp bot and the number it runs on', circles: 'Every circle on Fisusu', accounts: 'Everyone with a Fisusu account', activity: 'Who did what, and when' };
 
 interface CircleRow {
   id: string; name: string; status: string; currency: string; contribution_amount: number; frequency: string; members: number; waiting: number;
@@ -101,6 +101,62 @@ interface Check { name: string; status: 'ok' | 'warn' | 'down'; detail: string; 
 interface HealthData { overall: 'ok' | 'warn' | 'down'; checked_at: string; checks: Check[] }
 
 /** Is each part working? Looks again every 10 seconds. */
+interface AuditEntry { id: string; at: string; actor: string; action: string; summary: string; ip: string | null }
+type Category = 'all' | 'platform' | 'account' | 'member' | 'group';
+const CATEGORY_LABEL: Record<string, string> = { platform: 'Platform', account: 'Account', member: 'Member', group: 'Circle' };
+
+/** The audit log: every sensitive action, newest first. It only ever grows: nothing here can be edited or deleted. */
+function ActivityTab() {
+  const [cat, setCat] = useState<Category>('all');
+  const [data, setData] = useState<{ total: number; entries: AuditEntry[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let off = false;
+    const get = () => op<{ PlatformAudit: { total: number; entries: AuditEntry[] } }>('PlatformAudit', { category: cat === 'all' ? null : cat })
+      .then((r) => { if (!off) { setData(r.PlatformAudit); setFailed(false); } }).catch(() => { if (!off) setFailed(true); });
+    void get();
+    const t = setInterval(get, 15000);
+    return () => { off = true; clearInterval(t); };
+  }, [cat]);
+  if (failed && !data) return <Callout title="Could not load the activity log">Try again in a moment.</Callout>;
+  return (
+    <>
+      <Callout title="About this log">
+        Every sign-in to this area, bot action, bank or phone change, circle start or cancellation, member removal and message to a member is recorded here, with who did it and from where. It never holds passwords, bank numbers or message text, and nothing in it can be edited or deleted.
+      </Callout>
+      <div className="mt-6">
+        <TableCard
+          minWidth={820}
+          caption="Activity log"
+          toolbar={
+            <>
+              <SegmentedControl<Category> label="Show" value={cat} onChange={setCat} options={[{ value: 'all', label: 'All' }, { value: 'platform', label: 'Platform' }, { value: 'account', label: 'Accounts' }, { value: 'member', label: 'Members' }, { value: 'group', label: 'Circles' }]} />
+              <span className="type-desc">{data ? `${data.entries.length} of ${data.total}` : ''}</span>
+            </>
+          }
+        >
+          <THead>
+            <Tr><Th>When</Th><Th>Who</Th><Th>Type</Th><Th>What happened</Th><Th>From</Th></Tr>
+          </THead>
+          <TBody>
+            {(data?.entries ?? []).map((e) => (
+              <Tr key={e.id}>
+                <Td className="tabular-nums">{new Date(e.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Td>
+                <Td>{e.actor}</Td>
+                <Td><Badge variant={e.action.startsWith('platform.') ? 'action' : 'off'}>{CATEGORY_LABEL[e.action.split('.')[0] ?? ''] ?? 'Other'}</Badge></Td>
+                <Td className="min-w-0">{e.summary}</Td>
+                <Td className="type-small tabular-nums">{e.ip ?? '—'}</Td>
+              </Tr>
+            ))}
+          </TBody>
+        </TableCard>
+        {data && data.entries.length === 0 ? <div className="mt-4"><EmptyState small title="Nothing recorded yet." /></div> : null}
+        {!data ? <p className="type-desc mt-4" role="status">Loading…</p> : null}
+      </div>
+    </>
+  );
+}
+
 function HealthTab() {
   const [h, setH] = useState<HealthData | null>(null);
   const [failed, setFailed] = useState(false);
@@ -269,11 +325,12 @@ export default function Platform() {
         {s && tab === 'bot' ? <StateBadge status={s.whatsapp} /> : null}
       </PageHeader>
       <div className="mb-6">
-        <SegmentedControl<Tab> label="Platform section" value={tab} onChange={setTab} options={[{ value: 'health', label: 'Health' }, { value: 'bot', label: 'WhatsApp bot' }, { value: 'circles', label: 'Circles' }, { value: 'accounts', label: 'Accounts' }]} />
+        <SegmentedControl<Tab> label="Platform section" value={tab} onChange={setTab} options={[{ value: 'health', label: 'Health' }, { value: 'bot', label: 'WhatsApp bot' }, { value: 'circles', label: 'Circles' }, { value: 'accounts', label: 'Accounts' }, { value: 'activity', label: 'Activity' }]} />
       </div>
       {tab === 'health' ? <HealthTab /> : null}
       {tab === 'circles' ? <CirclesTab /> : null}
       {tab === 'accounts' ? <AccountsTab /> : null}
+      {tab === 'activity' ? <ActivityTab /> : null}
       {tab === 'bot' ? (
         <>
 

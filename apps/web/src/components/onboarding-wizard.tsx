@@ -225,7 +225,7 @@ export function OnboardingWizard() {
           <label className="flex cursor-pointer gap-3 text-sm leading-relaxed text-ink-soft">
             <input id="ob-consent" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-4 shrink-0 accent-teal" />
             <span>
-              Yes, message me on WhatsApp about the Fisusu pilot. I can say STOP at any time. Nobody in my group is contacted until I connect it.
+              Yes, message me on WhatsApp about the Fisusu pilot. I can say STOP at any time. Nobody in my group is contacted until I connect it. I have read the <a href="/terms" target="_blank" rel="noopener" className="underline underline-offset-2">Terms</a> and <a href="/privacy" target="_blank" rel="noopener" className="underline underline-offset-2">Privacy Policy</a>.
             </span>
           </label>
         </div>
