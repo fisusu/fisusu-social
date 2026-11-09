@@ -1,4 +1,5 @@
 import 'server-only';
+import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 export const BACKEND_URL = process.env.BACKEND_GRAPHQL_URL ?? 'http://127.0.0.1:4000/graphql';
@@ -13,9 +14,17 @@ export interface GqlResult {
 /** Calls the backend. Errors are reduced to their message: stack traces and file paths never reach the browser. */
 export async function backend(query: string, variables: Record<string, unknown> = {}, token?: string): Promise<GqlResult> {
   try {
+    // Pass the visitor's address on, so the audit log records where an action really came from rather than this server.
+    // Caddy sets X-Forwarded-For itself, replacing anything the visitor sent.
+    const forwarded = ((await headers().catch(() => null))?.get('x-forwarded-for') ?? '').split(',')[0]?.trim() ?? '';
     const res = await fetch(BACKEND_URL, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(/^[0-9a-fA-F:.]{3,45}$/.test(forwarded) ? { 'x-forwarded-for': forwarded } : {}),
+      },
       body: JSON.stringify({ query, variables }),
       cache: 'no-store',
       signal: AbortSignal.timeout(15_000),
