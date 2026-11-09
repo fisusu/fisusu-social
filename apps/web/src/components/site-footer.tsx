@@ -41,7 +41,6 @@ export function SiteFooter() {
           <h2 className="text-xs font-semibold uppercase tracking-wider text-snow/50">Contact</h2>
           <ul className="mt-4 space-y-3 text-sm">
             <li><a href="mailto:hello@fisusu.com" className={linkClass}>hello@fisusu.com</a></li>
-            <li className="text-snow/70">Built for Nigeria</li>
           </ul>
         </div>
       </div>

@@ -7,6 +7,7 @@ export const copy = {
   cannotCheckAdmin: () => 'I could not check that you are a group admin just now. Please try again in a moment.',
   bankHelp: () => 'To add where you want to be paid, send one message in this private chat, like this:\n\nBANK GTBank 0123456789 Folake Okoro\n\nThat is your bank, your 10-digit account number and the name on the account. Only the person who has to pay you will see it, and only when they send PAY.',
   joinRequested: (name: string) => `Thanks. I have asked the admin of ${name} to approve you. Once they do, send RULES to read the group rules and AGREE to accept them.`,
+  connectPaused: () => 'Connecting WhatsApp groups is paused right now. Please try again later.',
   alreadyConnected: () => 'This WhatsApp group, or that circle, is already connected to something else. Your group admin can sort that out on the dashboard.',
   cannotSeeAdminNumber: () => 'WhatsApp is hiding your number from me, so I cannot match you to the circle’s admin. Please connect from the Fisusu dashboard instead.',
   unknownCode: () => 'I could not find that code. Check it in your Fisusu dashboard and send /connect again.',
@@ -26,6 +27,10 @@ export const copy = {
         return 'Nothing is waiting for you right now.';
       case 'not_receiver':
         return 'Only the member receiving this round can confirm payments.';
+      case 'closed':
+        return 'New sign-ups are paused right now. Please try again later.';
+      case 'paused':
+        return 'That is paused right now. Please try again later.';
       case 'bad_account':
         return 'That account number does not look right. A Nigerian bank account number has 10 digits. Send it like this: BANK GTBank 0123456789 Folake Okoro';
       case 'bad_bank':

@@ -40,6 +40,8 @@ export const OPERATIONS = {
   PlatformHealth: `query { PlatformHealth { overall checked_at checks { name status detail ms } } }`,
   PlatformAccounts: `query($search: String) { PlatformAccounts(search: $search, first: 100) { total active admins via_whatsapp accounts { id name email_hint phone_hint circles is_circle_admin has_bank_account is_active created_at } } }`,
   PlatformAudit: `query($category: String) { PlatformAudit(category: $category, first: 100) { total entries { id at actor action summary ip } } }`,
+  PlatformSwitches: `query { PlatformSwitches { key label description enabled reason changed_at changed_by } }`,
+  SetPlatformSwitch: `mutation($key: String!, $enabled: Boolean!, $reason: String) { SetPlatformSwitch(key: $key, enabled: $enabled, reason: $reason) { key enabled reason changed_at changed_by } }`,
   PlatformBotQr: `query { PlatformBotQr { status image } }`,
   PlatformBotAction: `mutation($action: String!) { PlatformBotAction(action: $action) { ok reason } }`,
   MessageMember: `mutation($group: ID!, $member: ID!, $text: String!) { MessageMember(group_id: $group, member_id: $member, text: $text) { ok reason } }`,

@@ -2,6 +2,7 @@ import { appendFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { createLimiter, onboardingSchema } from '@/lib/onboarding';
+import { getPublicSwitches } from '@/lib/public-switches';
 
 export const runtime = 'nodejs';
 
@@ -12,6 +13,11 @@ export async function POST(req: Request) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
   if (!allow(ip)) {
     return NextResponse.json({ error: 'Too many attempts. Please try again in a minute.' }, { status: 429 });
+  }
+
+  // The platform owner can pause the form. The page says so too, but this is the check that counts.
+  if (!(await getPublicSwitches()).onboarding_form) {
+    return NextResponse.json({ error: 'Sign-ups are paused right now. Please check back soon.' }, { status: 503 });
   }
 
   let body: unknown;

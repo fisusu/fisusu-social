@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAdmin } from '@/components/admin/store';
-import { Badge, Button, Callout, Card, EmptyState, NameCell, PageHeader, SearchInput, SegmentedControl, StatGrid, TableCard, TBody, Td, Th, THead, Tr, initials } from '@/components/ui';
+import { Badge, Button, Callout, Card, EmptyState, Field, Input, NameCell, PageHeader, SearchInput, SegmentedControl, StatGrid, Switch, TableCard, TBody, Td, Th, THead, Tr, initials } from '@/components/ui';
 import { formatMoney } from '@/lib/circle';
 import { op } from '@/lib/api/client';
 
@@ -23,8 +23,8 @@ function StateBadge({ status }: { status: string }) {
   return <Badge variant="warn">{text}</Badge>;
 }
 
-type Tab = 'health' | 'bot' | 'circles' | 'accounts' | 'activity';
-const SUBTITLE: Record<Tab, string> = { health: 'Is everything working?', bot: 'The WhatsApp bot and the number it runs on', circles: 'Every circle on Fisusu', accounts: 'Everyone with a Fisusu account', activity: 'Who did what, and when' };
+type Tab = 'health' | 'bot' | 'circles' | 'accounts' | 'activity' | 'switches';
+const SUBTITLE: Record<Tab, string> = { health: 'Is everything working?', bot: 'The WhatsApp bot and the number it runs on', circles: 'Every circle on Fisusu', accounts: 'Everyone with a Fisusu account', activity: 'Who did what, and when', switches: 'Turn parts of Fisusu on or off' };
 
 interface CircleRow {
   id: string; name: string; status: string; currency: string; contribution_amount: number; frequency: string; members: number; waiting: number;
@@ -101,6 +101,69 @@ interface Check { name: string; status: 'ok' | 'warn' | 'down'; detail: string; 
 interface HealthData { overall: 'ok' | 'warn' | 'down'; checked_at: string; checks: Check[] }
 
 /** Is each part working? Looks again every 10 seconds. */
+interface Sw { key: string; label: string; description: string; enabled: boolean; reason: string | null; changed_at: string | null; changed_by: string | null }
+
+/** The owner's on/off switches. They act on the server, within seconds, and only stop new things starting. */
+function SwitchesTab() {
+  const [list, setList] = useState<Sw[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const load = useCallback(() => op<{ PlatformSwitches: Sw[] }>('PlatformSwitches').then((r) => { setList(r.PlatformSwitches); setFailed(false); }).catch(() => setFailed(true)), []);
+  useEffect(() => { void load(); }, [load]);
+
+  const set = async (key: string, enabled: boolean, why?: string) => {
+    setBusy(true); setNote('');
+    try {
+      await op('SetPlatformSwitch', { key, enabled, reason: why ?? null });
+      setAsking(null); setReason('');
+      await load();
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'That did not work.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (failed && !list) return <Callout title="Could not load the switches">Try again in a moment.</Callout>;
+  if (!list) return <p className="type-desc" role="status">Loading…</p>;
+  const off = list.filter((x) => !x.enabled).length;
+  return (
+    <>
+      <Callout title="How switches work">
+        A switch only stops <em>new</em> things from starting. Circles that are running, groups already connected and people already signed up are never cut off. It takes effect for everyone within about 30 seconds, and every change is recorded in Activity. Turning one off asks for a reason, so you remember why later.
+      </Callout>
+      {off ? <p className="type-desc mt-4" role="status">{off} {off === 1 ? 'switch is' : 'switches are'} off right now.</p> : null}
+      <Card className="mt-6 !p-0">
+        <ul className="divide-y divide-line">
+          {list.map((x) => (
+            <li key={x.key} className="px-6 py-5">
+              <div className="flex items-start gap-4">
+                <div className="min-w-0 flex-1">
+                  <p className="type-cell font-medium text-ink-strong">{x.label} {x.enabled ? <Badge variant="on">On</Badge> : <Badge variant="warn">Off</Badge>}</p>
+                  <p className="type-desc mt-1">{x.description}</p>
+                  {!x.enabled ? <p className="type-small mt-2">Off{x.changed_by ? ` since ${new Date(x.changed_at ?? '').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} by ${x.changed_by}` : ''}{x.reason ? `: “${x.reason}”` : ''}</p> : null}
+                </div>
+                <Switch label={x.label} checked={x.enabled} disabled={busy} onChange={(v) => { if (v) void set(x.key, true); else { setAsking(x.key); setReason(''); setNote(''); } }} />
+              </div>
+              {asking === x.key ? (
+                <form className="mt-4 grid gap-3 md:grid-cols-[1fr_auto_auto] md:items-end" onSubmit={(e) => { e.preventDefault(); if (reason.trim().length >= 3) void set(x.key, false, reason.trim()); }}>
+                  <Field label="Why are you turning it off?" htmlFor={`sw-${x.key}`}><Input id={`sw-${x.key}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} autoFocus placeholder="For example: too many fake sign-ups" /></Field>
+                  <Button type="submit" variant="primary" disabled={busy || reason.trim().length < 3}>Turn off</Button>
+                  <Button onClick={() => setAsking(null)}>Cancel</Button>
+                </form>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      {note ? <p className="type-desc mt-4 !text-test-fg" role="alert">{note}</p> : null}
+    </>
+  );
+}
+
 interface AuditEntry { id: string; at: string; actor: string; action: string; summary: string; ip: string | null }
 type Category = 'all' | 'platform' | 'account' | 'member' | 'group';
 const CATEGORY_LABEL: Record<string, string> = { platform: 'Platform', account: 'Account', member: 'Member', group: 'Circle' };
@@ -325,12 +388,13 @@ export default function Platform() {
         {s && tab === 'bot' ? <StateBadge status={s.whatsapp} /> : null}
       </PageHeader>
       <div className="mb-6">
-        <SegmentedControl<Tab> label="Platform section" value={tab} onChange={setTab} options={[{ value: 'health', label: 'Health' }, { value: 'bot', label: 'WhatsApp bot' }, { value: 'circles', label: 'Circles' }, { value: 'accounts', label: 'Accounts' }, { value: 'activity', label: 'Activity' }]} />
+        <SegmentedControl<Tab> label="Platform section" value={tab} onChange={setTab} options={[{ value: 'health', label: 'Health' }, { value: 'bot', label: 'WhatsApp bot' }, { value: 'circles', label: 'Circles' }, { value: 'accounts', label: 'Accounts' }, { value: 'activity', label: 'Activity' }, { value: 'switches', label: 'Switches' }]} />
       </div>
       {tab === 'health' ? <HealthTab /> : null}
       {tab === 'circles' ? <CirclesTab /> : null}
       {tab === 'accounts' ? <AccountsTab /> : null}
       {tab === 'activity' ? <ActivityTab /> : null}
+      {tab === 'switches' ? <SwitchesTab /> : null}
       {tab === 'bot' ? (
         <>
 

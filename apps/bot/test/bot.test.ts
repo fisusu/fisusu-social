@@ -373,3 +373,19 @@ describe('bank details and where to pay', () => {
     expect(texts(h).at(-1)).toContain(`wa.me/${BOT_PHONE}`);
   });
 });
+
+describe('when the platform owner switches something off', () => {
+  it('says connecting is paused, instead of a vague error', async () => {
+    const h = connected();
+    h.backend.connectGroup = async () => ({ ok: false as const, reason: 'paused' });
+    await h.say(ADMIN, '/connect CIRCLE1', { group: GROUP });
+    expect(h.store.link(GROUP)).toBeNull();
+    expect(texts(h)).toEqual(['Connecting WhatsApp groups is paused right now. Please try again later.']);
+  });
+  it('says sign-ups are paused when a new person tries to join by code', async () => {
+    const h = connected();
+    h.backend.joinByCode = async () => ({ ok: false as const, reason: 'closed' });
+    await h.say(MEMBER_A, 'JOIN CIRCLE1');
+    expect(texts(h)).toEqual(['New sign-ups are paused right now. Please try again later.']);
+  });
+});
