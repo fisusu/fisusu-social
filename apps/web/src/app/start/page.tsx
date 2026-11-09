@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 };
 
 /** The sign-up form, on its own page so the landing page stays short. */
-export const revalidate = 30;
+// Read on every visit, so a paused form is paused for everyone straight away.
+export const dynamic = 'force-dynamic';
 
 export default async function Start() {
   const open = (await getPublicSwitches()).onboarding_form;
