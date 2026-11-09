@@ -6,7 +6,7 @@ const row = (id: string, member: string, status: string, extra: Partial<RawContr
 });
 
 const member = (id: string, userId: string, first: string, role = 'member', status = 'active', pos?: number) => ({
-  id, user_id: userId, role, status, payout_position: pos, user_profile: { first_name: first, last_name: 'Test', phone: '+23480000000', city: 'Lagos', account_number: '0123456789' },
+  id, user_id: userId, role, status, payout_position: pos, user_profile: { first_name: first, last_name: 'Test', phone: '+23480000000', city: 'Lagos', has_bank_account: true },
 });
 
 function dash(over: Partial<RawDashboard> = {}): RawDashboard {

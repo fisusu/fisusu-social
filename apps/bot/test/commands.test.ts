@@ -72,4 +72,17 @@ describe('chat ids', () => {
     expect(kind('join')).toBe('yes');
     expect(kind('join us')).toBe('unknown');
   });
+
+  it('reads BANK with the bank, a 10-digit account number and the account name, keeping capitals', () => {
+    expect(parseCommand('BANK GTBank 0123456789 Folake Okoro')).toEqual({ kind: 'bank', bank: 'GTBank', number: '0123456789', name: 'Folake Okoro' });
+    expect(parseCommand('bank: First Bank, 0123456789, Ngozi Adeyemi-Bello')).toEqual({ kind: 'bank', bank: 'First Bank', number: '0123456789', name: 'Ngozi Adeyemi-Bello' });
+    expect(kind('BANK GTBank 12345 Folake')).toBe('unknown'); // not 10 digits: do not guess
+    expect(kind('bank')).toBe('bankhelp');
+    expect(kind('add my bank')).toBe('bankhelp');
+  });
+
+  it('reads PAY as a request for where to pay', () => {
+    for (const t of ['pay', 'PAY', 'where do I pay?', 'account details']) expect(kind(t)).toBe('pay');
+    expect(kind('paid')).toBe('paid');
+  });
 });

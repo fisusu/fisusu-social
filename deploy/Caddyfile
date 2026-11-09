@@ -4,14 +4,21 @@
 
 {$DOMAIN_WEB} {
 	encode zstd gzip
-	# Landing photos have a version in their file name (…v1.webp), so they can be kept by browsers for a year.
-	@photos path /images/*.v*.webp
-	header @photos Cache-Control "public, max-age=31536000, immutable"
+	# Landing photos have a version in their file name (…v1.webp / …v1.avif), so browsers may keep them for a year.
+	# header_down replaces the cache header the web app sends; a plain `header` would add a second, conflicting one.
+	@photos path /images/*.v*.webp /images/*.v*.avif
+	handle @photos {
+		reverse_proxy web:3002 {
+			header_down Cache-Control "public, max-age=31536000, immutable"
+		}
+	}
 	# The dashboard lives on app.<domain>.
 	redir /admin https://app.{$DOMAIN_WEB}/admin
 	@admin path /admin/*
 	redir @admin https://app.{$DOMAIN_WEB}{uri}
-	reverse_proxy web:3002
+	handle {
+		reverse_proxy web:3002
+	}
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"

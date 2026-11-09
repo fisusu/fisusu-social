@@ -15,7 +15,7 @@ export interface RawProfile {
   phone?: string | null;
   city?: string | null;
   location?: string | null;
-  account_number?: string | null;
+  has_bank_account?: boolean | null;
 }
 export interface RawMember {
   id: string;
@@ -141,7 +141,7 @@ export function toAdminState(raw: RawDashboard, meUserId: string, now: Date = ne
     status: m.status === 'active' ? 'active' : 'invited',
     apiStatus: m.status,
     order: order >= 1000 ? i + 1 : order,
-    bankVerified: !!m.user_profile?.account_number,
+    bankVerified: m.user_profile?.has_bank_account === true,
   }));
 
   // People who were invited but have not accepted yet appear as invited members.

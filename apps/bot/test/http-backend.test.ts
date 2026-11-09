@@ -31,13 +31,17 @@ describe('HttpBackend', () => {
     await backend.rules({ waId: 'a', phone: '2348022222222' });
     await backend.agree({ waId: 'a', phone: '2348022222222' });
     await backend.verify({ waId: 'a', phone: '2348082205956', code: '483920' });
+    await backend.saveBank({ waId: 'a', phone: '2348022222222', bank: 'GTBank', number: '0123456789', name: 'Folake Okoro' });
+    await backend.payInfo({ waId: 'a', phone: '2348033333333' });
     await backend.summary({ waId: 'a', phone: '2348022222222', what: 'turn' });
-    expect(calls.map((c) => c.url.replace('http://api:8080', ''))).toEqual(['/bot/connect', '/bot/join', '/bot/join', '/bot/received', '/bot/rules', '/bot/agree', '/bot/verify', '/bot/summary']);
+    expect(calls.map((c) => c.url.replace('http://api:8080', ''))).toEqual(['/bot/connect', '/bot/join', '/bot/join', '/bot/received', '/bot/rules', '/bot/agree', '/bot/verify', '/bot/bank', '/bot/pay', '/bot/summary']);
     expect(calls[0]!.body).toEqual({ code: 'ABC123', wa_group_id: '1@g.us', admin_phone: '2348011111111' });
     expect(calls[2]!.body).toEqual({ code: 'K7M2Q9', phone: '2348044444444', name: 'Zainab' });
     expect(calls[3]!.body).toEqual({ phone: '2348022222222', from: 'tunde' });
     expect(calls[6]!.body).toEqual({ phone: '2348082205956', code: '483920' });
-    expect(calls[7]!.body).toEqual({ phone: '2348022222222', what: 'turn' });
+    expect(calls[7]!.body).toEqual({ phone: '2348022222222', bank_name: 'GTBank', account_number: '0123456789', account_name: 'Folake Okoro' });
+    expect(calls[8]!.body).toEqual({ phone: '2348033333333' });
+    expect(calls[9]!.body).toEqual({ phone: '2348022222222', what: 'turn' });
   });
 
   it('does not ask the backend about someone whose number WhatsApp hides', async () => {

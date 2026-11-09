@@ -15,6 +15,10 @@ export interface BackendPort {
   joinByCode(i: { code: string; waId: string; phone?: string; name?: string }): Promise<Result<{ name: string }>>;
   reportPaid(i: { waId: string; phone?: string }): Promise<Said>;
   confirmReceived(i: { waId: string; phone?: string; from?: string }): Promise<Said>;
+  /** Saves where this person wants to be paid. */
+  saveBank(i: { waId: string; phone?: string; bank: string; number: string; name: string }): Promise<Said>;
+  /** Where to pay this round: the receiver's details, shown only to someone who owes a payment. */
+  payInfo(i: { waId: string; phone?: string }): Promise<Said>;
   /** The circle's rules, for someone the admin has approved. */
   rules(i: { waId: string; phone?: string }): Promise<Said>;
   /** "VERIFY 123456": the sender proves they own the number an account asked to switch to. */
@@ -34,6 +38,8 @@ export class UnavailableBackend implements BackendPort {
   confirmReceived = this.no;
   rules = this.no;
   verify = this.no;
+  saveBank = this.no;
+  payInfo = this.no;
   agree = this.no;
   summary = this.no;
 }
@@ -85,6 +91,17 @@ export class MemoryBackend implements BackendPort {
   }
   async verify(i: { phone?: string; code: string }) {
     return i.code === '123456' && i.phone ? { ok: true as const, text: 'Done.' } : { ok: false as const, reason: 'wrong_code' };
+  }
+  readonly banks = new Map<string, { bank: string; number: string; name: string }>();
+  async saveBank(i: { phone?: string; bank: string; number: string; name: string }) {
+    if (!i.phone || !this.members.has(i.phone)) return { ok: false as const, reason: 'unknown_person' };
+    this.banks.set(i.phone, { bank: i.bank, number: i.number, name: i.name });
+    return { ok: true as const, text: `Saved. ${i.bank}, account ending ${i.number.slice(-4)}.` };
+  }
+  async payInfo(i: { phone?: string }) {
+    const m = i.phone ? this.members.get(i.phone) : undefined;
+    if (!m) return { ok: false as const, reason: 'unknown_person' };
+    return m.owes === 0 ? { ok: false as const, reason: 'nothing_due' } : { ok: true as const, text: 'Pay ₦20,000 to Folake: GTBank 0123456789.' };
   }
   async summary(i: { phone?: string; what: 'balance' | 'turn' | 'status' }) {
     const m = i.phone ? this.members.get(i.phone) : undefined;
@@ -145,6 +162,9 @@ export class HttpBackend implements BackendPort {
   rules = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('rules', { phone }));
   verify = (i: { waId: string; phone?: string; code: string }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('verify', { phone, code: i.code }));
+  saveBank = (i: { waId: string; phone?: string; bank: string; number: string; name: string }) =>
+    this.needPhone(i.phone, (phone) => this.call<{ text: string }>('bank', { phone, bank_name: i.bank, account_number: i.number, account_name: i.name }));
+  payInfo = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('pay', { phone }));
   agree = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('agree', { phone }));
   summary = (i: { waId: string; phone?: string; what: 'balance' | 'turn' | 'status' }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('summary', { phone, what: i.what }));

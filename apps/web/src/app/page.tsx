@@ -64,8 +64,14 @@ export default function Home() {
           </div>
           {/* The photo is made in four sizes ahead of time (no server work), cached for a year, and not animated in: it is the first thing people see. */}
           <div className="relative mx-auto mt-16 aspect-[16/9] max-w-4xl overflow-hidden rounded-[2rem] bg-sand bg-cover" style={{ backgroundImage: 'url(data:image/webp;base64,UklGRr4AAABXRUJQVlA4ILIAAADwBACdASoYAA4APu1iqU2ppaOiMAgBMB2JbACdMoBnArYvc+gW+VW/Oam40afSFoAA/p+96hSxIvc0wpysPrVcZcizpactVV7/nqhOMNvxRbcAMFQ1WXshecRPIrE3gMz5Csg15OlCDWFiKPVvkEzvpjTMKoHZrROZFzdZGebrrwuyshdm2A945/NIrqpQuy9UoH3W0QuUArCVI8siaKCzEjm+urr1w7D6bnAcJxSCAAAA)' }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <picture>
+              <source
+                type="image/avif"
+                srcSet="/images/market-circle-640.v1.avif 640w, /images/market-circle-960.v1.avif 960w, /images/market-circle-1280.v1.avif 1280w, /images/market-circle-1600.v1.avif 1600w"
+                sizes="(min-width: 1024px) 896px, 100vw"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
               src="/images/market-circle-960.v1.webp"
               srcSet="/images/market-circle-640.v1.webp 640w, /images/market-circle-960.v1.webp 960w, /images/market-circle-1280.v1.webp 1280w, /images/market-circle-1600.v1.webp 1600w"
               sizes="(min-width: 1024px) 896px, 100vw"
@@ -75,7 +81,8 @@ export default function Home() {
               fetchPriority="high"
               decoding="async"
               className="absolute inset-0 size-full object-cover"
-            />
+              />
+            </picture>
           </div>
         </section>
 

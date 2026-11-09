@@ -5,6 +5,7 @@ export const copy = {
     `Connected to ${name}. I only message people who say yes. Members, reply YES to join. Reply STOP any time and I will leave you alone.`,
   notAdmin: () => 'Only a group admin can connect this group.',
   cannotCheckAdmin: () => 'I could not check that you are a group admin just now. Please try again in a moment.',
+  bankHelp: () => 'To add where you want to be paid, send one message in this private chat, like this:\n\nBANK GTBank 0123456789 Folake Okoro\n\nThat is your bank, your 10-digit account number and the name on the account. Only the person who has to pay you will see it, and only when they send PAY.',
   joinRequested: (name: string) => `Thanks. I have asked the admin of ${name} to approve you. Once they do, send RULES to read the group rules and AGREE to accept them.`,
   alreadyConnected: () => 'This WhatsApp group, or that circle, is already connected to something else. Your group admin can sort that out on the dashboard.',
   cannotSeeAdminNumber: () => 'WhatsApp is hiding your number from me, so I cannot match you to the circle’s admin. Please connect from the Fisusu dashboard instead.',
@@ -13,7 +14,7 @@ export const copy = {
   stopped: () => 'Done. I will not message you again. Send YES any time to come back.',
   welcomeBack: () => 'Welcome. Send HELP to see what I can do.',
   help: () =>
-    'I can tell you your BALANCE, whose TURN it is, and how many have paid (STATUS). Send PAID when you have paid, or RECEIVED when someone has paid you (RECEIVED FROM and a name if several have). Send RULES to read your circle’s rules and AGREE to accept them. Send STOP and I will stop messaging you.',
+    'Send PAY to see where to pay this round, and BANK to add your own account. I can tell you your BALANCE, whose TURN it is, and how many have paid (STATUS). Send PAID when you have paid, or RECEIVED when someone has paid you (RECEIVED FROM and a name if several have). Send RULES to read your circle’s rules and AGREE to accept them. Send STOP and I will stop messaging you.',
   unknownCommand: () => 'Sorry, I did not get that. Send HELP to see what I can do.',
   unavailable: () => 'I cannot do that yet. Your group admin can see everything on the Fisusu dashboard.',
   toPrivate: (botPhone: string) => `Please send that to me in a private chat, so your details stay private: https://wa.me/${botPhone}`,
@@ -25,6 +26,10 @@ export const copy = {
         return 'Nothing is waiting for you right now.';
       case 'not_receiver':
         return 'Only the member receiving this round can confirm payments.';
+      case 'bad_account':
+        return 'That account number does not look right. A Nigerian bank account number has 10 digits. Send it like this: BANK GTBank 0123456789 Folake Okoro';
+      case 'bad_bank':
+        return 'I could not read the bank name or the account name. Send it like this: BANK GTBank 0123456789 Folake Okoro';
       case 'unknown_code':
         return 'I could not find a circle with that code. Check the invite link and try again, or ask your group admin.';
       case 'group_started':

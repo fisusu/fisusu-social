@@ -342,3 +342,34 @@ describe('joining from an invite link', () => {
     expect(texts(h)[0]).toContain('could not find a circle with that code');
   });
 });
+
+describe('bank details and where to pay', () => {
+  it('BANK with no details explains the format, and saving goes to the backend privately', async () => {
+    const h = connected();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    await h.say(MEMBER_A, 'bank');
+    expect(texts(h)[0]).toContain('BANK GTBank 0123456789 Folake Okoro');
+    await h.say(MEMBER_A, 'BANK GTBank 0123456789 Folake Okoro');
+    expect(h.backend.banks.get('2348022222222')).toEqual({ bank: 'GTBank', number: '0123456789', name: 'Folake Okoro' });
+    expect(texts(h).at(-1)).toContain('account ending 6789');
+    expect(texts(h).at(-1)).not.toContain('0123456789');
+  });
+
+  it('PAY answers privately with the receiver’s details', async () => {
+    const h = connected();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    await h.say(MEMBER_A, 'pay');
+    expect(texts(h)[0]).toContain('GTBank 0123456789');
+  });
+
+  it('never handles bank details in a group: it asks for a private chat and stores nothing', async () => {
+    const h = connected();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 0, receiving: false });
+    await h.say(ADMIN, '/connect CIRCLE1', { group: GROUP });
+    await h.say(MEMBER_A, 'BANK GTBank 0123456789 Folake Okoro', { group: GROUP });
+    expect(h.backend.banks.size).toBe(0);
+    expect(texts(h).at(-1)).toContain(`wa.me/${BOT_PHONE}`);
+    await h.say(MEMBER_B, 'pay', { group: GROUP });
+    expect(texts(h).at(-1)).toContain(`wa.me/${BOT_PHONE}`);
+  });
+});

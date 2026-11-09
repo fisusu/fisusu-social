@@ -136,7 +136,7 @@ export default function Members() {
 
       {state.group.whatsappConnected ? (
         <Callout className="mt-6" title="Connected to WhatsApp">
-          The Fisusu bot is connected to this circle’s WhatsApp group. People who reply <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">YES</span> in the group appear here for your approval. After you approve them, they read and accept the rules by messaging the bot privately.
+          The Fisusu bot is connected to this circle’s WhatsApp group. People who reply <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">YES</span> in the group appear here for your approval. After you approve them, they read and accept the rules by messaging the bot privately. Each person adds where they want to be paid by sending the bot <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">BANK</span> in a private chat. You only ever see that an account was added, never the number.
         </Callout>
       ) : (
         <Callout className="mt-6" title="Already have a WhatsApp group?">

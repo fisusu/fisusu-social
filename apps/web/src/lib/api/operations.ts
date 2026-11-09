@@ -13,7 +13,7 @@ export const OPERATIONS = {
   Dashboard: `query Dashboard($id: ID!, $cycle: Int!) {
     Group(id: $id) {
       ${GROUP_FIELDS}
-      members { id user_id role status payout_position user_profile { first_name last_name phone city location account_number } }
+      members { id user_id role status payout_position user_profile { first_name last_name phone city location has_bank_account } }
       invitations { id invitee_email invitee_phone status }
     }
     Contributions(group_id: $id, cycle: $cycle) {

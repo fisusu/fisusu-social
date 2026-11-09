@@ -5,9 +5,11 @@ export type Command =
   | { kind: 'received'; from?: string }
   /** "VERIFY 123456": proves a new phone number for an account. */
   | { kind: 'verify'; code: string }
+  /** "BANK GTBank 0123456789 Folake Okoro": where this person wants to be paid. */
+  | { kind: 'bank'; bank: string; number: string; name: string }
   /** "JOIN K7M2Q9": asks to join a circle from an invite link an admin shared. */
   | { kind: 'joincode'; code: string }
-  | { kind: 'yes' | 'no' | 'stop' | 'paid' | 'balance' | 'turn' | 'status' | 'rules' | 'agree' | 'help' | 'unknown' };
+  | { kind: 'yes' | 'no' | 'stop' | 'paid' | 'balance' | 'turn' | 'status' | 'rules' | 'agree' | 'pay' | 'bankhelp' | 'help' | 'unknown' };
 
 const FILLER = new Set(['o', 'oh', 'abeg', 'please', 'pls', 'plz', 'na', 'sha', 'ma', 'sir']);
 
@@ -33,11 +35,16 @@ const TABLE: [Exclude<Command['kind'], 'connect' | 'unknown'>, RegExp][] = [
   ['balance', /^(balance|my balance|bal|how much|how much do i owe|what do i owe)$/],
   ['turn', /^(turn|my turn|whose turn|who is next|who next|when is my turn|who dey collect)$/],
   ['status', /^(status|who has paid|who paid|who never pay|who has not paid|who is yet to pay)$/],
+  ['pay', /^(pay|how do i pay|where do i pay|where to pay|who do i pay|account details|payment details)$/],
+  ['bankhelp', /^(bank|my bank|bank details|add bank|add my bank|add account|my account|account number)$/],
   ['help', /^(help|menu|hi|hello|hey|start|commands)$/],
 ];
 
 export function parseCommand(text: string): Command {
   if (/^\s*[?？]+\s*$/.test(text)) return { kind: 'help' }; // punctuation is stripped below, so catch a bare "?" first
+  // Bank details are read from the raw text: names and bank names keep their capital letters. A bank account number has 10 digits.
+  const bank = /^\s*bank[\s:,-]+(.+?)[\s,]+(\d{10})[\s,]+(.+?)\s*$/is.exec(text);
+  if (bank) return { kind: 'bank', bank: bank[1]!.trim(), number: bank[2]!, name: bank[3]!.trim() };
   const t = normalise(text);
   const connect = /^\/?connect\s+([a-z0-9]{4,16})$/.exec(t);
   if (connect) return { kind: 'connect', code: connect[1]!.toUpperCase() };
