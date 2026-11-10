@@ -421,3 +421,25 @@ describe('connecting the same group again', () => {
     expect(h.store.link(GROUP)).not.toBeNull();
   });
 });
+
+describe('more questions', () => {
+  it('asks the backend for each one privately, and keeps them out of the group', async () => {
+    const h = connected();
+    const asked: string[] = [];
+    h.backend.summary = async (i) => { asked.push(i.what); return { ok: true as const, text: `answer:${i.what}` }; };
+    for (const q of ['who is next', 'my payments', 'schedule', 'circle', 'who paid me', 'who has not paid']) await h.say(MEMBER_A, q);
+    expect(asked).toEqual(['next', 'history', 'schedule', 'circle', 'paidme', 'owing']);
+    expect(texts(h).slice(-6)).toEqual(['answer:next', 'answer:history', 'answer:schedule', 'answer:circle', 'answer:paidme', 'answer:owing']);
+    await h.say(ADMIN, '/connect CIRCLE1', { group: GROUP });
+    const before = asked.length;
+    await h.say(MEMBER_B, 'who has not paid', { group: GROUP });
+    expect(asked.length).toBe(before);
+    expect(texts(h).at(-1)).toContain(`wa.me/${BOT_PHONE}`);
+  });
+  it('tells someone whose circle has not started that it has not', async () => {
+    const h = connected();
+    h.backend.summary = async () => ({ ok: false as const, reason: 'not_started' });
+    await h.say(MEMBER_A, 'schedule');
+    expect(texts(h)).toEqual(['Your circle has not started yet. I will have more to tell you once your group admin starts it.']);
+  });
+});

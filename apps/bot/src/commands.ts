@@ -11,7 +11,7 @@ export type Command =
   | { kind: 'connecthelp' }
   /** "JOIN K7M2Q9": asks to join a circle from an invite link an admin shared. */
   | { kind: 'joincode'; code: string }
-  | { kind: 'yes' | 'no' | 'stop' | 'paid' | 'balance' | 'turn' | 'status' | 'rules' | 'agree' | 'pay' | 'bankhelp' | 'help' | 'unknown' };
+  | { kind: 'yes' | 'no' | 'stop' | 'paid' | 'balance' | 'turn' | 'status' | 'next' | 'history' | 'schedule' | 'circle' | 'paidme' | 'owing' | 'rules' | 'agree' | 'pay' | 'bankhelp' | 'help' | 'unknown' };
 
 const FILLER = new Set(['o', 'oh', 'abeg', 'please', 'pls', 'plz', 'na', 'sha', 'ma', 'sir']);
 
@@ -35,8 +35,15 @@ const TABLE: [Exclude<Command['kind'], 'connect' | 'unknown'>, RegExp][] = [
   ['paid', /^(i )?(have )?(paid|done|sent|payment done|don pay|i don pay|i paid it|transfer done)( it)?$/],
   ['received', /^(i )?(have )?(received|receive|don receive|got it|i got it)( it| the money| payment)?$/],
   ['balance', /^(balance|my balance|bal|how much|how much do i owe|what do i owe)$/],
-  ['turn', /^(turn|my turn|whose turn|who is next|who next|when is my turn|who dey collect)$/],
-  ['status', /^(status|who has paid|who paid|who never pay|who has not paid|who is yet to pay)$/],
+  ['turn', /^(turn|my turn|when is my turn|when do i collect|when i go collect|when will i collect)$/],
+  ['next', /^(next|who is next|who next|whose turn|whose turn is it|who dey collect|who receives|who is receiving|who collects|who is collecting|who go collect)$/],
+  ['paidme', /^(who paid me|who has paid me|who don pay me|who pay me|paid me)$/],
+  ['owing', /^(owing|who owes|who is owing|who has not paid|who never pay|who is yet to pay|who have not paid|defaulters)$/],
+  ['status', /^(status|who has paid|who paid|how many have paid|how many paid)$/],
+  ['history', /^(history|my history|my payments|previous payments|past payments|payment history|my previous payments|what have i paid)$/],
+  // Everyday single words (group, info, order, details) are left out on purpose: people say them in group chat.
+  ['schedule', /^(schedule|order of turns|timetable|all turns|the schedule)$/],
+  ['circle', /^(circle|my circle|my group|about the circle|circle info)$/],
   ['pay', /^(pay|how do i pay|where do i pay|where to pay|who do i pay|account details|payment details)$/],
   ['bankhelp', /^(bank|my bank|bank details|add bank|add my bank|add account|my account|account number)$/],
   ['help', /^(help|menu|hi|hello|hey|start|commands)$/],

@@ -16,7 +16,7 @@ export const copy = {
   stopped: () => 'Done. I will not message you again. Send YES any time to come back.',
   welcomeBack: () => 'Welcome. Send HELP to see what I can do.',
   help: () =>
-    'Send PAY to see where to pay this round, and BANK to add your own account. I can tell you your BALANCE, whose TURN it is, and how many have paid (STATUS). Send PAID when you have paid, or RECEIVED when someone has paid you (RECEIVED FROM and a name if several have). Send RULES to read your circle’s rules and AGREE to accept them. Send STOP and I will stop messaging you.',
+    'Send PAY to see where to pay this round, and BANK to add your own account. Ask me your BALANCE, your TURN, who is NEXT, the SCHEDULE of turns, your payment HISTORY, how many have paid (STATUS), or about the CIRCLE. If you are receiving this round, WHO PAID ME lists them. Send PAID when you have paid, or RECEIVED when someone has paid you (RECEIVED FROM and a name if several have). Send RULES to read your circle’s rules and AGREE to accept them. Send STOP and I will stop messaging you.',
   unknownCommand: () => 'Sorry, I did not get that. Send HELP to see what I can do.',
   unavailable: () => 'I cannot do that yet. Your group admin can see everything on the Fisusu dashboard.',
   toPrivate: (botPhone: string) => `Please send that to me in a private chat, so your details stay private: https://wa.me/${botPhone}`,
@@ -28,6 +28,8 @@ export const copy = {
         return 'Nothing is waiting for you right now.';
       case 'not_receiver':
         return 'Only the member receiving this round can confirm payments.';
+      case 'not_started':
+        return 'Your circle has not started yet. I will have more to tell you once your group admin starts it.';
       case 'closed':
         return 'New sign-ups are paused right now. Please try again later.';
       case 'paused':

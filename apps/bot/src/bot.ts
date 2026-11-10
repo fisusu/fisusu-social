@@ -20,7 +20,7 @@ interface Deps {
 
 const HOUR = 3_600_000;
 /** Commands that need to know who is asking, by phone number. */
-const NEEDS_PHONE = new Set<Command['kind']>(['bank', 'pay', 'joincode', 'verify', 'connect', 'yes', 'agree', 'paid', 'received', 'rules', 'balance', 'turn', 'status']);
+const NEEDS_PHONE = new Set<Command['kind']>(['bank', 'pay', 'joincode', 'verify', 'connect', 'yes', 'agree', 'paid', 'received', 'rules', 'balance', 'turn', 'status', 'next', 'history', 'schedule', 'circle', 'paidme', 'owing']);
 
 export class Bot {
   /** Latest WhatsApp session state reported by WAHA (WORKING, SCAN_QR_CODE, FAILED, ...). */
@@ -159,6 +159,12 @@ export class Bot {
       case 'balance':
       case 'turn':
       case 'status':
+      case 'next':
+      case 'history':
+      case 'schedule':
+      case 'circle':
+      case 'paidme':
+      case 'owing':
       case 'rules':
       case 'verify':
       case 'pay':
@@ -196,6 +202,12 @@ export class Bot {
       case 'bank':
       case 'balance':
       case 'turn':
+      case 'next':
+      case 'history':
+      case 'schedule':
+      case 'circle':
+      case 'paidme':
+      case 'owing':
       case 'status': {
         const r =
           cmd.kind === 'paid'

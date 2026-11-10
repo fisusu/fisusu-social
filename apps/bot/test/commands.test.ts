@@ -20,8 +20,17 @@ describe('parseCommand', () => {
     for (const t of ['PAID', 'I paid', 'I have paid', 'don pay', 'I don pay o', 'transfer done']) expect(kind(t)).toBe('paid');
     for (const t of ['received', 'I received', 'don receive', 'I got it']) expect(kind(t)).toBe('received');
     for (const t of ['balance', 'My balance', 'how much']) expect(kind(t)).toBe('balance');
-    for (const t of ['my turn', 'who is next', 'who dey collect']) expect(kind(t)).toBe('turn');
-    for (const t of ['status', 'who has paid', 'who never pay']) expect(kind(t)).toBe('status');
+    for (const t of ['my turn', 'When is my turn?', 'when i go collect']) expect(kind(t)).toBe('turn');
+    for (const t of ['status', 'who has paid', 'How many have paid?']) expect(kind(t)).toBe('status');
+  });
+  it('understands the questions about the circle', () => {
+    for (const t of ['next', 'Who is next?', 'whose turn', 'who dey collect']) expect(kind(t)).toBe('next'); // who receives, not "my turn"
+    for (const t of ['history', 'My payments', 'previous payments', 'payment history']) expect(kind(t)).toBe('history');
+    for (const t of ['schedule', 'order of turns', 'timetable']) expect(kind(t)).toBe('schedule');
+    for (const t of ['circle', 'my group', 'circle info']) expect(kind(t)).toBe('circle');
+    for (const t of ['group', 'info', 'details', 'order', 'the order']) expect(kind(t)).toBe('unknown'); // too ordinary to be commands
+    for (const t of ['who paid me', 'Who has paid me?', 'who don pay me']) expect(kind(t)).toBe('paidme');
+    for (const t of ['owing', 'who has not paid', 'who never pay', 'who is yet to pay']) expect(kind(t)).toBe('owing');
   });
   it('does not mistake chatter for a command', () => {
     for (const t of ['good morning everyone', 'I will pay tomorrow', 'paid the shop rent', 'who is coming on friday', '']) expect(kind(t)).toBe('unknown');

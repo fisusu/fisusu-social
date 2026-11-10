@@ -6,6 +6,9 @@
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
 export type Said = Result<{ text: string }>;
 
+/** The questions the bot can answer about a circle. */
+export type Question = 'balance' | 'turn' | 'status' | 'next' | 'history' | 'schedule' | 'circle' | 'paidme' | 'owing';
+
 export interface BackendPort {
   /** Connect a WhatsApp group to a circle using the invite code shown in the dashboard. */
   connectGroup(i: { code: string; waGroupId: string; adminWaId: string; adminPhone?: string }): Promise<Result<{ groupId: string; name: string }>>;
@@ -25,7 +28,7 @@ export interface BackendPort {
   verify(i: { waId: string; phone?: string; code: string }): Promise<Said>;
   /** They accept the rules (AGREE) and become a member of the circle. */
   agree(i: { waId: string; phone?: string }): Promise<Said>;
-  summary(i: { waId: string; phone?: string; what: 'balance' | 'turn' | 'status' }): Promise<Said>;
+  summary(i: { waId: string; phone?: string; what: Question }): Promise<Said>;
 }
 
 /** Used when no backend is connected. Everything fails clearly. */
@@ -103,7 +106,7 @@ export class MemoryBackend implements BackendPort {
     if (!m) return { ok: false as const, reason: 'unknown_person' };
     return m.owes === 0 ? { ok: false as const, reason: 'nothing_due' } : { ok: true as const, text: 'Pay ₦20,000 to Folake: GTBank 0123456789.' };
   }
-  async summary(i: { phone?: string; what: 'balance' | 'turn' | 'status' }) {
+  async summary(i: { phone?: string; what: Question }) {
     const m = i.phone ? this.members.get(i.phone) : undefined;
     if (!m) return { ok: false as const, reason: 'unknown_person' };
     return { ok: true as const, text: i.what === 'balance' ? `You owe ₦${m.owes.toLocaleString('en-NG')} this round.` : i.what === 'turn' ? 'Your turn is in round 3.' : '7 of 10 have paid.' };
@@ -166,6 +169,6 @@ export class HttpBackend implements BackendPort {
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('bank', { phone, bank_name: i.bank, account_number: i.number, account_name: i.name }));
   payInfo = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('pay', { phone }));
   agree = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('agree', { phone }));
-  summary = (i: { waId: string; phone?: string; what: 'balance' | 'turn' | 'status' }) =>
+  summary = (i: { waId: string; phone?: string; what: Question }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('summary', { phone, what: i.what }));
 }
