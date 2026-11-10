@@ -41,6 +41,7 @@ export interface RawGroup {
   min_members: number;
   max_members?: number;
   whatsapp_connected?: boolean;
+  chat_channel?: string | null;
   invite_code?: string | null;
   members?: RawMember[];
   invitations?: { id: string; invitee_email?: string | null; invitee_phone?: string | null; status: string }[];
@@ -197,6 +198,7 @@ export function toAdminState(raw: RawDashboard, meUserId: string, now: Date = ne
     minMembers: g.min_members,
     maxMembers: g.max_members,
     whatsappConnected: g.whatsapp_connected === true,
+    chatChannel: g.chat_channel === 'telegram' ? 'telegram' : g.chat_channel === 'whatsapp' ? 'whatsapp' : undefined,
   };
 
   const receiverSlot = raw.PayoutSchedule.find((s) => s.cycle === cycle);

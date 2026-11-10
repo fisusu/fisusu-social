@@ -443,3 +443,14 @@ describe('more questions', () => {
     expect(texts(h)).toEqual(['Your circle has not started yet. I will have more to tell you once your group admin starts it.']);
   });
 });
+
+describe('trying to connect a group from a private chat', () => {
+  it('explains that it is done inside the group, step by step', async () => {
+    const h = connected();
+    await h.say(MEMBER_A, '/connect CIRCLE1');
+    expect(texts(h)[0]).toContain('from inside the group');
+    expect(texts(h)[0]).toContain('1) Add me to your group');
+    await h.say(MEMBER_B, '/connect');
+    expect(texts(h)[1]).toContain('from inside the group');
+  });
+});

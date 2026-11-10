@@ -73,6 +73,9 @@ export class Bot {
 
   /** Invite codes waiting for someone on Telegram to share their number first. Kept in memory: a restart only means they tap the link again. */
   private readonly pendingJoins = new Map<string, string>();
+  setPendingJoin(id: string, what: string): void {
+    this.pendingJoins.set(id, what);
+  }
   takePendingJoin(id: string): string | undefined {
     const code = this.pendingJoins.get(id);
     this.pendingJoins.delete(id);
@@ -257,8 +260,10 @@ export class Bot {
         const r = await backend.joinByCode({ ...who, code: cmd.code, name: m.senderName });
         return reply(r.ok ? copy.joinRequested(r.name) : copy.failure(r.reason));
       }
-      case 'no':
       case 'connect':
+      case 'connecthelp':
+        return reply(copy.connectInPrivate()); // tried to connect a group from a private chat: say how it is done
+      case 'no':
         return reply(copy.help());
       default:
         // At most one "I did not get that" per person per hour, so two bots (or a chatty person) cannot loop.

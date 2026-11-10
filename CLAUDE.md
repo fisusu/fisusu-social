@@ -7,6 +7,7 @@ Everything customers see says **Fisusu**. Esusu/Ajo/Adashe savings-group platfor
 - **AI proposes, admins confirm.** The model never records a payment, sends a message or changes money on its own; it returns structured proposals that code validates.
 - **Honest copy:** no fake testimonials, stats, scarcity or urgency. Example data on the site is labelled as an example.
 - **Members opt in** before being added or messaged; balances are sent privately, never in the group chat.
+- **Nobody should need support.** A member or admin must be able to do everything alone. Every screen says what to do next in numbered steps, and every bot reply to a mistake says how to do it right (never a bare "I did not get that" when we can tell what they were trying). If "nothing happened" is possible, that is a bug: answer, or leave a trace in the log.
 - Money is decimal strings/BigInt, never floats. Secrets only via env vars; never log phone numbers in bulk, tokens or payment details.
 
 ## Stack

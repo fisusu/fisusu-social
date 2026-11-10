@@ -13,6 +13,8 @@ export interface ParsedId {
 }
 
 export function parseChatId(id: string): ParsedId {
+  // Telegram chats are written tg:<id>. Telegram gives groups a negative id.
+  if (id.startsWith('tg:')) return { kind: /^tg:-\d+$/.test(id) ? 'group' : 'person' };
   const [user = '', host = ''] = id.split('@');
   if (host === 'g.us') return { kind: 'group' };
   if (host === 'lid') return { kind: 'hidden' };

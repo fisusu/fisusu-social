@@ -8,7 +8,7 @@ export interface TgUser { id: number; first_name?: string; last_name?: string; i
 export interface TgMessage {
   message_id: number;
   from?: TgUser;
-  chat: { id: number; type: string };
+  chat: { id: number; type: string; title?: string };
   text?: string;
   contact?: { phone_number: string; user_id?: number };
 }
@@ -21,6 +21,11 @@ export const MENU: string[][] = [
   ['My payments', 'Circle', 'Help'],
 ];
 export const SHARE_NUMBER = 'Share my number';
+
+const BUTTON = '\u0001button\u0001';
+/** Adds one link button under a message (for example "Join this circle"). Only Telegram messages can carry it. */
+export const withButton = (text: string, label: string, url: string): string => `${text}${BUTTON}${label}\u0001${url}`;
+const isGroupChat = (chatId: string): boolean => /^tg:-\d+$/.test(chatId);
 
 /**
  * Telegram's official Bot API (https://core.telegram.org/bots/api). The token comes from the platform owner and can
@@ -81,16 +86,30 @@ export class TelegramGateway {
   }
 
   async sendText(chatId: string, text: string): Promise<{ id?: string }> {
-    const known = this.knowsPhone(chatId);
+    const [body = '', button] = text.split(BUTTON);
+    const [label, url] = (button ?? '').split('\u0001');
+    // A link button if the message carries one. Otherwise, in a private chat, the menu (or "Share my number" for someone
+    // we do not know yet). Never a typing keyboard in a group: it would appear for everyone there.
+    const markup = label && url
+      ? { inline_keyboard: [[{ text: label, url }]] }
+      : isGroupChat(chatId)
+        ? undefined
+        : this.knowsPhone(chatId)
+          ? { keyboard: MENU.map((row) => row.map((t) => ({ text: t }))), resize_keyboard: true, is_persistent: true }
+          : { keyboard: [[{ text: SHARE_NUMBER, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true };
     const r = await this.call<{ message_id?: number }>('sendMessage', {
       chat_id: Number(chatId.slice(TG.length)),
       // Our texts use WhatsApp's *bold*. Sent as plain text here, so a name with an underscore can never break the message.
-      text: text.replace(/\*([^*\n]+)\*/g, '$1'),
-      reply_markup: known
-        ? { keyboard: MENU.map((row) => row.map((t) => ({ text: t }))), resize_keyboard: true, is_persistent: true }
-        : { keyboard: [[{ text: SHARE_NUMBER, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true },
+      text: body.replace(/\*([^*\n]+)\*/g, '$1'),
+      ...(markup ? { reply_markup: markup } : {}),
     });
     return { id: r.message_id !== undefined ? String(r.message_id) : undefined };
+  }
+
+  /** Whether this person is an admin (or the creator) of a Telegram group. */
+  async isGroupAdmin(chatId: number, userId: number): Promise<boolean> {
+    const m = await this.call<{ status?: string }>('getChatMember', { chat_id: chatId, user_id: userId });
+    return m.status === 'creator' || m.status === 'administrator';
   }
 
   async setTyping(chatId: string): Promise<void> {

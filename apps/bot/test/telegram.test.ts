@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MENU, SHARE_NUMBER, TelegramGateway, type TgUpdate } from '../src/messaging/telegram.js';
+import { MENU, SHARE_NUMBER, TelegramGateway, withButton, type TgUpdate } from '../src/messaging/telegram.js';
 import { RouterProvider } from '../src/messaging/router.js';
 import type { WahaProvider } from '../src/messaging/waha.js';
 import { TelegramChannel, toCommandText } from '../src/telegram-channel.js';
@@ -76,6 +76,16 @@ describe('TelegramGateway', () => {
     g.configure(null);
     expect(g.configured).toBe(false);
     expect(g.username).toBeNull();
+  });
+});
+
+describe('messages with a link button, and groups', () => {
+  it('sends a link button when the message carries one, and never a typing keyboard into a group', async () => {
+    const { g, calls } = gatewayWith(() => ({ message_id: 1 }), false);
+    await g.sendText('tg:-100123', withButton('Connected to Ajo.', 'Join this circle', 'https://t.me/FisusuBot?start=G_01ABC'));
+    expect(calls[0]!.body).toMatchObject({ chat_id: -100123, text: 'Connected to Ajo.', reply_markup: { inline_keyboard: [[{ text: 'Join this circle', url: 'https://t.me/FisusuBot?start=G_01ABC' }]] } });
+    await g.sendText('tg:-100123', 'Only a group admin can connect this group.');
+    expect(calls[1]!.body.reply_markup).toBeUndefined(); // no "Share my number" keyboard shown to a whole group
   });
 });
 
@@ -178,5 +188,75 @@ describe('TelegramChannel', () => {
     await channel.refreshConfig();
     expect(gateway.configured).toBe(false);
     expect(h.logs.filter((l) => l.startsWith('telegram channel'))).toEqual(['telegram channel on', 'telegram channel off']);
+  });
+
+  describe('in a Telegram group', () => {
+    const GROUP = -1001234;
+    const inGroup = (text: string, from = 42): TgUpdate => ({ update_id: Math.floor(Math.random() * 1e9), message: { message_id: 3, from: { id: from, first_name: 'Ada' }, chat: { id: GROUP, type: 'supergroup', title: 'Ajo' }, text } });
+    function groupSetup(admin = true) {
+      const s = setup();
+      s.gateway.configure(TOKEN, 'FisusuBot');
+      s.gateway.isGroupAdmin = async () => admin;
+      s.h.backend.codes.set('K7M2Q9', { groupId: '01GROUPID0000000000000000', name: 'Ajo Lagos Traders', adminPhone: '2348011111111' });
+      return s;
+    }
+    const last = (s: ReturnType<typeof setup>) => s.h.provider.sent.at(-1)!;
+
+    it('connects when a group admin who has shared their number sends /connect, and posts a Join button', async () => {
+      const s = groupSetup();
+      await s.run(contact('2348011111111'));
+      await s.run(inGroup('/connect K7M2Q9'));
+      expect(s.h.store.link('tg:-1001234')).toMatchObject({ groupId: '01GROUPID0000000000000000', name: 'Ajo Lagos Traders' });
+      expect(last(s).chatId).toBe('tg:-1001234');
+      expect(last(s).text).toContain('Connected to Ajo Lagos Traders');
+      expect(last(s).text).toContain('Join this circle');
+      expect(last(s).text).toContain('https://t.me/FisusuBot?start=G_01GROUPID0000000000000000');
+    });
+
+    it('tells an admin it does not know yet how to introduce themselves, with a button', async () => {
+      const s = groupSetup();
+      await s.run(inGroup('/connect K7M2Q9'));
+      expect(s.h.store.link('tg:-1001234')).toBeNull();
+      expect(last(s).text).toContain('I need to know who you are');
+      expect(last(s).text).toContain('https://t.me/FisusuBot');
+    });
+
+    it('refuses someone who is not an admin of the group, and explains a /connect with no code', async () => {
+      const s = groupSetup(false);
+      await s.run(contact('2348011111111'));
+      await s.run(inGroup('/connect K7M2Q9'));
+      expect(last(s).text).toBe('Only a group admin can connect this group.');
+      expect(s.h.store.link('tg:-1001234')).toBeNull();
+      await s.run(inGroup('/connect'));
+      expect(last(s).text).toContain('/connect K7M2Q9');
+    });
+
+    it('ignores ordinary chat and unconnected groups, and keeps money talk out of a connected group', async () => {
+      const s = groupSetup();
+      const before = s.h.provider.sent.length;
+      await s.run(inGroup('good morning everyone'));
+      await s.run(inGroup('/balance'));
+      expect(s.h.provider.sent.length).toBe(before); // not connected yet: silent
+      await s.run(contact('2348011111111'));
+      await s.run(inGroup('/connect K7M2Q9'));
+      await s.run(inGroup('/balance', 77));
+      expect(last(s).text).toContain('private chat');
+      expect(last(s).text).toContain('Message Fisusu');
+      await s.run(inGroup('/yes', 78));
+      expect(last(s).text).toContain('Join this circle');
+      expect(s.h.store.person('tg:77')).toBeNull(); // nobody is remembered just for speaking in a group
+    });
+
+    it('joins someone who taps the group’s Join button, asking for their number first if needed', async () => {
+      const s = groupSetup();
+      const joins: unknown[] = [];
+      s.h.backend.join = async (i) => { joins.push(i); return { ok: true as const, name: 'Ajo Lagos Traders' } as { ok: true }; };
+      await s.run(msg('/start G_01GROUPID0000000000000000', { from: 55 }));
+      expect(last(s).text).toContain('I need to know who you are');
+      expect(joins).toHaveLength(0);
+      await s.run(contact('2348022222222', { from: 55 }));
+      expect(joins).toEqual([{ groupId: '01GROUPID0000000000000000', waId: 'tg:55', phone: '2348022222222', name: 'Folake' }]);
+      expect(last(s).text).toContain('asked the admin of Ajo Lagos Traders to approve you');
+    });
   });
 });

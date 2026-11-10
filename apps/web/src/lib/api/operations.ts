@@ -3,7 +3,7 @@
  * browser cannot send arbitrary queries with the signed-in person's token.
  */
 const GROUP_FIELDS = `id name status currency contribution_amount contribution_frequency custom_interval_days receive_mode
-  payment_method current_cycle total_cycles start_date grace_period_days min_members max_members invite_code whatsapp_connected`;
+  payment_method current_cycle total_cycles start_date grace_period_days min_members max_members invite_code whatsapp_connected chat_channel`;
 
 export const OPERATIONS = {
   Me: `query { Me { id email phone_number profile { first_name last_name phone } } }`,
