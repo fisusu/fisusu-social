@@ -82,7 +82,9 @@ describe('members joining', () => {
     h.advance(1500);
     await h.bot.tick();
     expect(h.provider.sent).toHaveLength(1);
-    expect(h.provider.sent[0]!.text).toBe('2 more members have joined. 2 in total have said yes.');
+    expect(h.provider.sent[0]!.text).toContain('2 more members have asked to join. 2 in total have said yes.');
+    expect(h.provider.sent[0]!.text).toContain('your group admin approves each person'); // says what happens next
+    expect(h.provider.sent[0]!.text).toContain(`wa.me/${BOT_PHONE}`);
     await h.bot.tick();
     expect(h.provider.sent).toHaveLength(1);
   });
@@ -452,5 +454,20 @@ describe('trying to connect a group from a private chat', () => {
     expect(texts(h)[0]).toContain('1) Add me to your group');
     await h.say(MEMBER_B, '/connect');
     expect(texts(h)[1]).toContain('from inside the group');
+  });
+});
+
+describe('a forgotten dashboard password', () => {
+  it('gets a one-time link privately, and never in a group', async () => {
+    const h = connected();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 0, receiving: false });
+    await h.say(MEMBER_A, 'Forgot my password');
+    expect(texts(h)[0]).toContain('/admin/reset?code=');
+    await h.say(MEMBER_B, 'reset password');
+    expect(texts(h)[1]).toContain('no Fisusu dashboard account with this phone number');
+    await h.say(ADMIN, '/connect CIRCLE1', { group: GROUP });
+    await h.say(MEMBER_A, 'reset password', { group: GROUP });
+    expect(texts(h).at(-1)).toContain(`wa.me/${BOT_PHONE}`);
+    expect(texts(h).at(-1)).not.toContain('reset?code');
   });
 });

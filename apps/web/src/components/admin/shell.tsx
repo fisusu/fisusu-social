@@ -188,7 +188,8 @@ function Sidebar({ path, onCollapse, className }: { path: string; onCollapse: ()
         </div>
       </nav>
       <div className="mx-3 mt-2 border-t border-nav-line pt-2">
-        <div className="space-y-1">{(platform ? [...footer, platformLink] : footer).map((l) => <NavItem key={l.href} link={l} path={path} />)}</div>
+        <div className="space-y-1">{/* Team and Security are demo-only for now: in the real dashboard they would be dead ends, so they are not shown. */}
+          {(api ? [...footer.filter((l) => l.href === '/admin/settings'), ...(platform ? [platformLink] : [])] : footer).map((l) => <NavItem key={l.href} link={l} path={path} />)}</div>
       </div>
       <UserRow onCollapse={onCollapse} />
     </aside>

@@ -100,6 +100,24 @@ describe('AdminApi', () => {
   });
 });
 
+describe('notices about a person’s own circle', () => {
+  it('reach someone the bot may message, and are not held to the small reminder limit', async () => {
+    const { admin, h } = setup();
+    h.store.upsertPerson('2348022222222@c.us', { phone: '2348022222222', name: 'Folake' });
+    h.store.touchPrivate('2348022222222@c.us', h.now());
+    for (let i = 0; i < 8; i++) expect(admin.send('2348022222222', `Tunde ${i} says they paid`, 'notice')).toEqual({ ok: true });
+    expect(await h.sender.drain()).toMatchObject({ sent: 8, deferred: 0 });
+  });
+  it('still never reach a stranger or someone who said STOP', async () => {
+    const { admin, h } = setup();
+    expect(admin.send('2348022222222', 'You have been approved', 'notice')).toEqual({ ok: false, reason: 'not_reachable' });
+    h.store.upsertPerson('2348022222222@c.us', { phone: '2348022222222' });
+    h.store.touchPrivate('2348022222222@c.us', h.now());
+    h.store.setConsent('2348022222222@c.us', 'stopped', h.now());
+    expect(admin.send('2348022222222', 'You have been approved', 'notice')).toEqual({ ok: false, reason: 'stopped' });
+  });
+});
+
 describe('linking a phone with a code', () => {
   it('asks WhatsApp for a code for the given number', async () => {
     const { admin, gateway } = setup({ status: 'SCAN_QR_CODE' });

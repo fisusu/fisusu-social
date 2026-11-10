@@ -2,7 +2,7 @@
 export const copy = {
   groupIntro: () => 'Hello, I am Fisusu. I keep the book for savings groups. Group admin: send /connect and the code from your Fisusu dashboard.',
   connected: (name: string) =>
-    `Connected to ${name}. I only message people who say yes. Members, reply YES to join. Reply STOP any time and I will leave you alone.`,
+    `Connected to ${name}. Members: reply YES here to ask to join. Your group admin then approves you. I only message people who say yes, and you can send STOP any time.`,
   notAdmin: () => 'Only a group admin can connect this group.',
   cannotCheckAdmin: () => 'I could not check that you are a group admin just now. Please try again in a moment.',
   telegramWelcome: () => 'Hello, I am Fisusu. I keep the book for savings circles. Fisusu knows people by their phone number, and Telegram does not show me yours, so please press “Share my number” below to begin. I only use it to find your circle.',
@@ -14,6 +14,8 @@ export const copy = {
   telegramPrivate: () => 'Please ask me that in a private chat, so your details stay private. Tap the button below.',
   telegramAdminNeedsNumber: () => 'Before you connect this group, I need to know who you are. Tap the button below, press Start and share your number. Then send /connect and your circle code here again.',
   shareNumber: () => 'Before I can help with that, I need to know who you are. Please press “Share my number” below. Telegram confirms it is yours, and I only use it to find your circle.',
+  resetNoAccount: () => 'There is no Fisusu dashboard account with this phone number. If you run a circle, send this from the phone number on your account, or create an account at app.fisusu.social.',
+  resetTooMany: () => 'I have already sent you several links in the last hour. Please use the newest one, or try again in an hour.',
   bankHelp: () => 'To add where you want to be paid, send one message in this private chat, like this:\n\nBANK GTBank 0123456789 Folake Okoro\n\nThat is your bank, your 10-digit account number and the name on the account. Only the person who has to pay you will see it, and only when they send PAY.',
   joinRequested: (name: string) => `Thanks. I have asked the admin of ${name} to approve you. Once they do, send RULES to read the group rules and AGREE to accept them.`,
   connectHelp: () => 'To connect this group, a group admin sends /connect and the circle code from the Fisusu dashboard, on one line. For example: /connect K7M2Q9. The code is under Settings, then Invite code.',
@@ -24,11 +26,12 @@ export const copy = {
     `This group is already connected to another circle${circle ? ` (${circle})` : ''}, and a group can only belong to one. To change it: 1) Open that circle in your Fisusu dashboard and go to Members. 2) Press “Disconnect”. 3) Send /connect and the new code here again.`,
   cannotSeeAdminNumber: () => 'WhatsApp is hiding your number from me, so I cannot match you to the circle’s admin. Please connect from the Fisusu dashboard instead.',
   unknownCode: () => 'I could not find that code. Check it in your Fisusu dashboard and send /connect again.',
-  digest: (more: number, total: number) => `${more} more ${more === 1 ? 'member has' : 'members have'} joined. ${total} in total have said yes.`,
+  digest: (more: number, total: number, botPhone?: string) =>
+    `${more} more ${more === 1 ? 'member has' : 'members have'} asked to join. ${total} in total have said yes. What happens next: your group admin approves each person on the dashboard.${botPhone ? ` To hear from me when you are approved, send me HELLO in a private chat: https://wa.me/${botPhone}` : ''}`,
   stopped: () => 'Done. I will not message you again. Send YES any time to come back.',
   welcomeBack: () => 'Welcome. Send HELP to see what I can do.',
   help: () =>
-    'Send PAY to see where to pay this round, and BANK to add your own account. Ask me your BALANCE, your TURN, who is NEXT, the SCHEDULE of turns, your payment HISTORY, how many have paid (STATUS), or about the CIRCLE. If you are receiving this round, WHO PAID ME lists them. Send PAID when you have paid, or RECEIVED when someone has paid you (RECEIVED FROM and a name if several have). Send RULES to read your circle’s rules and AGREE to accept them. Send STOP and I will stop messaging you.',
+    'Send PAY to see where to pay this round, and BANK to add your own account. Ask me your BALANCE, your TURN, who is NEXT, the SCHEDULE of turns, your payment HISTORY, how many have paid (STATUS), or about the CIRCLE. If you are receiving this round, WHO PAID ME lists them. Send PAID when you have paid, or RECEIVED when someone has paid you (RECEIVED FROM and a name if several have). Send RULES to read your circle’s rules and AGREE to accept them. Forgot your dashboard password? Send RESET PASSWORD. Send STOP and I will stop messaging you.',
   unknownCommand: () => 'Sorry, I did not get that. Send HELP to see what I can do.',
   unavailable: () => 'I cannot do that yet. Your group admin can see everything on the Fisusu dashboard.',
   toPrivate: (botPhone: string) => `Please send that to me in a private chat, so your details stay private: https://wa.me/${botPhone}`,

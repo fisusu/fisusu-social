@@ -100,7 +100,7 @@ export class AdminApi {
    * One message from an admin to one member. It is held to the same rules as a reminder: the person must not have said
    * STOP, and must have written to the bot recently, because WhatsApp punishes numbers that message strangers.
    */
-  send(phone: string, text: string): SendResult {
+  send(phone: string, text: string, kind: 'reminder' | 'notice' = 'reminder'): SendResult {
     const { store, cfg } = this.d;
     const digits = phone.replace(/\D/g, '');
     if (!/^[0-9]{8,15}$/.test(digits)) return { ok: false, reason: 'bad_number' };
@@ -112,7 +112,7 @@ export class AdminApi {
     if (person.consent === 'stopped') return { ok: false, reason: 'stopped' };
     const recent = person.lastPrivateAt && this.now() - person.lastPrivateAt <= cfg.REMINDER_WINDOW_DAYS * 86_400_000;
     if (!recent) return { ok: false, reason: 'not_reachable' };
-    store.enqueue({ chatId: person.waId, text: body, kind: 'reminder', notBefore: this.now() }, this.now());
+    store.enqueue({ chatId: person.waId, text: body, kind, notBefore: this.now() }, this.now());
     return { ok: true };
   }
 }

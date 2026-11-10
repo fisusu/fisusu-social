@@ -21,7 +21,7 @@ interface Deps {
 
 const HOUR = 3_600_000;
 /** Commands that need to know who is asking, by phone number. */
-const NEEDS_PHONE = new Set<Command['kind']>(['bank', 'pay', 'joincode', 'verify', 'connect', 'yes', 'agree', 'paid', 'received', 'rules', 'balance', 'turn', 'status', 'next', 'history', 'schedule', 'circle', 'paidme', 'owing']);
+const NEEDS_PHONE = new Set<Command['kind']>(['resetpw', 'bank', 'pay', 'joincode', 'verify', 'connect', 'yes', 'agree', 'paid', 'received', 'rules', 'balance', 'turn', 'status', 'next', 'history', 'schedule', 'circle', 'paidme', 'owing']);
 
 export class Bot {
   /** Latest WhatsApp session state reported by WAHA (WORKING, SCAN_QR_CODE, FAILED, ...). */
@@ -191,6 +191,7 @@ export class Bot {
       case 'pay':
       case 'bank':
       case 'bankhelp':
+      case 'resetpw':
         // Money talk stays private. One nudge per person per hour, so a busy group does not fill up with replies.
         return this.say(m.chatId, copy.toPrivate(cfg.BOT_PHONE), { replyTo: m.id, kind: 'group', dedupeKey: `private:${m.senderId}:${Math.floor(now / HOUR)}` });
       default:
@@ -256,6 +257,10 @@ export class Bot {
       }
       case 'bankhelp':
         return reply(copy.bankHelp());
+      case 'resetpw': {
+        const r = await backend.passwordLink(who);
+        return reply(r.ok ? r.text : r.reason === 'no_account' ? copy.resetNoAccount() : r.reason === 'too_many' ? copy.resetTooMany() : copy.failure(r.reason));
+      }
       case 'joincode': {
         const r = await backend.joinByCode({ ...who, code: cmd.code, name: m.senderName });
         return reply(r.ok ? copy.joinRequested(r.name) : copy.failure(r.reason));
@@ -278,7 +283,7 @@ export class Bot {
     for (const d of store.dueDigests(now)) {
       store.clearDigest(d.waGroupId);
       const link = store.link(d.waGroupId);
-      if (link) sender.queue(d.waGroupId, copy.digest(d.count, store.joinedCount(d.waGroupId)), { kind: 'digest', dedupeKey: `digest:${d.waGroupId}:${now}` });
+      if (link) sender.queue(d.waGroupId, copy.digest(d.count, store.joinedCount(d.waGroupId), this.d.cfg.BOT_PHONE), { kind: 'digest', dedupeKey: `digest:${d.waGroupId}:${now}` });
     }
     await sender.drain();
   }

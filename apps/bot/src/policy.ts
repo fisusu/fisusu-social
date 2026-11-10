@@ -8,16 +8,18 @@ import type { Person } from './store.js';
  *   group         something said in a group the bot was added to
  *   digest        a single summary after members said YES
  *   reminder      a private nudge, sent without being asked (the risky one)
+ *   notice        news about the person's own circle (you were approved, someone paid you). Not asked for either, so it
+ *                 follows the reminder's rule about who may be reached, but it is not held to the reminder's small hourly limit
  */
-export type Kind = 'reply' | 'stop-confirm' | 'group' | 'digest' | 'reminder';
-export const PROACTIVE: Kind[] = ['reminder'];
+export type Kind = 'reply' | 'stop-confirm' | 'group' | 'digest' | 'reminder' | 'notice';
+export const PROACTIVE: Kind[] = ['reminder', 'notice'];
 
 export type Decision = { ok: true } | { ok: false; reason: 'opted_out' | 'no_recent_conversation' };
 
 /** Whether a message may be sent to a person right now. Groups are not people: pass null. */
 export function mayMessage(person: Person | null, kind: Kind, now: number, cfg: Pick<Config, 'REMINDER_WINDOW_DAYS'>): Decision {
   if (person?.consent === 'stopped' && kind !== 'stop-confirm') return { ok: false, reason: 'opted_out' };
-  if (kind === 'reminder') {
+  if (kind === 'reminder' || kind === 'notice') {
     const recent = person?.lastPrivateAt && now - person.lastPrivateAt <= cfg.REMINDER_WINDOW_DAYS * 86_400_000;
     if (!recent) return { ok: false, reason: 'no_recent_conversation' };
   }
@@ -33,5 +35,5 @@ export function withinRate(
 ): boolean {
   if (isGroup) return sentLastHour < cfg.MAX_PER_GROUP_PER_HOUR;
   // A person who is talking to the bot gets answers; only things the bot starts itself are held to the small limit.
-  return sentLastHour < (kind === 'reply' || kind === 'stop-confirm' ? cfg.MAX_REPLIES_PER_CHAT_PER_HOUR : cfg.MAX_PER_CHAT_PER_HOUR);
+  return sentLastHour < (kind === 'reply' || kind === 'stop-confirm' || kind === 'notice' ? cfg.MAX_REPLIES_PER_CHAT_PER_HOUR : cfg.MAX_PER_CHAT_PER_HOUR);
 }

@@ -23,6 +23,17 @@ export function SetupPanel() {
   const ready = g.status === 'ready';
   const isAdmin = !!api.me?.isAdmin;
   const pct = Math.min(100, Math.round((active / min) * 100));
+  const waiting = state.members.filter((m) => m.apiStatus === 'pending_approval').length;
+  const reading = state.members.filter((m) => m.apiStatus === 'pending_rules').length;
+  const reached = state.members.length > 1 || !!g.whatsappConnected || !!g.telegramConnected;
+  const steps: { title: string; body: string; done: boolean; href?: string; cta?: string }[] = [
+    { title: 'Create your circle', body: '', done: true },
+    { title: 'Bring your people in', body: 'Connect the WhatsApp or Telegram group your circle already uses, or send people an invite link one by one.', done: reached, href: '/admin/members', cta: 'Connect a group or invite people' },
+    { title: 'Approve the people who ask to join', body: waiting ? `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for you.` : 'People appear here once they tap the invite or say YES. Approve the ones you know.', done: reached && waiting === 0 && state.members.length >= min, href: '/admin/members', cta: waiting ? `Approve ${waiting} ${waiting === 1 ? 'person' : 'people'}` : 'See who has asked' },
+    { title: 'Everyone agrees to the rules', body: `${active} of at least ${min} have agreed.${reading ? ` ${reading} still ${reading === 1 ? 'has' : 'have'} to send RULES and then AGREE to the Fisusu bot. Remind them in your group.` : ''}`, done: ready },
+    { title: 'Start the circle', body: ready ? 'Everyone needed has agreed. Press “Start the circle” at the top of this page. Members are told, and the first payment becomes due.' : 'The button at the top of this page unlocks when enough people have agreed.', done: false },
+  ];
+  const stepNow = steps.findIndex((x) => !x.done) + 1;
 
   return (
     <>
@@ -51,9 +62,22 @@ export function SetupPanel() {
               ))}
             </TBody>
           </TableCard>
-          <Callout title="How people join">
-            Members join in three steps: they accept the invite, you approve them, then they accept the group rules.
-          </Callout>
+          <Card>
+            <h2 className="type-h3">Getting started</h2>
+            <p className="type-desc mt-1">Five steps to a running circle. You are on step {stepNow}.</p>
+            <ol className="mt-4 space-y-3">
+              {steps.map((st, i) => (
+                <li key={st.title} className="flex gap-3">
+                  <span aria-hidden="true" className={st.done ? 'grid size-6 shrink-0 place-items-center rounded-full bg-brand-700 text-xs font-medium text-white' : i + 1 === stepNow ? 'grid size-6 shrink-0 place-items-center rounded-full border border-brand-400 text-xs font-medium text-brand-ink' : 'grid size-6 shrink-0 place-items-center rounded-full border border-line-strong text-xs text-ink-subtle'}>{st.done ? '✓' : i + 1}</span>
+                  <div className="min-w-0">
+                    <p className={st.done ? 'type-cell text-ink-subtle line-through' : 'type-cell font-medium text-ink-strong'}>{st.title}<span className="sr-only">{st.done ? ' (done)' : ''}</span></p>
+                    {!st.done ? <p className="type-desc mt-0.5">{st.body}</p> : null}
+                    {!st.done && st.href && i + 1 === stepNow ? <div className="mt-2"><Button href={st.href}>{st.cta}</Button></div> : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Card>
         </div>
         <div className="space-y-6">
           {g.inviteCode ? <CopyField icon={<Ticket className="size-4" strokeWidth={1.5} />} label="Invite code" value={g.inviteCode} /> : null}

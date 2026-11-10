@@ -91,6 +91,43 @@ function YourNumber() {
   );
 }
 
+/** Connected mode: change your own password. Changing it signs every device out, including this one. */
+function YourPassword() {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const ready = current.length > 0 && next.length >= 8 && next !== current;
+  return (
+    <Card>
+      <h3 className="type-h3">Your password</h3>
+      <p className="type-desc mt-1">Changing it signs you out everywhere, so you will sign in again with the new one. Forgot it? Send RESET PASSWORD to the Fisusu number from your phone.</p>
+      <form
+        className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!ready || busy) return;
+          setBusy(true); setNote(null);
+          try {
+            await op('ChangePassword', { input: { current_password: current, new_password: next } });
+            setNote({ ok: true, text: 'Password changed. Taking you to sign in…' });
+            setTimeout(() => window.location.assign('/admin/sign-in'), 1500);
+          } catch (err) {
+            const m = err instanceof Error ? err.message : '';
+            setNote({ ok: false, text: /incorrect/i.test(m) ? 'Your current password is not right.' : m || 'Could not change it. Try again.' });
+            setBusy(false);
+          }
+        }}
+      >
+        <Field label="Current password" htmlFor="pw-current"><Input id="pw-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
+        <Field label="New password" htmlFor="pw-new" hint={next && next.length < 8 ? 'At least 8 characters.' : undefined}><Input id="pw-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
+        <Button type="submit" variant="primary" disabled={!ready || busy}>Change password</Button>
+      </form>
+      {note ? <p role="status" className={note.ok ? 'type-desc mt-3 !text-brand-ink' : 'type-desc mt-3 !text-test-fg'}>{note.text}</p> : null}
+    </Card>
+  );
+}
+
 const EDIT_FREQUENCIES: Frequency[] = ['weekly', 'biweekly', 'monthly'];
 
 function CircleDetails() {
@@ -215,6 +252,7 @@ export default function Settings() {
             <>
               <h2 className="type-h2 !mt-12">Your account</h2>
               <YourNumber />
+              <YourPassword />
             </>
           ) : null}
 

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
@@ -9,6 +10,30 @@ import { Logo } from '@/components/logo';
 import { Button, Card, Field, Input } from '@/components/ui';
 
 type Step = 'phone' | 'code' | 'totp';
+
+/** Forgotten password: no email needed. The bot sends a one-time link to the phone on the account. */
+function Forgot() {
+  const [open, setOpen] = useState(false);
+  const [c, setC] = useState<{ whatsapp: string | null; telegram: string | null } | null>(null);
+  useEffect(() => {
+    if (!open || c) return;
+    fetch('/api/public/contacts').then((r) => r.json()).then(setC).catch(() => setC({ whatsapp: null, telegram: null }));
+  }, [open, c]);
+  return (
+    <div className="mt-5 border-t border-line pt-4">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="type-desc font-medium !text-brand-ink underline underline-offset-2">Forgot your password?</button>
+      {open ? (
+        <div className="type-desc mt-3" role="status">
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>From the phone number on your account, send <strong>RESET PASSWORD</strong> to Fisusu{c?.whatsapp ? <> on <a className="text-brand-ink underline underline-offset-2" href={`https://wa.me/${c.whatsapp}?text=RESET%20PASSWORD`} target="_blank" rel="noopener noreferrer">WhatsApp</a></> : ''}{c?.whatsapp && c?.telegram ? ' or' : ''}{c?.telegram ? <> on <a className="text-brand-ink underline underline-offset-2" href={`https://t.me/${c.telegram}`} target="_blank" rel="noopener noreferrer">Telegram</a></> : ''}.</li>
+            <li>It replies with a link that works once, for 15 minutes.</li>
+            <li>Open the link and choose a new password.</li>
+          </ol>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function ApiSignIn() {
   const { api } = useAdmin();
@@ -47,7 +72,9 @@ function ApiSignIn() {
             {err ? <p role="alert" className="type-desc mt-4 !text-test-fg">{err}</p> : null}
             <Button type="submit" variant="primary" disabled={busy || identifier.trim().length < 3 || password.length < 1} className="mt-6 w-full">{busy ? 'Signing in…' : 'Sign in'}</Button>
           </form>
+          <Forgot />
         </Card>
+        <p className="type-desc mt-6 text-center">New to Fisusu? <Link className="font-medium text-brand-ink underline underline-offset-2" href="/admin/sign-up">Create your account</Link></p>
       </div>
     </main>
   );

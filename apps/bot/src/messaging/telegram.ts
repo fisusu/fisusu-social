@@ -19,6 +19,7 @@ export const MENU: string[][] = [
   ['Balance', 'Pay', 'I have paid'],
   ['Who is next', 'My turn', 'Schedule'],
   ['My payments', 'Circle', 'Help'],
+  ['Rules', 'Agree', 'Bank'],
 ];
 export const SHARE_NUMBER = 'Share my number';
 

@@ -73,7 +73,7 @@ export function createWebhookServer(opts: { bot: Bot; hmacKey: string; status: (
           if (path === '/internal/action') return send(200, await opts.admin.action(String(body.action ?? '')));
           if (path === '/internal/pairing-code') return send(200, await opts.admin.pairingCode(String(body.phone ?? '')));
           if (path === '/internal/unlink') return send(200, opts.admin.unlink(String(body.wa_group_id ?? '')));
-          if (path === '/internal/send') return send(200, opts.admin.send(String(body.phone ?? ''), String(body.text ?? '')));
+          if (path === '/internal/send') return send(200, opts.admin.send(String(body.phone ?? ''), String(body.text ?? ''), body.kind === 'notice' ? 'notice' : 'reminder'));
         }
       }
       return send(404, { error: 'not found' });

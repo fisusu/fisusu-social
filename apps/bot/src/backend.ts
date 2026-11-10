@@ -20,6 +20,8 @@ export interface BackendPort {
   confirmReceived(i: { waId: string; phone?: string; from?: string }): Promise<Said>;
   /** Which extra channels the platform owner has set up (today: the Telegram bot's token). */
   channelConfig(): Promise<Result<{ telegram: { token: string; username: string | null } | null }>>;
+  /** A one-time link to choose a new dashboard password, for the phone on the account. */
+  passwordLink(i: { waId: string; phone?: string }): Promise<Said>;
   /** Saves where this person wants to be paid. */
   saveBank(i: { waId: string; phone?: string; bank: string; number: string; name: string }): Promise<Said>;
   /** Where to pay this round: the receiver's details, shown only to someone who owes a payment. */
@@ -46,6 +48,7 @@ export class UnavailableBackend implements BackendPort {
   channelConfig = this.no;
   saveBank = this.no;
   payInfo = this.no;
+  passwordLink = this.no;
   agree = this.no;
   summary = this.no;
 }
@@ -101,6 +104,9 @@ export class MemoryBackend implements BackendPort {
   telegram: { token: string; username: string | null } | null = null;
   async channelConfig(): Promise<Result<{ telegram: { token: string; username: string | null } | null }>> {
     return { ok: true, telegram: this.telegram };
+  }
+  async passwordLink(i: { phone?: string }): Promise<Said> {
+    return i.phone && this.members.has(i.phone) ? { ok: true, text: 'Here is your link: https://app.example.test/admin/reset?code=abc' } : { ok: false, reason: 'no_account' };
   }
   readonly banks = new Map<string, { bank: string; number: string; name: string }>();
   async saveBank(i: { phone?: string; bank: string; number: string; name: string }) {
@@ -175,6 +181,7 @@ export class HttpBackend implements BackendPort {
   channelConfig = () => this.call<{ telegram: { token: string; username: string | null } | null }>('config', {});
   saveBank = (i: { waId: string; phone?: string; bank: string; number: string; name: string }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('bank', { phone, bank_name: i.bank, account_number: i.number, account_name: i.name }));
+  passwordLink = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('password-link', { phone }));
   payInfo = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('pay', { phone }));
   agree = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('agree', { phone }));
   summary = (i: { waId: string; phone?: string; what: Question }) =>

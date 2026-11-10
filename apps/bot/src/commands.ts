@@ -11,7 +11,7 @@ export type Command =
   | { kind: 'connecthelp' }
   /** "JOIN K7M2Q9": asks to join a circle from an invite link an admin shared. */
   | { kind: 'joincode'; code: string }
-  | { kind: 'yes' | 'no' | 'stop' | 'paid' | 'balance' | 'turn' | 'status' | 'next' | 'history' | 'schedule' | 'circle' | 'paidme' | 'owing' | 'rules' | 'agree' | 'pay' | 'bankhelp' | 'help' | 'unknown' };
+  | { kind: 'yes' | 'no' | 'stop' | 'paid' | 'balance' | 'turn' | 'status' | 'next' | 'history' | 'schedule' | 'circle' | 'paidme' | 'owing' | 'rules' | 'agree' | 'pay' | 'bankhelp' | 'resetpw' | 'help' | 'unknown' };
 
 const FILLER = new Set(['o', 'oh', 'abeg', 'please', 'pls', 'plz', 'na', 'sha', 'ma', 'sir']);
 
@@ -46,6 +46,7 @@ const TABLE: [Exclude<Command['kind'], 'connect' | 'unknown'>, RegExp][] = [
   ['circle', /^(circle|my circle|my group|about the circle|circle info)$/],
   ['pay', /^(pay|how do i pay|where do i pay|where to pay|who do i pay|account details|payment details)$/],
   ['bankhelp', /^(bank|my bank|bank details|add bank|add my bank|add account|my account|account number)$/],
+  ['resetpw', /^(reset password|reset my password|forgot password|forgot my password|i forgot my password|new password|password)$/],
   ['help', /^(help|menu|hi|hello|hey|start|commands)$/],
 ];
 
