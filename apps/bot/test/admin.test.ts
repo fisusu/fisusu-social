@@ -100,6 +100,22 @@ describe('AdminApi', () => {
   });
 });
 
+describe('linking a phone with a code', () => {
+  it('asks WhatsApp for a code for the given number', async () => {
+    const { admin, gateway } = setup({ status: 'SCAN_QR_CODE' });
+    const asked: string[] = [];
+    (gateway as unknown as { requestPairingCode: (p: string) => Promise<string> }).requestPairingCode = async (p) => { asked.push(p); return 'ABCD1234'; };
+    expect(await admin.pairingCode('+234 912 460 4911')).toEqual({ ok: true, code: 'ABCD1234' });
+    expect(asked).toEqual(['2349124604911']);
+    expect(await admin.pairingCode('12')).toEqual({ ok: false, reason: 'bad_number' });
+  });
+  it('reports a failure instead of crashing', async () => {
+    const { admin, gateway } = setup();
+    (gateway as unknown as { requestPairingCode: () => Promise<string> }).requestPairingCode = async () => { throw new Error('The WhatsApp session is WORKING, not waiting for a phone'); };
+    expect(await admin.pairingCode('2349124604911')).toEqual({ ok: false, reason: 'The WhatsApp session is WORKING, not waiting for a phone' });
+  });
+});
+
 describe('forgetting a WhatsApp group', () => {
   it('stops treating the group as connected, so its messages are ignored again', async () => {
     const { admin, h } = setup();

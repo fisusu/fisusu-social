@@ -68,6 +68,17 @@ export class AdminApi {
     }
   }
 
+  /** An 8-character code to type on the phone instead of scanning a QR code. */
+  async pairingCode(phone: string): Promise<{ ok: true; code: string } | { ok: false; reason: string }> {
+    const digits = phone.replace(/\D/g, '');
+    if (!/^[0-9]{8,15}$/.test(digits)) return { ok: false, reason: 'bad_number' };
+    try {
+      return { ok: true, code: await this.d.gateway.requestPairingCode(digits) };
+    } catch (e) {
+      return { ok: false, reason: e instanceof Error ? e.message.slice(0, 160) : 'failed' };
+    }
+  }
+
   /** The API disconnected a circle from this WhatsApp group: stop treating it as connected. */
   unlink(waGroupId: string): { ok: true } {
     this.d.store.unlink(waGroupId);

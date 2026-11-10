@@ -93,6 +93,30 @@ describe('WahaProvider', () => {
     expect(seen.filter((s) => s.url === '/api/default/groups')).toHaveLength(1); // the group list is fetched once, then kept for a minute
   });
 
+  it('starts a failed session, waits for it to be ready, then asks for a pairing code', async () => {
+    let status = 'FAILED';
+    reply.routes = {
+      '/api/sessions/default': { status: 200, body: { status } },
+      '/api/sessions/default/stop': { status: 200, body: {} },
+      '/api/sessions/default/start': { status: 200, body: {} },
+      '/api/default/auth/request-code': { status: 200, body: { code: 'WXYZ-1234' } },
+    };
+    const w = waha();
+    // After the start call the session reports it is waiting for a scan.
+    let polls = 0;
+    const origCall = w.sessionInfo.bind(w);
+    w.sessionInfo = async () => (polls++ === 0 ? origCall() : { status: 'SCAN_QR_CODE' });
+    status = 'SCAN_QR_CODE';
+    expect(await w.requestPairingCode('+234 912 460 4911', async () => undefined)).toBe('WXYZ-1234');
+    expect(seen.map((s) => s.url)).toEqual(['/api/sessions/default', '/api/sessions/default/stop', '/api/sessions/default/start', '/api/default/auth/request-code']);
+    expect(seen.at(-1)!.body).toEqual({ phoneNumber: '2349124604911' });
+  });
+
+  it('refuses to ask for a code when the session cannot be made ready', async () => {
+    reply.routes = { '/api/sessions/default': { status: 200, body: { status: 'WORKING' } } };
+    await expect(waha().requestPairingCode('2349124604911', async () => undefined)).rejects.toThrow(/WORKING, not waiting/);
+  });
+
   it('reports the session status', async () => {
     reply.body = { name: 'default', status: 'WORKING' };
     expect(await waha().status()).toEqual({ status: 'WORKING' });

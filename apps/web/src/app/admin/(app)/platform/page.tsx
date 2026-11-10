@@ -319,6 +319,51 @@ function AccountsTab() {
   );
 }
 
+/** Link a phone with an 8-character code instead of scanning a QR code. */
+function CodeLink() {
+  const [phone, setPhone] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const valid = /^\+?[1-9][0-9]{7,14}$/.test(phone.replace(/[\s\-()]/g, ''));
+  const ask = async () => {
+    setBusy(true); setError(''); setCode(null);
+    try {
+      const r = await op<{ PlatformBotPairingCode: { ok: boolean; code: string | null; reason: string | null } }>('PlatformBotPairingCode', { phone: phone.replace(/[\s\-()]/g, '') });
+      if (r.PlatformBotPairingCode.ok && r.PlatformBotPairingCode.code) setCode(r.PlatformBotPairingCode.code);
+      else setError(r.PlatformBotPairingCode.reason ?? 'WhatsApp did not give a code. Try again.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not get a code. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-6 border-t border-line pt-5">
+      <h3 className="type-cell font-medium text-ink-strong">Or link with a code</h3>
+      <p className="type-desc mt-1">No camera needed. Enter the number of the phone you are pairing, get a code, and type it on that phone. This also starts the session if it has stopped.</p>
+      {code ? (
+        <div className="mt-4 rounded-lg border border-line bg-canvas p-4" role="status">
+          <p className="type-code text-3xl tracking-widest text-ink-strong">{code}</p>
+          <ol className="type-desc mt-3 list-decimal space-y-1 pl-5">
+            <li>On that phone, open WhatsApp, then Settings, then Linked devices.</li>
+            <li>Tap Link a device, then <strong>Link with phone number instead</strong>.</li>
+            <li>Type the code above. It runs out in a few minutes.</li>
+          </ol>
+          <div className="mt-3 flex gap-3"><Button onClick={() => void ask()} disabled={busy}>Get a new code</Button><Button onClick={() => setCode(null)}>Done</Button></div>
+        </div>
+      ) : (
+        <form className="mt-4 grid gap-3 md:grid-cols-[1fr_auto] md:items-end" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) void ask(); }}>
+          <Field label="Number of the phone to link" htmlFor="pc-phone" hint={error || (phone && !valid ? 'Enter it with the country code, for example +234 801 234 5678.' : undefined)}>
+            <Input id="pc-phone" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234 801 234 5678" />
+          </Field>
+          <Button type="submit" variant="primary" disabled={!valid || busy}>{busy ? 'Getting a code…' : 'Get a code'}</Button>
+        </form>
+      )}
+    </div>
+  );
+}
+
 export default function Platform() {
   const { api } = useAdmin();
   const [allowed, setAllowed] = useState<boolean | null>(null);
@@ -437,6 +482,7 @@ export default function Platform() {
               <div className="mt-4 grid place-items-center rounded-lg border border-line bg-white p-4">
                 {qr ? <img alt="WhatsApp pairing code" width={260} height={260} src={`data:image/png;base64,${qr}`} /> : <p className="type-desc !text-black" role="status">Getting a new code…</p>}
               </div>
+              <CodeLink />
             </>
           ) : confirmRepair ? (
             <>
@@ -450,6 +496,7 @@ export default function Platform() {
             <>
               <p className="type-desc mt-1">Use this to move the bot to a different phone number, or if WhatsApp has unlinked it. You will scan a code on the phone.</p>
               <div className="mt-4"><Button disabled={busy || !s} onClick={() => setConfirmRepair(true)}>Re-pair this number…</Button></div>
+              {s && s.whatsapp !== 'WORKING' ? <CodeLink /> : null}
             </>
           )}
         </Card>

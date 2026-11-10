@@ -142,6 +142,29 @@ export class WahaProvider implements MessagingProvider {
     await this.call('POST', `/api/sessions/${encodeURIComponent(this.session)}/logout`);
   }
 
+  /**
+   * Links a phone with the 8-character code WhatsApp shows ("Link with phone number instead"), as an alternative to the
+   * QR code. The session must be waiting to be paired, so a stopped or failed one is started first.
+   */
+  async requestPairingCode(phone: string, wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<string> {
+    let info = await this.sessionInfo();
+    if (info.status !== 'SCAN_QR_CODE') {
+      if (['FAILED', 'STOPPED', 'NOT_CREATED'].includes(info.status)) {
+        await this.stopSession().catch(() => undefined);
+        await this.startSession();
+      }
+      for (let i = 0; i < 20 && info.status !== 'SCAN_QR_CODE'; i++) {
+        await wait(1000);
+        info = await this.sessionInfo();
+      }
+    }
+    if (info.status !== 'SCAN_QR_CODE') throw new ProviderError(`The WhatsApp session is ${info.status}, not waiting for a phone`, 409);
+    const digits = phone.replace(/\D/g, '');
+    const r = await this.call<{ code?: string }>('POST', `/api/${encodeURIComponent(this.session)}/auth/request-code`, { phoneNumber: digits });
+    if (!r.code) throw new ProviderError('WhatsApp did not give a code', 502);
+    return r.code;
+  }
+
   /** The pairing QR code as a PNG, only while the session waits for a scan. */
   async qrPng(): Promise<Buffer | null> {
     try {

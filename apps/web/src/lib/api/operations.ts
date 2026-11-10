@@ -44,6 +44,7 @@ export const OPERATIONS = {
   PlatformSwitches: `query { PlatformSwitches { key label description enabled reason changed_at changed_by } }`,
   SetPlatformSwitch: `mutation($key: String!, $enabled: Boolean!, $reason: String) { SetPlatformSwitch(key: $key, enabled: $enabled, reason: $reason) { key enabled reason changed_at changed_by } }`,
   PlatformBotQr: `query { PlatformBotQr { status image } }`,
+  PlatformBotPairingCode: `mutation($phone: String!) { PlatformBotPairingCode(phone: $phone) { ok code reason } }`,
   PlatformBotAction: `mutation($action: String!) { PlatformBotAction(action: $action) { ok reason } }`,
   MessageMember: `mutation($group: ID!, $member: ID!, $text: String!) { MessageMember(group_id: $group, member_id: $member, text: $text) { ok reason } }`,
   InviteMembers: `mutation($input: InviteMembersInput!) { InviteMembers(input: $input) { id invitee_phone invitee_email status invite_code } }`,
