@@ -18,6 +18,8 @@ export interface BackendPort {
   joinByCode(i: { code: string; waId: string; phone?: string; name?: string }): Promise<Result<{ name: string }>>;
   reportPaid(i: { waId: string; phone?: string }): Promise<Said>;
   confirmReceived(i: { waId: string; phone?: string; from?: string }): Promise<Said>;
+  /** Which extra channels the platform owner has set up (today: the Telegram bot's token). */
+  channelConfig(): Promise<Result<{ telegram: { token: string; username: string | null } | null }>>;
   /** Saves where this person wants to be paid. */
   saveBank(i: { waId: string; phone?: string; bank: string; number: string; name: string }): Promise<Said>;
   /** Where to pay this round: the receiver's details, shown only to someone who owes a payment. */
@@ -41,6 +43,7 @@ export class UnavailableBackend implements BackendPort {
   confirmReceived = this.no;
   rules = this.no;
   verify = this.no;
+  channelConfig = this.no;
   saveBank = this.no;
   payInfo = this.no;
   agree = this.no;
@@ -94,6 +97,10 @@ export class MemoryBackend implements BackendPort {
   }
   async verify(i: { phone?: string; code: string }) {
     return i.code === '123456' && i.phone ? { ok: true as const, text: 'Done.' } : { ok: false as const, reason: 'wrong_code' };
+  }
+  telegram: { token: string; username: string | null } | null = null;
+  async channelConfig(): Promise<Result<{ telegram: { token: string; username: string | null } | null }>> {
+    return { ok: true, telegram: this.telegram };
   }
   readonly banks = new Map<string, { bank: string; number: string; name: string }>();
   async saveBank(i: { phone?: string; bank: string; number: string; name: string }) {
@@ -165,6 +172,7 @@ export class HttpBackend implements BackendPort {
   rules = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('rules', { phone }));
   verify = (i: { waId: string; phone?: string; code: string }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('verify', { phone, code: i.code }));
+  channelConfig = () => this.call<{ telegram: { token: string; username: string | null } | null }>('config', {});
   saveBank = (i: { waId: string; phone?: string; bank: string; number: string; name: string }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('bank', { phone, bank_name: i.bank, account_number: i.number, account_name: i.name }));
   payInfo = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('pay', { phone }));

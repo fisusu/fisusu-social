@@ -22,16 +22,19 @@ export default function Members() {
   const [phone, setPhone] = useState('');
   // Connected mode: the bot cannot message strangers, so the admin sends the invite from their own WhatsApp.
   const [botNumber, setBotNumber] = useState<string | null>(null);
+  const [tgBot, setTgBot] = useState<string | null>(null);
   const [shareFor, setShareFor] = useState<{ name: string; phone: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   useEffect(() => {
     if (!api) return;
     op<{ WhatsappBotNumber: string | null }>('WhatsappBotNumber').then((r) => setBotNumber(r.WhatsappBotNumber)).catch(() => undefined);
+    op<{ TelegramBotUsername: string | null }>('TelegramBotUsername').then((r) => setTgBot(r.TelegramBotUsername)).catch(() => undefined);
   }, [api]);
   const code = state.group.inviteCode;
   const joinLink = botNumber && code ? `https://wa.me/${botNumber}?text=${encodeURIComponent(`JOIN ${code}`)}` : null;
-  const inviteText = (who?: string) => `${who ? `Hi ${who.split(' ')[0]}, ` : ''}I would like you to join our savings circle “${state.group.name}” on Fisusu. Tap this link and press send, and I will approve you: ${joinLink}`;
+  const tgLink = tgBot && code ? `https://t.me/${tgBot}?start=JOIN_${code}` : null;
+  const inviteText = (who?: string) => `${who ? `Hi ${who.split(' ')[0]}, ` : ''}I would like you to join our savings circle “${state.group.name}” on Fisusu. Tap this link and press send, and I will approve you: ${joinLink}${tgLink ? `\n\nPrefer Telegram? Use this one instead: ${tgLink}` : ''}`;
   const phoneOk = /^\+?[0-9]{8,15}$/.test(phone.replace(/[\s\-()]/g, ''));
   const active = state.members.filter((m) => m.status === 'active').length;
   const rows = [...state.members]
@@ -89,7 +92,8 @@ export default function Members() {
 
       {api && joinLink ? (
         <div className="mb-6">
-          <CopyField icon={<Link2 className="size-4" strokeWidth={1.5} />} label="Invite link for anyone" value={joinLink} />
+          <CopyField icon={<Link2 className="size-4" strokeWidth={1.5} />} label="Invite link for anyone (WhatsApp)" value={joinLink} />
+          {tgLink ? <div className="mt-3"><CopyField icon={<Link2 className="size-4" strokeWidth={1.5} />} label="Invite link for anyone (Telegram)" value={tgLink} /></div> : null}
           <p className="type-small mt-2">Anyone who taps it and sends the message asks to join. You still approve each person.</p>
         </div>
       ) : null}

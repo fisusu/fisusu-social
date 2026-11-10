@@ -3,6 +3,7 @@ import { parseCommand, type Command } from './commands.js';
 import type { Config } from './config.js';
 import { copy } from './copy.js';
 import { parseChatId } from './messaging/ids.js';
+import { isTelegramId } from './messaging/telegram.js';
 import type { MessagingProvider } from './messaging/types.js';
 import type { Sender } from './sender.js';
 import type { Store } from './store.js';
@@ -61,10 +62,27 @@ export class Bot {
     }
   }
 
+  /** A message from any channel, already in the bot's own shape (Telegram uses this). Never throws. */
+  async handleInbound(m: Inbound): Promise<void> {
+    try {
+      await this.onMessage(m);
+    } catch (e) {
+      this.log(`ERROR handling a message: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  /** Invite codes waiting for someone on Telegram to share their number first. Kept in memory: a restart only means they tap the link again. */
+  private readonly pendingJoins = new Map<string, string>();
+  takePendingJoin(id: string): string | undefined {
+    const code = this.pendingJoins.get(id);
+    this.pendingJoins.delete(id);
+    return code;
+  }
+
   private async onMessage(m: Inbound, envId?: string): Promise<void> {
     const now = this.now();
     // Operational log lines never contain numbers, names or message text: only what kind of thing arrived.
-    const sender = m.senderId.includes('@') ? m.senderId.split('@')[1] : 'none';
+    const sender = isTelegramId(m.senderId) ? 'telegram' : m.senderId.includes('@') ? m.senderId.split('@')[1] : 'none';
     if (m.fromMe) return;
     if (m.chatKind !== 'person' && m.chatKind !== 'hidden' && m.chatKind !== 'group') return this.log(`inbound ignored: chat=${m.chatKind}`);
     if (!this.d.store.firstTimeSeen(m.id || envId || '', now)) return this.log('inbound ignored: already handled');
@@ -183,6 +201,12 @@ export class Bot {
     const { store, backend } = this.d;
     const who = { waId: m.senderId, phone: m.senderPhone };
     const reply = (text: string, kind: 'reply' | 'stop-confirm' = 'reply', dedupeKey?: string) => this.say(m.chatId, text, { replyTo: m.id, kind, dedupeKey });
+
+    // Telegram does not show a bot anyone's number. Ask for it (a button appears with the message) before anything that needs to know who is asking.
+    if (isTelegramId(m.senderId) && !m.senderPhone && NEEDS_PHONE.has(cmd.kind)) {
+      if (cmd.kind === 'joincode') this.pendingJoins.set(m.senderId, cmd.code);
+      return reply(copy.shareNumber());
+    }
 
     switch (cmd.kind) {
       case 'stop':

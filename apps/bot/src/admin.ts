@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { Config } from './config.js';
+import type { TelegramGateway } from './messaging/telegram.js';
 import type { WahaProvider } from './messaging/waha.js';
 import type { Sender } from './sender.js';
 import type { Store } from './store.js';
@@ -20,7 +21,7 @@ export type SendResult = { ok: true } | { ok: false; reason: 'not_reachable' | '
 /** What the platform admin (via the API) may do with the bot. Reached only through the token-protected /internal routes. */
 export class AdminApi {
   constructor(
-    private readonly d: { store: Store; sender: Sender; gateway: WahaProvider; cfg: Config; alerts: AlertLog; botStatus: () => string; now?: () => number },
+    private readonly d: { store: Store; sender: Sender; gateway: WahaProvider; telegram?: TelegramGateway; cfg: Config; alerts: AlertLog; botStatus: () => string; now?: () => number },
   ) {}
   private now = () => (this.d.now ?? Date.now)();
 
@@ -40,6 +41,9 @@ export class AdminApi {
       bot: this.d.botStatus(),
       paused: sender.paused,
       restrictedUntil: sender.restrictedUntil > now ? new Date(sender.restrictedUntil).toISOString() : null,
+      telegram: this.d.telegram
+        ? { configured: this.d.telegram.configured, username: this.d.telegram.username, error: this.d.telegram.lastError, lastOkAt: this.d.telegram.lastOkAt ? new Date(this.d.telegram.lastOkAt).toISOString() : null }
+        : { configured: false, username: null, error: null, lastOkAt: null },
       ...store.stats(now),
       alerts: alerts.lines.map((a) => ({ at: new Date(a.at).toISOString(), text: a.text })),
     };

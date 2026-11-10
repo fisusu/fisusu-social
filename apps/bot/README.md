@@ -7,6 +7,10 @@ pnpm --filter @fisusu-social/bot test      # 60 tests, no WhatsApp needed
 pnpm --filter @fisusu-social/bot dev       # needs the variables below and a running WAHA
 ```
 
+## Telegram
+
+A second channel in the same bot. The platform owner pastes the @BotFather token under Platform > Channels; the bot asks the API for it every minute (`/bot/config`) and long-polls Telegram, so nothing new is exposed to the internet. Telegram does not show a bot anyone's number, so a person first presses "Share my number" (only their own contact is accepted). After that every command works as on WhatsApp, with a button menu. Invite links look like `https://t.me/<bot>?start=JOIN_<code>`. Private chats only for now.
+
 ## How it behaves
 
 - **Replies, never starts.** It answers people who message it. Private reminders only go to someone who has written to the bot in the last 30 days.

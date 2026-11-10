@@ -1,0 +1,103 @@
+import { ProviderError } from './types.js';
+
+/** A chat on Telegram is written `tg:<id>` everywhere in the bot, so it can never be mistaken for a WhatsApp id. */
+export const TG = 'tg:';
+export const isTelegramId = (id: string): boolean => id.startsWith(TG);
+
+export interface TgUser { id: number; first_name?: string; last_name?: string; is_bot?: boolean }
+export interface TgMessage {
+  message_id: number;
+  from?: TgUser;
+  chat: { id: number; type: string };
+  text?: string;
+  contact?: { phone_number: string; user_id?: number };
+}
+export interface TgUpdate { update_id: number; message?: TgMessage }
+
+/** The buttons under the message box. Each one sends its label as a message, which the bot reads like typed text. */
+export const MENU: string[][] = [
+  ['Balance', 'Pay', 'I have paid'],
+  ['Who is next', 'My turn', 'Schedule'],
+  ['My payments', 'Circle', 'Help'],
+];
+export const SHARE_NUMBER = 'Share my number';
+
+/**
+ * Telegram's official Bot API (https://core.telegram.org/bots/api). The token comes from the platform owner and can
+ * change or be removed while the bot runs, so it is set with `configure`, not in the constructor.
+ */
+export class TelegramGateway {
+  private token: string | null = null;
+  username: string | null = null;
+  /** The last thing that went wrong talking to Telegram, for the platform health page. */
+  lastError: string | null = null;
+  lastOkAt = 0;
+
+  constructor(
+    /** Whether we already know this person's phone number: decides which buttons to show. */
+    private readonly knowsPhone: (chatId: string) => boolean,
+    private readonly fetchImpl: typeof fetch = fetch,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  get configured(): boolean {
+    return this.token !== null;
+  }
+
+  configure(token: string | null, username: string | null = null): void {
+    this.token = token && token.length > 20 ? token : null;
+    this.username = this.token ? username : null;
+    if (!this.token) this.lastError = null;
+  }
+
+  async call<T>(method: string, body: Record<string, unknown> = {}, timeoutMs = 20_000): Promise<T> {
+    if (!this.token) throw new ProviderError('Telegram is not set up', 0);
+    let res: Response;
+    try {
+      res = await this.fetchImpl(`https://api.telegram.org/bot${this.token}/${method}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (e) {
+      // Never put the URL in an error: it contains the token.
+      this.lastError = 'Telegram is unreachable';
+      throw new ProviderError(`Telegram is unreachable: ${e instanceof Error ? e.name : 'error'}`, 0, false, true);
+    }
+    const json = (await res.json().catch(() => null)) as { ok?: boolean; result?: T; description?: string; error_code?: number } | null;
+    if (!res.ok || !json?.ok) {
+      this.lastError = `Telegram said ${res.status}: ${String(json?.description ?? 'no reason given').slice(0, 120)}`;
+      throw new ProviderError(`Telegram ${method} failed with ${res.status}: ${String(json?.description ?? '').slice(0, 120)}`, res.status, false, res.status >= 500 || res.status === 429);
+    }
+    this.lastError = null;
+    this.lastOkAt = this.now();
+    return json.result as T;
+  }
+
+  /** Long polling: waits up to `waitSeconds` for new messages. */
+  getUpdates(offset: number, waitSeconds = 25): Promise<TgUpdate[]> {
+    return this.call<TgUpdate[]>('getUpdates', { offset, timeout: waitSeconds, allowed_updates: ['message'] }, (waitSeconds + 10) * 1000);
+  }
+
+  async sendText(chatId: string, text: string): Promise<{ id?: string }> {
+    const known = this.knowsPhone(chatId);
+    const r = await this.call<{ message_id?: number }>('sendMessage', {
+      chat_id: Number(chatId.slice(TG.length)),
+      // Our texts use WhatsApp's *bold*. Sent as plain text here, so a name with an underscore can never break the message.
+      text: text.replace(/\*([^*\n]+)\*/g, '$1'),
+      reply_markup: known
+        ? { keyboard: MENU.map((row) => row.map((t) => ({ text: t }))), resize_keyboard: true, is_persistent: true }
+        : { keyboard: [[{ text: SHARE_NUMBER, request_contact: true }]], resize_keyboard: true, one_time_keyboard: true },
+    });
+    return { id: r.message_id !== undefined ? String(r.message_id) : undefined };
+  }
+
+  async setTyping(chatId: string): Promise<void> {
+    try {
+      await this.call('sendChatAction', { chat_id: Number(chatId.slice(TG.length)), action: 'typing' });
+    } catch {
+      /* cosmetic */
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import type { Config } from './config.js';
 import { isGroupId } from './messaging/ids.js';
+import { isTelegramId } from './messaging/telegram.js';
 import { ProviderError, type MessagingProvider } from './messaging/types.js';
 import { HOUR, mayMessage, PROACTIVE, withinRate, type Kind } from './policy.js';
 import type { Store } from './store.js';
@@ -74,12 +75,17 @@ export class Sender {
       }
 
       try {
-        if (row.replyTo) await this.provider.sendSeen(row.chatId, [row.replyTo]);
-        await this.provider.setTyping(row.chatId, true);
-        const span = Math.max(0, this.cfg.REPLY_DELAY_MAX_MS - this.cfg.REPLY_DELAY_MIN_MS);
-        await this.clock.sleep(this.cfg.REPLY_DELAY_MIN_MS + Math.floor(this.clock.random() * span));
-        await this.provider.setTyping(row.chatId, false);
-        await this.provider.sendText(row.chatId, row.text, { replyTo: row.replyTo ?? undefined });
+        if (isTelegramId(row.chatId)) {
+          // Telegram is an official bot channel: no need to act like a person typing, so answer straight away.
+          await this.provider.sendText(row.chatId, row.text);
+        } else {
+          if (row.replyTo) await this.provider.sendSeen(row.chatId, [row.replyTo]);
+          await this.provider.setTyping(row.chatId, true);
+          const span = Math.max(0, this.cfg.REPLY_DELAY_MAX_MS - this.cfg.REPLY_DELAY_MIN_MS);
+          await this.clock.sleep(this.cfg.REPLY_DELAY_MIN_MS + Math.floor(this.clock.random() * span));
+          await this.provider.setTyping(row.chatId, false);
+          await this.provider.sendText(row.chatId, row.text, { replyTo: row.replyTo ?? undefined });
+        }
         this.store.markSent(row.id, row.chatId, this.clock.now());
         out.sent++;
       } catch (e) {

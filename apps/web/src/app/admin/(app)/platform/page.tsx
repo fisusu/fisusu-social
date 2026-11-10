@@ -23,8 +23,8 @@ function StateBadge({ status }: { status: string }) {
   return <Badge variant="warn">{text}</Badge>;
 }
 
-type Tab = 'health' | 'bot' | 'circles' | 'accounts' | 'activity' | 'switches';
-const SUBTITLE: Record<Tab, string> = { health: 'Is everything working?', bot: 'The WhatsApp bot and the number it runs on', circles: 'Every circle on Fisusu', accounts: 'Everyone with a Fisusu account', activity: 'Who did what, and when', switches: 'Turn parts of Fisusu on or off' };
+type Tab = 'health' | 'bot' | 'channels' | 'circles' | 'accounts' | 'activity' | 'switches';
+const SUBTITLE: Record<Tab, string> = { health: 'Is everything working?', bot: 'The WhatsApp bot and the number it runs on', circles: 'Every circle on Fisusu', accounts: 'Everyone with a Fisusu account', activity: 'Who did what, and when', switches: 'Turn parts of Fisusu on or off', channels: 'The apps members can reach Fisusu on' };
 
 interface CircleRow {
   id: string; name: string; status: string; currency: string; contribution_amount: number; frequency: string; members: number; waiting: number;
@@ -101,6 +101,97 @@ interface Check { name: string; status: 'ok' | 'warn' | 'down'; detail: string; 
 interface HealthData { overall: 'ok' | 'warn' | 'down'; checked_at: string; checks: Check[] }
 
 /** Is each part working? Looks again every 10 seconds. */
+interface Channels { whatsapp_number_hint: string | null; telegram_configured: boolean; telegram_username: string | null; telegram_set_at: string | null; telegram_enabled: boolean }
+
+/** WhatsApp and Telegram. The Telegram bot's token is typed here once, checked with Telegram, stored encrypted, and never shown again. */
+function ChannelsTab() {
+  const [c, setC] = useState<Channels | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [replacing, setReplacing] = useState(false);
+  useEffect(() => { op<{ PlatformChannels: Channels }>('PlatformChannels').then((r) => setC(r.PlatformChannels)).catch(() => setFailed(true)); }, []);
+
+  const save = async () => {
+    setBusy(true); setNote(null);
+    try {
+      const r = await op<{ SetTelegramToken: Channels }>('SetTelegramToken', { token: token.trim() });
+      setC((old) => ({ ...(old as Channels), ...r.SetTelegramToken }));
+      setToken(''); setReplacing(false);
+      setNote({ ok: true, text: `Connected as @${r.SetTelegramToken.telegram_username}. The bot starts listening within a minute.` });
+    } catch (e) {
+      setNote({ ok: false, text: e instanceof Error ? e.message : 'That did not work.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    if (!window.confirm('Remove the Telegram bot? It stops answering on Telegram within a minute. Members and their records are not affected.')) return;
+    setBusy(true); setNote(null);
+    try {
+      const r = await op<{ RemoveTelegramToken: Channels }>('RemoveTelegramToken');
+      setC((old) => ({ ...(old as Channels), ...r.RemoveTelegramToken }));
+      setNote({ ok: true, text: 'Removed.' });
+    } catch (e) {
+      setNote({ ok: false, text: e instanceof Error ? e.message : 'That did not work.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (failed) return <Callout title="Could not load the channels">Try again in a moment.</Callout>;
+  if (!c) return <p className="type-desc" role="status">Loading…</p>;
+  const form = (
+    <form className="mt-4 grid gap-3 md:grid-cols-[1fr_auto] md:items-end" onSubmit={(e) => { e.preventDefault(); if (token.trim().length > 20 && !busy) void save(); }}>
+      <Field label="Bot token from @BotFather" htmlFor="tg-token" hint="It looks like 123456789:AA… It is checked with Telegram, stored encrypted, and never shown again.">
+        <Input id="tg-token" type="password" autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} placeholder="123456789:AA…" />
+      </Field>
+      <Button type="submit" variant="primary" disabled={busy || token.trim().length <= 20}>{busy ? 'Checking…' : 'Save'}</Button>
+    </form>
+  );
+  return (
+    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <Card>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="type-h3">Telegram</h2>
+          {c.telegram_configured ? (c.telegram_enabled ? <Badge variant="on">On</Badge> : <Badge variant="warn">Switched off</Badge>) : <Badge variant="off">Not set up</Badge>}
+        </div>
+        {c.telegram_configured ? (
+          <>
+            <p className="type-desc mt-2">Answering as <a className="font-medium text-brand-ink underline underline-offset-2" href={`https://t.me/${c.telegram_username}`} target="_blank" rel="noopener noreferrer">@{c.telegram_username}</a>{c.telegram_set_at ? `, set up ${new Date(c.telegram_set_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : ''}.{c.telegram_enabled ? '' : ' It is switched off under Switches, so it is not listening.'}</p>
+            {replacing ? form : (
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Button disabled={busy} onClick={() => setReplacing(true)}>Replace the token</Button>
+                <Button disabled={busy} onClick={() => void remove()}>Remove</Button>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="type-desc mt-2">Let members use Fisusu on Telegram as well, with buttons to tap. It is free and official.</p>
+            <ol className="type-desc mt-3 list-decimal space-y-1 pl-5">
+              <li>In Telegram, open a chat with <strong>@BotFather</strong> and send <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">/newbot</span>.</li>
+              <li>Give it a name (Fisusu) and a username ending in “bot”.</li>
+              <li>Copy the token it gives you and paste it here.</li>
+            </ol>
+            {form}
+          </>
+        )}
+        {note ? <p role="status" className={note.ok ? 'type-desc mt-3 !text-brand-ink' : 'type-desc mt-3 !text-test-fg'}>{note.text}</p> : null}
+      </Card>
+      <Card>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="type-h3">WhatsApp</h2>
+          {c.whatsapp_number_hint ? <Badge variant="on">On</Badge> : <Badge variant="off">No number</Badge>}
+        </div>
+        <p className="type-desc mt-2">{c.whatsapp_number_hint ? `Running on the number ending ${c.whatsapp_number_hint.replace('…', '')}.` : 'No number is set yet.'} Pairing, pausing and restarting are under the WhatsApp bot tab.</p>
+        <p className="type-small mt-3">A member can use either app, or both: Fisusu answers in whichever one they wrote from.</p>
+      </Card>
+    </div>
+  );
+}
+
 interface Sw { key: string; label: string; description: string; enabled: boolean; reason: string | null; changed_at: string | null; changed_by: string | null }
 
 /** The owner's on/off switches. They act on the server, within seconds, and only stop new things starting. */
@@ -433,9 +524,10 @@ export default function Platform() {
         {s && tab === 'bot' ? <StateBadge status={s.whatsapp} /> : null}
       </PageHeader>
       <div className="mb-6">
-        <SegmentedControl<Tab> label="Platform section" value={tab} onChange={setTab} options={[{ value: 'health', label: 'Health' }, { value: 'bot', label: 'WhatsApp bot' }, { value: 'circles', label: 'Circles' }, { value: 'accounts', label: 'Accounts' }, { value: 'activity', label: 'Activity' }, { value: 'switches', label: 'Switches' }]} />
+        <SegmentedControl<Tab> label="Platform section" value={tab} onChange={setTab} options={[{ value: 'health', label: 'Health' }, { value: 'bot', label: 'WhatsApp bot' }, { value: 'channels', label: 'Channels' }, { value: 'circles', label: 'Circles' }, { value: 'accounts', label: 'Accounts' }, { value: 'activity', label: 'Activity' }, { value: 'switches', label: 'Switches' }]} />
       </div>
       {tab === 'health' ? <HealthTab /> : null}
+      {tab === 'channels' ? <ChannelsTab /> : null}
       {tab === 'circles' ? <CirclesTab /> : null}
       {tab === 'accounts' ? <AccountsTab /> : null}
       {tab === 'activity' ? <ActivityTab /> : null}
