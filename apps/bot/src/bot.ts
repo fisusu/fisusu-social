@@ -135,7 +135,7 @@ export class Bot {
         return this.say(m.chatId, text, { replyTo: m.id, kind: 'group' });
       }
       store.setLink({ waGroupId: m.chatId, groupId: r.groupId, name: r.name, connectedBy: m.senderId, connectedAt: now });
-      return this.say(m.chatId, copy.connected(r.name), { kind: 'group', dedupeKey: `connected:${m.chatId}:${r.groupId}` });
+      return this.say(m.chatId, copy.connected(r.name), { kind: 'group', dedupeKey: `connected:${m.chatId}:${r.groupId}:${Math.floor(now / 60_000)}` });
     }
 
     if (!link) return; // not connected: say nothing in groups we were only added to

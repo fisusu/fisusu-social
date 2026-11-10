@@ -407,3 +407,17 @@ describe('a /connect the bot cannot use', () => {
     expect(texts(h)).toHaveLength(0);
   });
 });
+
+describe('connecting the same group again', () => {
+  it('confirms every time it is connected, not only the first, but never twice for one attempt', async () => {
+    const h = connected();
+    await h.say(ADMIN, '/connect CIRCLE1', { group: GROUP });
+    expect(texts(h).filter((t) => t.startsWith('Connected to'))).toHaveLength(1);
+    // The circle is disconnected from the group and connected again later (for example with a new bot number).
+    h.store.unlink(GROUP);
+    h.advance(10 * 60_000);
+    await h.say(ADMIN, '/connect CIRCLE1', { group: GROUP });
+    expect(texts(h).filter((t) => t.startsWith('Connected to'))).toHaveLength(2);
+    expect(h.store.link(GROUP)).not.toBeNull();
+  });
+});
