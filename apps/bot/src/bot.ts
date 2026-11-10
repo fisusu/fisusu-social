@@ -71,7 +71,10 @@ export class Bot {
 
     const cmd = parseCommand(m.text);
     // This number can sit in many WhatsApp groups. Ignore, and never store anyone from, a group that is not connected.
-    if (m.chatKind === 'group' && !this.d.store.link(m.chatId) && cmd.kind !== 'connect') return;
+    if (m.chatKind === 'group' && !this.d.store.link(m.chatId) && cmd.kind !== 'connect' && cmd.kind !== 'connecthelp') {
+      // Said nothing, and remembers nothing, but leaves a trace of what kind of message it was, so "nothing happened" can be explained.
+      return this.log(`inbound ignored: group not connected (command=${cmd.kind})`);
+    }
     if (!m.senderPhone && m.senderId.endsWith('@lid') && NEEDS_PHONE.has(cmd.kind)) m.senderPhone = await this.phoneOf(m);
     this.d.store.upsertPerson(m.senderId, { phone: m.senderPhone, name: m.senderName });
     this.log(`inbound chat=${m.chatKind} sender=${sender} phone=${m.senderPhone ? 'seen' : 'hidden'} command=${cmd.kind}${m.chatKind === 'group' ? ` connected=${this.d.store.link(m.chatId) ? 'yes' : 'no'}` : ''}`);
@@ -109,6 +112,8 @@ export class Bot {
   private async onGroup(m: Inbound, cmd: Command, now: number): Promise<void> {
     const { store, backend, provider, cfg } = this.d;
     const link = store.link(m.chatId);
+
+    if (cmd.kind === 'connecthelp') return this.say(m.chatId, copy.connectHelp(), { replyTo: m.id, kind: 'group', dedupeKey: `connecthelp:${m.chatId}:${Math.floor(now / HOUR)}` });
 
     if (cmd.kind === 'connect') {
       let participants;

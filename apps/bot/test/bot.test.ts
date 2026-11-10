@@ -389,3 +389,21 @@ describe('when the platform owner switches something off', () => {
     expect(texts(h)).toEqual(['New sign-ups are paused right now. Please try again later.']);
   });
 });
+
+describe('a /connect the bot cannot use', () => {
+  it('says what it expects, once an hour, instead of staying silent', async () => {
+    const h = connected();
+    await h.say(ADMIN, '/connect', { group: GROUP });
+    await h.say(ADMIN, '/connect please', { group: GROUP });
+    expect(texts(h)).toHaveLength(1);
+    expect(texts(h)[0]).toContain('/connect K7M2Q9');
+    expect(h.store.link(GROUP)).toBeNull();
+  });
+  it('leaves a trace of other messages it ignores in an unconnected group, without storing anyone', async () => {
+    const h = connected();
+    await h.say(MEMBER_A, 'hello everyone', { group: GROUP });
+    expect(h.logs.some((l) => l.includes('group not connected (command=unknown)'))).toBe(true);
+    expect(h.store.person(MEMBER_A)).toBeNull();
+    expect(texts(h)).toHaveLength(0);
+  });
+});

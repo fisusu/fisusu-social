@@ -7,6 +7,8 @@ export type Command =
   | { kind: 'verify'; code: string }
   /** "BANK GTBank 0123456789 Folake Okoro": where this person wants to be paid. */
   | { kind: 'bank'; bank: string; number: string; name: string }
+  /** "/connect" with no usable code: someone tried to connect a group and needs to be told how. */
+  | { kind: 'connecthelp' }
   /** "JOIN K7M2Q9": asks to join a circle from an invite link an admin shared. */
   | { kind: 'joincode'; code: string }
   | { kind: 'yes' | 'no' | 'stop' | 'paid' | 'balance' | 'turn' | 'status' | 'rules' | 'agree' | 'pay' | 'bankhelp' | 'help' | 'unknown' };
@@ -48,6 +50,7 @@ export function parseCommand(text: string): Command {
   const t = normalise(text);
   const connect = /^\/?connect\s+([a-z0-9]{4,16})$/.exec(t);
   if (connect) return { kind: 'connect', code: connect[1]!.toUpperCase() };
+  if (/^\s*\/connect\b/i.test(text)) return { kind: 'connecthelp' }; // looked like a connect, but had no usable code
   const join = /^join ([a-z0-9]{4,16})$/.exec(t);
   if (join) return { kind: 'joincode', code: join[1]!.toUpperCase() };
   const verify = /^verify ((?:\d ?){5}\d)$/.exec(t); // "VERIFY 483 920" is fine too

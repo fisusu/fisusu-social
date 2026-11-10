@@ -7,6 +7,7 @@ export const copy = {
   cannotCheckAdmin: () => 'I could not check that you are a group admin just now. Please try again in a moment.',
   bankHelp: () => 'To add where you want to be paid, send one message in this private chat, like this:\n\nBANK GTBank 0123456789 Folake Okoro\n\nThat is your bank, your 10-digit account number and the name on the account. Only the person who has to pay you will see it, and only when they send PAY.',
   joinRequested: (name: string) => `Thanks. I have asked the admin of ${name} to approve you. Once they do, send RULES to read the group rules and AGREE to accept them.`,
+  connectHelp: () => 'To connect this group, a group admin sends /connect and the circle code from the Fisusu dashboard, on one line. For example: /connect K7M2Q9. The code is under Settings, then Invite code.',
   connectPaused: () => 'Connecting WhatsApp groups is paused right now. Please try again later.',
   alreadyConnected: () => 'This WhatsApp group, or that circle, is already connected to something else. Your group admin can sort that out on the dashboard.',
   cannotSeeAdminNumber: () => 'WhatsApp is hiding your number from me, so I cannot match you to the circle’s admin. Please connect from the Fisusu dashboard instead.',

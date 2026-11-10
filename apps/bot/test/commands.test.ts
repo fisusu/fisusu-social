@@ -8,8 +8,8 @@ describe('parseCommand', () => {
   it('reads connect codes however they are typed', () => {
     expect(parseCommand('/connect abc123')).toEqual({ kind: 'connect', code: 'ABC123' });
     expect(parseCommand('Connect  YIVOZTSQ ')).toEqual({ kind: 'connect', code: 'YIVOZTSQ' });
-    expect(kind('/connect')).toBe('unknown');
-    expect(kind('/connect no')).toBe('unknown');
+    expect(kind('/connect')).toBe('connecthelp'); // an attempt with no code is answered, not ignored
+    expect(kind('/connect no')).toBe('connecthelp');
   });
   it('understands yes, no and stop in plain English and Pidgin', () => {
     for (const t of ['YES', 'Yes!', 'yes o', 'Yes abeg', 'okay']) expect(kind(t)).toBe('yes');
@@ -84,5 +84,13 @@ describe('chat ids', () => {
   it('reads PAY as a request for where to pay', () => {
     for (const t of ['pay', 'PAY', 'where do I pay?', 'account details']) expect(kind(t)).toBe('pay');
     expect(kind('paid')).toBe('paid');
+  });
+
+  it('tells a /connect with a usable code from one without', () => {
+    expect(parseCommand('/connect K7M2Q9')).toEqual({ kind: 'connect', code: 'K7M2Q9' });
+    expect(parseCommand('/connect')).toEqual({ kind: 'connecthelp' });
+    expect(parseCommand('/connect me please now')).toEqual({ kind: 'connecthelp' });
+    expect(parseCommand('/Connect code: K7M2Q9 !')).toEqual({ kind: 'connecthelp' });
+    expect(kind('connect K7M2Q9')).toBe('connect');
   });
 });
