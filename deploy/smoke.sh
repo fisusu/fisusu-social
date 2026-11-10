@@ -23,7 +23,7 @@ docker run -d --name api --network "$NET" -e PORT=8080 -e APP_ENV=production -e 
   -e SCHEDULER_TOKEN=smoketoken -e DB_CONNECTION=pgsql -e DB_HOST=db -e DB_PORT=5432 -e DB_DATABASE=fisusu -e DB_USERNAME=fisusu -e DB_PASSWORD=smokepw \
   -e WALLET_ENABLED=false -e LOG_CHANNEL=stderr -e CACHE_STORE=file -e SESSION_DRIVER=file -e QUEUE_CONNECTION=sync "$REG/fisusu-api:$API_TAG" >/dev/null
 docker run -d --name web --network "$NET" -e DATA_SOURCE=api -e BACKEND_GRAPHQL_URL=http://api:8080/graphql -e ONBOARDING_FILE=/data/onboarding.jsonl "$REG/fisusu-web:$SOC_TAG" >/dev/null
-docker run -d --name bot --network "$NET" -e WAHA_URL=http://waha:3000 -e WAHA_API_KEY=k -e WEBHOOK_HMAC_KEY=0123456789abcdef -e BOT_PHONE=2348105334020 "$REG/fisusu-bot:$SOC_TAG" >/dev/null
+docker run -d --name bot --network "$NET" -e WAHA_URL=http://waha:3000 -e WAHA_API_KEY=k -e WEBHOOK_HMAC_KEY=0123456789abcdef -e BOT_PHONE=2348000000001 "$REG/fisusu-bot:$SOC_TAG" >/dev/null
 
 echo "== backend (waits for migrations on Postgres)"
 SIGNUP='{"query":"mutation($i: SignupInput!) { Signup(input: $i) { account { id email } } }","variables":{"i":{"email":"smoke@example.com","password":"smoke-password-1","first_name":"Smoke","last_name":"Test","phone_number":"+2348000000001"}}}'

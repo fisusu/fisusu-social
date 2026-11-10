@@ -13,7 +13,7 @@ function setup(opts: { status?: string } = {}) {
   const calls: string[] = [];
   const gateway = {
     status: opts.status ?? 'WORKING',
-    async sessionInfo() { return { status: gateway.status, number: '2348105334020' }; },
+    async sessionInfo() { return { status: gateway.status, number: '2348000000004' }; },
     async startSession() { calls.push('start'); },
     async stopSession() { calls.push('stop'); },
     async logoutSession() { calls.push('logout'); },
@@ -42,9 +42,9 @@ describe('AdminApi', () => {
     alerts.record('ALERT whatsapp is limiting messages');
     alerts.record('something harmless');
     const s = await admin.status();
-    expect(s).toMatchObject({ whatsapp: 'WORKING', numberHint: '…4020', bot: 'WORKING', paused: false, queued: 1, groups: 0 });
+    expect(s).toMatchObject({ whatsapp: 'WORKING', numberHint: '…0004', bot: 'WORKING', paused: false, queued: 1, groups: 0 });
     expect(s.alerts).toHaveLength(1);
-    expect(JSON.stringify(s)).not.toContain('2348105334020');
+    expect(JSON.stringify(s)).not.toContain('2348000000004');
     expect(JSON.stringify(s)).not.toContain('2348022222222');
   });
 
@@ -97,6 +97,21 @@ describe('AdminApi', () => {
     old.h.store.upsertPerson('2348033333333@c.us', { phone: '2348033333333' });
     old.h.store.touchPrivate('2348033333333@c.us', old.h.now() - 40 * 86_400_000);
     expect(old.admin.send('2348033333333', 'Hello')).toEqual({ ok: false, reason: 'not_reachable' });
+  });
+});
+
+describe('forgetting a WhatsApp group', () => {
+  it('stops treating the group as connected, so its messages are ignored again', async () => {
+    const { admin, h } = setup();
+    h.backend.codes.set('CIRCLE1', { groupId: 'g-1', name: 'Ajo', adminPhone: '2348011111111' });
+    await h.say('2348011111111@c.us', '/connect CIRCLE1', { group: '120363000000000001@g.us' });
+    expect(h.store.link('120363000000000001@g.us')).not.toBeNull();
+    expect(admin.unlink('120363000000000001@g.us')).toEqual({ ok: true });
+    expect(h.store.link('120363000000000001@g.us')).toBeNull();
+    const before = h.provider.sent.length;
+    await h.say('2348022222222@c.us', 'yes', { group: '120363000000000001@g.us' });
+    expect(h.provider.sent.length).toBe(before);
+    expect(h.store.person('2348022222222@c.us')).toBeNull();
   });
 });
 

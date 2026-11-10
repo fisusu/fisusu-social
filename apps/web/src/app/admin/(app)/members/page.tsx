@@ -24,6 +24,7 @@ export default function Members() {
   const [botNumber, setBotNumber] = useState<string | null>(null);
   const [shareFor, setShareFor] = useState<{ name: string; phone: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
   useEffect(() => {
     if (!api) return;
     op<{ WhatsappBotNumber: string | null }>('WhatsappBotNumber').then((r) => setBotNumber(r.WhatsappBotNumber)).catch(() => undefined);
@@ -136,6 +137,20 @@ export default function Members() {
 
       {state.group.whatsappConnected ? (
         <Callout className="mt-6" title="Connected to WhatsApp">
+          {api && manage ? (
+            <div className="mb-3">
+              <Button
+                disabled={disconnecting}
+                onClick={async () => {
+                  if (!window.confirm('Disconnect this circle from its WhatsApp group? The bot stops listening there. You can connect it again, or a new WhatsApp number, with /connect.')) return;
+                  setDisconnecting(true);
+                  try { await op('DisconnectWhatsapp', { group: state.group.id }); await api.refresh(); } catch { /* the page keeps showing it as connected */ } finally { setDisconnecting(false); }
+                }}
+              >
+                {disconnecting ? 'Disconnecting…' : 'Disconnect WhatsApp group'}
+              </Button>
+            </div>
+          ) : null}
           The Fisusu bot is connected to this circle’s WhatsApp group. People who reply <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">YES</span> in the group appear here for your approval. After you approve them, they read and accept the rules by messaging the bot privately. Each person adds where they want to be paid by sending the bot <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">BANK</span> in a private chat. You only ever see that an account was added, never the number.
         </Callout>
       ) : (

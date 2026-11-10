@@ -71,6 +71,7 @@ export function createWebhookServer(opts: { bot: Bot; hmacKey: string; status: (
             return send(400, { error: 'bad json' });
           }
           if (path === '/internal/action') return send(200, await opts.admin.action(String(body.action ?? '')));
+          if (path === '/internal/unlink') return send(200, opts.admin.unlink(String(body.wa_group_id ?? '')));
           if (path === '/internal/send') return send(200, opts.admin.send(String(body.phone ?? ''), String(body.text ?? '')));
         }
       }

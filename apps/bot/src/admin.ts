@@ -68,6 +68,12 @@ export class AdminApi {
     }
   }
 
+  /** The API disconnected a circle from this WhatsApp group: stop treating it as connected. */
+  unlink(waGroupId: string): { ok: true } {
+    this.d.store.unlink(waGroupId);
+    return { ok: true };
+  }
+
   async qr(): Promise<{ status: string; image: string | null }> {
     const info = await this.d.gateway.sessionInfo().catch(() => ({ status: 'UNREACHABLE' }));
     if (info.status !== 'SCAN_QR_CODE') return { status: info.status, image: null };

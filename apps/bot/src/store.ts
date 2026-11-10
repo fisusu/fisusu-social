@@ -129,6 +129,13 @@ export class Store {
     this.db.prepare('delete from digest where wa_group_id = ?').run(waGroupId);
   }
 
+  /** Forget a WhatsApp group: its link to a circle, who said yes in it, and any summary still owed to it. */
+  unlink(waGroupId: string): void {
+    this.db.prepare('delete from links where wa_group_id = ?').run(waGroupId);
+    this.db.prepare('delete from joined where wa_group_id = ?').run(waGroupId);
+    this.db.prepare('delete from digest where wa_group_id = ?').run(waGroupId);
+  }
+
   /** Numbers for the platform admin: nothing in here identifies a person. */
   stats(now: number): { queued: number; failed: number; skipped: number; sentLastHour: number; sentLastDay: number; groups: number; people: number } {
     const n = (sql: string, ...a: number[]) => (this.db.prepare(sql).get(...a) as { n: number }).n;

@@ -36,7 +36,7 @@ if [ -f .env ]; then
 else
   read -r -p "Domain for the site [fisusu.social]: " DOMAIN; DOMAIN="${DOMAIN:-fisusu.social}"
   read -r -p "Email for HTTPS certificates: " EMAIL
-  read -r -p "The bot's WhatsApp number, digits with country code [2348105334020, the temporary test number]: " BOTNUM; BOTNUM="${BOTNUM:-2348105334020}"
+  read -r -p "The bot's WhatsApp number, digits with country code [leave empty until the bot has its own number]: " BOTNUM; BOTNUM="${BOTNUM:-0000000000}"
   cp .env.example .env
   chmod 600 .env
   setv() { sed -i "s|^$1=.*|$1=$2|" .env; }
