@@ -18,7 +18,10 @@ export const copy = {
   joinRequested: (name: string) => `Thanks. I have asked the admin of ${name} to approve you. Once they do, send RULES to read the group rules and AGREE to accept them.`,
   connectHelp: () => 'To connect this group, a group admin sends /connect and the circle code from the Fisusu dashboard, on one line. For example: /connect K7M2Q9. The code is under Settings, then Invite code.',
   connectPaused: () => 'Connecting WhatsApp groups is paused right now. Please try again later.',
-  alreadyConnected: () => 'This WhatsApp group, or that circle, is already connected to something else. Your group admin can sort that out on the dashboard.',
+  alreadyConnected: (app: 'WhatsApp' | 'Telegram', circle?: string) =>
+    `${circle ?? 'That circle'} already has a different ${app} group connected. To use this group instead: 1) Open your Fisusu dashboard and go to Members. 2) Press “Disconnect” next to ${app}. 3) Send /connect and the code here again.`,
+  chatInUse: (circle?: string) =>
+    `This group is already connected to another circle${circle ? ` (${circle})` : ''}, and a group can only belong to one. To change it: 1) Open that circle in your Fisusu dashboard and go to Members. 2) Press “Disconnect”. 3) Send /connect and the new code here again.`,
   cannotSeeAdminNumber: () => 'WhatsApp is hiding your number from me, so I cannot match you to the circle’s admin. Please connect from the Fisusu dashboard instead.',
   unknownCode: () => 'I could not find that code. Check it in your Fisusu dashboard and send /connect again.',
   digest: (more: number, total: number) => `${more} more ${more === 1 ? 'member has' : 'members have'} joined. ${total} in total have said yes.`,

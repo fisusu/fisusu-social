@@ -173,6 +173,15 @@ describe('TelegramChannel', () => {
     expect(h.store.person('tg:7')).toBeNull();
   });
 
+  it('keeps asking at start until the API answers, so a restart does not leave Telegram off for a minute', async () => {
+    const { channel, gateway, h } = setup();
+    let calls = 0;
+    h.backend.channelConfig = async () => (++calls < 3 ? { ok: false as const, reason: 'unavailable' } : { ok: true as const, telegram: { token: TOKEN, username: 'FisusuBot' } });
+    await channel.refreshUntilAnswered(10, 1);
+    expect(calls).toBe(3);
+    expect(gateway.configured).toBe(true);
+  });
+
   it('turns on and off by itself as the owner sets or removes the bot, and survives an API hiccup', async () => {
     const { channel, gateway, h } = setup();
     await channel.refreshConfig();
@@ -229,6 +238,19 @@ describe('TelegramChannel', () => {
       expect(s.h.store.link('tg:-1001234')).toBeNull();
       await s.run(inGroup('/connect'));
       expect(last(s).text).toContain('/connect K7M2Q9');
+    });
+
+    it('explains exactly what to do when the circle or the group is already connected elsewhere', async () => {
+      const s = groupSetup();
+      await s.run(contact('2348011111111'));
+      s.h.backend.connectGroup = async () => ({ ok: false as const, reason: 'already_connected', name: 'Ajo Lagos Traders' });
+      await s.run(inGroup('/connect K7M2Q9'));
+      expect(last(s).text).toContain('Ajo Lagos Traders already has a different Telegram group connected');
+      expect(last(s).text).toContain('Press “Disconnect” next to Telegram');
+      expect(last(s).text).not.toContain('WhatsApp');
+      s.h.backend.connectGroup = async () => ({ ok: false as const, reason: 'chat_in_use', name: 'Second Circle' });
+      await s.run(inGroup('/connect K7M2Q9'));
+      expect(last(s).text).toContain('already connected to another circle (Second Circle)');
     });
 
     it('ignores ordinary chat and unconnected groups, and keeps money talk out of a connected group', async () => {

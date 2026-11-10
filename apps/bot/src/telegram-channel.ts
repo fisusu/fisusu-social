@@ -32,13 +32,22 @@ export class TelegramChannel {
   }
 
   /** Asks the API which Telegram bot (if any) to run. Called at start and every minute, so a change in the dashboard takes effect by itself. */
-  async refreshConfig(): Promise<void> {
+  async refreshConfig(): Promise<boolean> {
     const r = await this.d.backend.channelConfig();
-    if (!r.ok) return; // keep what we have: a hiccup must not switch the channel off
+    if (!r.ok) return false; // keep what we have: a hiccup must not switch the channel off
     const t = r.telegram;
     const was = this.d.gateway.configured;
     this.d.gateway.configure(t?.token ?? null, t?.username ?? null);
     if (this.d.gateway.configured !== was) this.d.log(`telegram channel ${this.d.gateway.configured ? 'on' : 'off'}`);
+    return true;
+  }
+
+  /** At start the API may not be up yet (both restart together): ask again every few seconds instead of waiting a minute. */
+  async refreshUntilAnswered(tries = 24, everyMs = 5000): Promise<void> {
+    for (let i = 0; i < tries && !this.stopped; i++) {
+      if (await this.refreshConfig().catch(() => false)) return;
+      await this.sleep(everyMs);
+    }
   }
 
   stop(): void {
@@ -168,7 +177,7 @@ export class TelegramChannel {
       const r = await backend.connectGroup({ code: cmd.code, waGroupId: chatId, adminWaId: id, adminPhone: phone });
       log(`connect ${r.ok ? 'ok' : `refused: ${r.reason}`}`);
       if (!r.ok) {
-        const text = r.reason === 'unknown_code' ? copy.unknownCode() : r.reason === 'not_admin' ? copy.notAdmin() : r.reason === 'already_connected' ? copy.alreadyConnected() : r.reason === 'paused' ? copy.connectPaused() : copy.unavailable();
+        const text = r.reason === 'unknown_code' ? copy.unknownCode() : r.reason === 'not_admin' ? copy.notAdmin() : r.reason === 'already_connected' ? copy.alreadyConnected('Telegram', r.name) : r.reason === 'chat_in_use' ? copy.chatInUse(r.name) : r.reason === 'paused' ? copy.connectPaused() : copy.unavailable();
         return say(text, `refused:${updateId}`);
       }
       store.setLink({ waGroupId: chatId, groupId: r.groupId, name: r.name, connectedBy: id, connectedAt: Date.now() });

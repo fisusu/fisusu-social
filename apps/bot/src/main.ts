@@ -41,7 +41,7 @@ server.listen(cfg.PORT, () => console.log(`fisusu bot listening on :${cfg.PORT}`
 
 // Telegram: ask the API which bot to run (the owner sets it in the dashboard), then listen.
 const telegramChannel = new TelegramChannel({ gateway: telegram, bot, store, sender, backend, log });
-void telegramChannel.refreshConfig().catch(() => undefined);
+void telegramChannel.refreshUntilAnswered();
 const telegramConfig = setInterval(() => void telegramChannel.refreshConfig().catch(() => undefined), 60_000);
 void telegramChannel.run();
 

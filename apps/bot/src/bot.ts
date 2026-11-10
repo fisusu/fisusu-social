@@ -152,7 +152,7 @@ export class Bot {
       const r = await backend.connectGroup({ code: cmd.code, waGroupId: m.chatId, adminWaId: m.senderId, adminPhone: m.senderPhone });
       this.log(`connect ${r.ok ? 'ok' : `refused: ${r.reason}`}`);
       if (!r.ok) {
-        const text = r.reason === 'unknown_code' ? copy.unknownCode() : r.reason === 'not_admin' ? copy.notAdmin() : r.reason === 'phone_hidden' ? copy.cannotSeeAdminNumber() : r.reason === 'already_connected' ? copy.alreadyConnected() : r.reason === 'paused' ? copy.connectPaused() : copy.unavailable();
+        const text = r.reason === 'unknown_code' ? copy.unknownCode() : r.reason === 'not_admin' ? copy.notAdmin() : r.reason === 'phone_hidden' ? copy.cannotSeeAdminNumber() : r.reason === 'already_connected' ? copy.alreadyConnected('WhatsApp', r.name) : r.reason === 'chat_in_use' ? copy.chatInUse(r.name) : r.reason === 'paused' ? copy.connectPaused() : copy.unavailable();
         return this.say(m.chatId, text, { replyTo: m.id, kind: 'group' });
       }
       store.setLink({ waGroupId: m.chatId, groupId: r.groupId, name: r.name, connectedBy: m.senderId, connectedAt: now });

@@ -28,7 +28,7 @@ const SUBTITLE: Record<Tab, string> = { health: 'Is everything working?', bot: '
 
 interface CircleRow {
   id: string; name: string; status: string; currency: string; contribution_amount: number; frequency: string; members: number; waiting: number;
-  max_members: number; current_cycle: number; total_cycles: number; whatsapp_connected: boolean; admin_name: string | null; created_at: string;
+  max_members: number; current_cycle: number; total_cycles: number; whatsapp_connected: boolean; telegram_connected: boolean; admin_name: string | null; created_at: string;
 }
 interface Circles { total: number; active: number; whatsapp: number; accounts: number; circles: CircleRow[] }
 
@@ -71,7 +71,7 @@ function CirclesTab() {
           toolbar={<><span className="type-desc">{data.circles.length} shown</span><SearchInput label="Search circles" placeholder="Search by circle name" value={search} onChange={setSearch} /></>}
         >
           <THead>
-            <Tr><Th>Circle</Th><Th>Admin</Th><Th>Status</Th><Th>People</Th><Th>Round</Th><Th>Contribution</Th><Th>WhatsApp</Th><Th>Created</Th></Tr>
+            <Tr><Th>Circle</Th><Th>Admin</Th><Th>Status</Th><Th>People</Th><Th>Round</Th><Th>Contribution</Th><Th>Group chats</Th><Th>Created</Th></Tr>
           </THead>
           <TBody>
             {data.circles.map((c) => {
@@ -84,7 +84,7 @@ function CirclesTab() {
                   <Td className="tabular-nums">{c.members} of {c.max_members}{c.waiting ? <span className="type-small"> · {c.waiting} waiting</span> : null}</Td>
                   <Td className="tabular-nums">{c.status === 'active' ? `${c.current_cycle} of ${c.total_cycles}` : '—'}</Td>
                   <Td className="tabular-nums">{formatMoney(BigInt(Math.round(c.contribution_amount)), c.currency === 'USD' ? 'USD' : 'NGN')} <span className="type-small">{FREQ[c.frequency] ?? c.frequency}</span></Td>
-                  <Td>{c.whatsapp_connected ? <Badge variant="on">Connected</Badge> : <span className="text-ink-subtle">–</span>}</Td>
+                  <Td>{c.whatsapp_connected || c.telegram_connected ? <span className="flex flex-wrap gap-1">{c.whatsapp_connected ? <Badge variant="on">WhatsApp</Badge> : null}{c.telegram_connected ? <Badge variant="on">Telegram</Badge> : null}</span> : <span className="text-ink-subtle">–</span>}</Td>
                   <Td className="tabular-nums">{new Date(c.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</Td>
                 </Tr>
               );

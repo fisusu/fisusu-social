@@ -3,7 +3,7 @@
  * browser cannot send arbitrary queries with the signed-in person's token.
  */
 const GROUP_FIELDS = `id name status currency contribution_amount contribution_frequency custom_interval_days receive_mode
-  payment_method current_cycle total_cycles start_date grace_period_days min_members max_members invite_code whatsapp_connected chat_channel`;
+  payment_method current_cycle total_cycles start_date grace_period_days min_members max_members invite_code whatsapp_connected telegram_connected`;
 
 export const OPERATIONS = {
   Me: `query { Me { id email phone_number profile { first_name last_name phone } } }`,
@@ -33,11 +33,11 @@ export const OPERATIONS = {
     }
   }`,
   RequestPhoneChange: `mutation($phone: String!) { RequestPhoneChange(phone: $phone) { phone code expires_at bot_phone } }`,
-  DisconnectWhatsapp: `mutation($group: ID!) { DisconnectWhatsapp(group_id: $group) { id whatsapp_connected } }`,
+  DisconnectWhatsapp: `mutation($group: ID!, $channel: String) { DisconnectWhatsapp(group_id: $group, channel: $channel) { id whatsapp_connected telegram_connected } }`,
   WhatsappBotNumber: `query { WhatsappBotNumber }`,
   PlatformAccess: `query { PlatformAccess }`,
   PlatformBotStatus: `query { PlatformBotStatus { reachable whatsapp number_hint bot paused restricted_until queued failed skipped sent_last_hour sent_last_day groups people alerts { at text } } }`,
-  PlatformCircles: `query($search: String) { PlatformCircles(search: $search, first: 100) { total active whatsapp accounts circles { id name status currency contribution_amount frequency members waiting max_members current_cycle total_cycles whatsapp_connected admin_name created_at } } }`,
+  PlatformCircles: `query($search: String) { PlatformCircles(search: $search, first: 100) { total active whatsapp accounts circles { id name status currency contribution_amount frequency members waiting max_members current_cycle total_cycles whatsapp_connected telegram_connected admin_name created_at } } }`,
   PlatformHealth: `query { PlatformHealth { overall checked_at checks { name status detail ms } } }`,
   PlatformAccounts: `query($search: String) { PlatformAccounts(search: $search, first: 100) { total active admins via_whatsapp accounts { id name email_hint phone_hint circles is_circle_admin has_bank_account is_active created_at } } }`,
   PlatformAudit: `query($category: String) { PlatformAudit(category: $category, first: 100) { total entries { id at actor action summary ip } } }`,

@@ -25,7 +25,16 @@ export default function Members() {
   const [tgBot, setTgBot] = useState<string | null>(null);
   const [shareFor, setShareFor] = useState<{ name: string; phone: string } | null>(null);
   const [copied, setCopied] = useState(false);
-  const [disconnecting, setDisconnecting] = useState(false);
+  const [disconnecting, setDisconnecting] = useState<'whatsapp' | 'telegram' | null>(null);
+  const wa = !!state.group.whatsappConnected;
+  const tg = !!state.group.telegramConnected;
+  const disconnect = async (channel: 'whatsapp' | 'telegram') => {
+    if (!api) return;
+    const app = channel === 'telegram' ? 'Telegram' : 'WhatsApp';
+    if (!window.confirm(`Disconnect this circle from its ${app} group? The bot stops listening there. You can connect a group again with /connect.`)) return;
+    setDisconnecting(channel);
+    try { await op('DisconnectWhatsapp', { group: state.group.id, channel }); await api.refresh(); } catch { /* the page keeps showing it as connected */ } finally { setDisconnecting(null); }
+  };
   useEffect(() => {
     if (!api) return;
     op<{ WhatsappBotNumber: string | null }>('WhatsappBotNumber').then((r) => setBotNumber(r.WhatsappBotNumber)).catch(() => undefined);
@@ -139,61 +148,56 @@ export default function Members() {
       </TableCard>
       {rows.length === 0 ? <div className="mt-4"><EmptyState small title="No members match." /></div> : null}
 
-      {state.group.whatsappConnected ? (
-        <Callout className="mt-6" title={`Connected to ${state.group.chatChannel === 'telegram' ? 'Telegram' : 'WhatsApp'}`}>
-          {api && manage ? (
-            <div className="mb-3">
-              <Button
-                disabled={disconnecting}
-                onClick={async () => {
-                  if (!window.confirm('Disconnect this circle from its group chat? The bot stops listening there. You can connect a group again with /connect.')) return;
-                  setDisconnecting(true);
-                  try { await op('DisconnectWhatsapp', { group: state.group.id }); await api.refresh(); } catch { /* the page keeps showing it as connected */ } finally { setDisconnecting(false); }
-                }}
-              >
-                {disconnecting ? 'Disconnecting…' : 'Disconnect the group'}
-              </Button>
-            </div>
-          ) : null}
-          <p className="font-medium text-ink-strong">What happens next</p>
-          <ol className="mt-2 list-decimal space-y-1 pl-5">
-            {state.group.chatChannel === 'telegram' ? (
-              <li>Members tap <strong>Join this circle</strong> in the group, press Start, and share their number once.</li>
+      <Callout className="mt-6" title="Group chats">
+        <p>Connect the group your circle already uses, on WhatsApp, Telegram or both. Nothing changes for your members until they choose to join.</p>
+        <div className="mt-4 grid gap-6 md:grid-cols-2">
+          <div>
+            <p className="flex items-center gap-2 font-medium text-ink-strong">WhatsApp {wa ? <Badge variant="on">Connected</Badge> : <Badge variant="off">Not connected</Badge>}</p>
+            {wa ? (
+              <>
+                <p className="mt-2">Members reply <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">YES</span> in the group to ask to join.</p>
+                {api && manage ? <div className="mt-3"><Button disabled={!!disconnecting} onClick={() => void disconnect('whatsapp')}>{disconnecting === 'whatsapp' ? 'Disconnecting…' : 'Disconnect'}</Button></div> : null}
+              </>
             ) : (
-              <li>Members reply <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">YES</span> in the group.</li>
-            )}
-            <li>They appear in the list above. Press <strong>Approve</strong> for each person you know.</li>
-            <li>Each person then sends the bot <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">RULES</span> and <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">AGREE</span> in a private chat, and <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">BANK</span> to add where they want to be paid.</li>
-            <li>When at least {state.group.minMembers ?? 3} people have agreed, start the circle from Overview.</li>
-          </ol>
-          <p className="type-small mt-3">You only ever see that a bank account was added, never the number.</p>
-        </Callout>
-      ) : (
-        <Callout className="mt-6" title="Connect your group chat">
-          <p>Pick the app your group already uses. It takes about a minute, and nothing changes for your members until they choose to join.</p>
-          <div className="mt-4 grid gap-6 md:grid-cols-2">
-            <div>
-              <p className="font-medium text-ink-strong">On WhatsApp</p>
               <ol className="mt-2 list-decimal space-y-1 pl-5">
                 <li>Add the Fisusu number{botNumber ? <> (<span className="tabular-nums">+{botNumber}</span>)</> : ''} to your WhatsApp group.</li>
                 <li>From the phone number on your Fisusu account, send this in the group:{' '}<span className="type-code rounded-xs bg-surface px-1.5 py-0.5">/connect {code ?? 'YOUR-CODE'}</span></li>
                 <li>You must be an admin of the WhatsApp group. The bot replies “Connected”.</li>
               </ol>
-            </div>
-            {tgBot ? (
-              <div>
-                <p className="font-medium text-ink-strong">On Telegram</p>
+            )}
+          </div>
+          {tgBot || tg ? (
+            <div>
+              <p className="flex items-center gap-2 font-medium text-ink-strong">Telegram {tg ? <Badge variant="on">Connected</Badge> : <Badge variant="off">Not connected</Badge>}</p>
+              {tg ? (
+                <>
+                  <p className="mt-2">Members tap <strong>Join this circle</strong> in the group, press Start, and share their number once.</p>
+                  {api && manage ? <div className="mt-3"><Button disabled={!!disconnecting} onClick={() => void disconnect('telegram')}>{disconnecting === 'telegram' ? 'Disconnecting…' : 'Disconnect'}</Button></div> : null}
+                </>
+              ) : (
                 <ol className="mt-2 list-decimal space-y-1 pl-5">
                   <li>Open <a className="text-brand-ink underline underline-offset-2" href={`https://t.me/${tgBot}`} target="_blank" rel="noopener noreferrer">@{tgBot}</a>, press Start, and share your number (once).</li>
                   <li>Add @{tgBot} to your Telegram group.</li>
                   <li>Send this in the group:{' '}<span className="type-code rounded-xs bg-surface px-1.5 py-0.5">/connect {code ?? 'YOUR-CODE'}</span>. You must be an admin of the group.</li>
                 </ol>
-              </div>
-            ) : null}
-          </div>
-          <p className="type-small mt-4">No group? Skip this and share the invite link above instead. People can join one by one.</p>
-        </Callout>
-      )}
+              )}
+            </div>
+          ) : null}
+        </div>
+        {wa || tg ? (
+          <>
+            <p className="mt-5 font-medium text-ink-strong">What happens next</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>People who ask to join appear in the list above. Press <strong>Approve</strong> for each person you know.</li>
+              <li>Each person then sends the bot <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">RULES</span> and <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">AGREE</span> in a private chat, and <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">BANK</span> to add where they want to be paid.</li>
+              <li>When at least {state.group.minMembers ?? 3} people have agreed, start the circle from Overview.</li>
+            </ol>
+            <p className="type-small mt-3">You only ever see that a bank account was added, never the number.</p>
+          </>
+        ) : (
+          <p className="type-small mt-4">No group? Skip this and share an invite link above instead. People can join one by one.</p>
+        )}
+      </Callout>
     </>
   );
 }

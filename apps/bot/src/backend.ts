@@ -3,7 +3,7 @@
  * (a token for the bot, and endpoints that act for a person identified by phone number). Until that exists the
  * bot runs with UnavailableBackend and says so honestly instead of pretending.
  */
-export type Result<T = object> = ({ ok: true } & T) | { ok: false; reason: string };
+export type Result<T = object> = ({ ok: true } & T) | { ok: false; reason: string; /** A circle's name, when the refusal is about one. */ name?: string };
 export type Said = Result<{ text: string }>;
 
 /** The questions the bot can answer about a circle. */
@@ -58,7 +58,7 @@ export class MemoryBackend implements BackendPort {
   readonly paid: string[] = [];
   readonly confirmed: string[] = [];
 
-  async connectGroup(i: { code: string; adminPhone?: string }) {
+  async connectGroup(i: { code: string; adminPhone?: string }): Promise<Result<{ groupId: string; name: string }>> {
     const g = this.codes.get(i.code);
     if (!g) return { ok: false as const, reason: 'unknown_code' };
     if (g.adminPhone && i.adminPhone && g.adminPhone !== i.adminPhone) return { ok: false as const, reason: 'not_admin' };

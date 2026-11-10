@@ -66,8 +66,8 @@ export interface Group {
   maxMembers?: number;
   /** Connected mode: the Fisusu WhatsApp bot is connected to this circle's WhatsApp group. */
   whatsappConnected?: boolean;
-  /** Which app that group chat is on. */
-  chatChannel?: 'whatsapp' | 'telegram';
+  /** Connected mode: the Fisusu bot is connected to this circle's Telegram group. A circle can have both. */
+  telegramConnected?: boolean;
 }
 
 export interface Activity {
