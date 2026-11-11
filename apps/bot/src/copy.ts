@@ -20,12 +20,17 @@ export const copy = {
     'Let us add the account you want to be paid into. Three short questions.\n\n1 of 3: What is your 10-digit account number?\n\n(Send CANCEL to stop. Only the people who have to pay you will see the account.)',
   bankAskNumber: (again = false) => (again ? 'A Nigerian account number has 10 digits. Please send just the 10 digits.' : '1 of 3: What is your 10-digit account number?'),
   /** With choices: the banks that number could belong to, to pick by number. Without: they type the name. */
-  bankAskBank: (choices: string[], again = false) =>
+  bankAskBank: (choices: string[], again = false, _first = false) =>
     choices.length
       ? `${again ? 'Please reply with one of the numbers below, or type your bank’s name.' : '2 of 3: Which bank is it with?'}\n${[...choices, 'Another bank'].map((c, i) => `${i + 1}. ${c}`).join('\n')}\n\nReply with the number.`
       : again
         ? 'I need the name of your bank, for example OPay or Kuda. Which bank is the account with?'
         : '2 of 3: Which bank is the account with? Type its name, for example OPay or Kuda.',
+  /** The lookup found the account: show the bank and the name on it (never the number) and ask for a YES. */
+  bankConfirm: (found: { bank: string; name: string }[], again = false) =>
+    found.length === 1
+      ? `${again ? 'Please reply YES or NO.' : 'I found this account:'}\n\n${found[0]!.bank}\n${found[0]!.name}\n\nIs it yours? Reply YES to save it, or NO if it is not.`
+      : `${again ? 'Please reply with one of the numbers below.' : 'I found that number at more than one bank. Which is yours?'}\n${[...found.map((f) => `${f.bank}, ${f.name}`), 'None of these'].map((c, i) => `${i + 1}. ${c}`).join('\n')}\n\nReply with the number.`,
   bankAskName: (again = false) => (again ? 'I need the name on the account, in letters. For example: Folake Okoro' : '3 of 3: What name is on the account? Type it as your bank shows it.'),
   bankCancelled: () => 'Stopped. Nothing was saved. Send BANK when you want to add your account.',
   joinRequested: (name: string) => `Thanks. I have asked the admin of ${name} to approve you. Once they do, send RULES to read the group rules and AGREE to accept them.`,

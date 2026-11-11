@@ -404,6 +404,51 @@ describe('bank details and where to pay', () => {
     expect(h.backend.banks.size).toBe(0);
   });
 
+  it('with the lookup on, the bot names the bank and the account holder and only needs a YES', async () => {
+    const h = connected();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    h.backend.lookups.set('2233445566', [{ bank: 'Guaranty Trust Bank', name: 'FOLAKE OKORO' }]);
+    await h.say(MEMBER_A, 'bank');
+    await h.say(MEMBER_A, '2233445566');
+    expect(texts(h).at(-1)).toContain('Guaranty Trust Bank\nFOLAKE OKORO');
+    expect(texts(h).at(-1)).not.toContain('2233445566');
+    await h.say(MEMBER_A, 'maybe'); // not an answer: asked again, nothing saved
+    expect(texts(h).at(-1)).toContain('Please reply YES or NO');
+    expect(h.backend.banks.size).toBe(0);
+    await h.say(MEMBER_A, 'Yes');
+    expect(h.backend.banks.get('2348022222222')).toEqual({ bank: 'Guaranty Trust Bank', number: '2233445566', name: 'FOLAKE OKORO' });
+  });
+
+  it('NO to the found account, or an account the lookup cannot find, falls back to the questions', async () => {
+    const h = connected();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    h.backend.lookups.set('2233445566', [{ bank: 'Guaranty Trust Bank', name: 'SOMEONE ELSE' }]);
+    await h.say(MEMBER_A, 'bank');
+    await h.say(MEMBER_A, '2233445566');
+    await h.say(MEMBER_A, 'no');
+    expect(texts(h).at(-1)).toContain('2 of 3: Which bank');
+    expect(h.backend.banks.size).toBe(0);
+    await h.say(MEMBER_A, 'OPay');
+    await h.say(MEMBER_A, 'Folake Okoro');
+    expect(h.backend.banks.get('2348022222222')).toEqual({ bank: 'OPay', number: '2233445566', name: 'Folake Okoro' });
+    // A number the lookup does not know goes straight to the questions.
+    await h.say(MEMBER_A, 'bank');
+    await h.say(MEMBER_A, '9988776655');
+    expect(texts(h).at(-1)).toContain('2 of 3: Which bank');
+  });
+
+  it('a number found at two banks is picked by number', async () => {
+    const h = connected();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    h.backend.lookups.set('2233445566', [{ bank: 'GTBank', name: 'A PERSON' }, { bank: 'OPay', name: 'FOLAKE OKORO' }]);
+    await h.say(MEMBER_A, 'bank');
+    await h.say(MEMBER_A, '2233445566');
+    expect(texts(h).at(-1)).toContain('2. OPay, FOLAKE OKORO');
+    expect(texts(h).at(-1)).toContain('3. None of these');
+    await h.say(MEMBER_A, '2');
+    expect(h.backend.banks.get('2348022222222')?.bank).toBe('OPay');
+  });
+
   it('the one-line form still works', async () => {
     const h = connected();
     h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });

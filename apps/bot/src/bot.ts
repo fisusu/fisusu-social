@@ -87,7 +87,7 @@ export class Bot {
    * Someone part-way through adding a bank account: the bot asks for the number, the bank and the name one at a time.
    * Kept in memory for ten minutes and never logged; a restart only means they send BANK again.
    */
-  private readonly bankFlows = new Map<string, { step: 'number' | 'bank' | 'name'; bank?: string; number?: string; choices?: string[]; at: number }>();
+  private readonly bankFlows = new Map<string, { step: 'number' | 'confirm' | 'bank' | 'name'; bank?: string; number?: string; choices?: string[]; found?: { bank: string; name: string }[]; at: number }>();
 
   private async onMessage(m: Inbound, envId?: string): Promise<void> {
     const now = this.now();
@@ -224,6 +224,24 @@ export class Bot {
     if (flow && now - flow.at > 10 * 60_000) this.bankFlows.delete(m.senderId);
     else if (flow) {
       const text = m.text.trim().replace(/\s+/g, ' ');
+      const manual = () => { // ask for the bank and the name the long way
+        flow.step = 'bank'; flow.found = undefined;
+        flow.choices = banksFor(flow.number!).slice(0, 8);
+        return reply(copy.bankAskBank(flow.choices, false, true));
+      };
+      // "Is this your account?": the lookup found it, so YES (or the number of the right one) is all that is needed.
+      if (flow.step === 'confirm' && flow.found?.length) {
+        flow.at = now;
+        const found = flow.found;
+        const pick = found.length === 1 ? (cmd.kind === 'yes' || cmd.kind === 'agree' ? 1 : 0) : /^\d$/.test(text) ? Number(text) : 0;
+        if (pick >= 1 && pick <= found.length) {
+          this.bankFlows.delete(m.senderId);
+          const r = await backend.saveBank({ ...who, bank: found[pick - 1]!.bank, number: flow.number!, name: found[pick - 1]!.name });
+          return reply(r.ok ? r.text : copy.failure(r.reason));
+        }
+        if (cmd.kind === 'no' || (found.length > 1 && pick === found.length + 1)) return manual();
+        if (cmd.kind === 'unknown' || cmd.kind === 'yes') return reply(copy.bankConfirm(found, true));
+      }
       if (/^(cancel|stop|no|exit|quit)$/i.test(text)) {
         this.bankFlows.delete(m.senderId);
         return reply(copy.bankCancelled());
@@ -234,9 +252,14 @@ export class Bot {
         if (flow.step === 'number') {
           const digits = text.replace(/[\s-]/g, '');
           if (!/^\d{10}$/.test(digits)) return reply(copy.bankAskNumber(true));
-          flow.number = digits; flow.step = 'bank';
-          flow.choices = banksFor(digits).slice(0, 8); // the banks this number could belong to, to pick from
-          return reply(copy.bankAskBank(flow.choices));
+          flow.number = digits;
+          // Ask the account-lookup service whose account this is. If it is off or finds nothing, ask the long way.
+          const r = await backend.bankLookup({ ...who, number: digits });
+          if (r.ok && r.matches.length) {
+            flow.step = 'confirm'; flow.found = r.matches.slice(0, 4);
+            return reply(copy.bankConfirm(flow.found));
+          }
+          return manual();
         }
         if (flow.step === 'bank') {
           const pick = /^\d{1,2}$/.test(text) ? Number(text) : 0;
@@ -247,10 +270,12 @@ export class Bot {
           flow.bank = bank; flow.step = 'name';
           return reply(copy.bankAskName());
         }
-        if (text.length < 2 || text.length > 80 || /\d/.test(text)) return reply(copy.bankAskName(true));
-        this.bankFlows.delete(m.senderId);
-        const r = await backend.saveBank({ ...who, bank: flow.bank!, number: flow.number!, name: text });
-        return reply(r.ok ? r.text : copy.failure(r.reason));
+        if (flow.step === 'name') {
+          if (text.length < 2 || text.length > 80 || /\d/.test(text)) return reply(copy.bankAskName(true));
+          this.bankFlows.delete(m.senderId);
+          const r = await backend.saveBank({ ...who, bank: flow.bank!, number: flow.number!, name: text });
+          return reply(r.ok ? r.text : copy.failure(r.reason));
+        }
       }
     }
 

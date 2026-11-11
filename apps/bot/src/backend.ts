@@ -24,6 +24,8 @@ export interface BackendPort {
   passwordLink(i: { waId: string; phone?: string }): Promise<Said>;
   /** Saves where this person wants to be paid. */
   saveBank(i: { waId: string; phone?: string; bank: string; number: string; name: string }): Promise<Said>;
+  /** Whose account is this number? The bank and the name on it, when the lookup service is set up and finds it. */
+  bankLookup(i: { waId: string; phone?: string; number: string }): Promise<Result<{ matches: { bank: string; name: string }[] }>>;
   /** Where to pay this round: the receiver's details, shown only to someone who owes a payment. */
   payInfo(i: { waId: string; phone?: string }): Promise<Said>;
   /** The circle's rules, for someone the admin has approved. */
@@ -47,6 +49,7 @@ export class UnavailableBackend implements BackendPort {
   verify = this.no;
   channelConfig = this.no;
   saveBank = this.no;
+  bankLookup = async () => ({ ok: false as const, reason: 'lookup_off' });
   payInfo = this.no;
   passwordLink = this.no;
   agree = this.no;
@@ -109,6 +112,12 @@ export class MemoryBackend implements BackendPort {
     return i.phone && this.members.has(i.phone) ? { ok: true, text: 'Here is your link: https://app.example.test/admin/reset?code=abc' } : { ok: false, reason: 'no_account' };
   }
   readonly banks = new Map<string, { bank: string; number: string; name: string }>();
+  /** Accounts the pretend lookup service knows, by number. Empty means the lookup is off. */
+  readonly lookups = new Map<string, { bank: string; name: string }[]>();
+  async bankLookup(i: { number: string }) {
+    const m = this.lookups.get(i.number);
+    return m ? { ok: true as const, matches: m } : { ok: false as const, reason: this.lookups.size ? 'not_found' : 'lookup_off' };
+  }
   async saveBank(i: { phone?: string; bank: string; number: string; name: string }) {
     if (!i.phone || !this.members.has(i.phone)) return { ok: false as const, reason: 'unknown_person' };
     this.banks.set(i.phone, { bank: i.bank, number: i.number, name: i.name });
@@ -182,6 +191,8 @@ export class HttpBackend implements BackendPort {
   saveBank = (i: { waId: string; phone?: string; bank: string; number: string; name: string }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('bank', { phone, bank_name: i.bank, account_number: i.number, account_name: i.name }));
   passwordLink = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('password-link', { phone }));
+  bankLookup = (i: { waId: string; phone?: string; number: string }) =>
+    this.needPhone(i.phone, (phone) => this.call<{ matches: { bank: string; name: string }[] }>('bank-lookup', { phone, account_number: i.number }));
   payInfo = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('pay', { phone }));
   agree = (i: { waId: string; phone?: string; pick?: number }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('agree', { phone, pick: i.pick ?? null }));
   summary = (i: { waId: string; phone?: string; what: Question }) =>

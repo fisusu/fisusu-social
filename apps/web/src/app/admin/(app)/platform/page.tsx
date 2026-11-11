@@ -101,7 +101,7 @@ interface Check { name: string; status: 'ok' | 'warn' | 'down'; detail: string; 
 interface HealthData { overall: 'ok' | 'warn' | 'down'; checked_at: string; checks: Check[] }
 
 /** Is each part working? Looks again every 10 seconds. */
-interface Channels { whatsapp_number_hint: string | null; telegram_configured: boolean; telegram_username: string | null; telegram_set_at: string | null; telegram_enabled: boolean }
+interface Channels { whatsapp_number_hint: string | null; telegram_configured: boolean; telegram_username: string | null; telegram_set_at: string | null; telegram_enabled: boolean; bank_lookup_configured?: boolean; bank_lookup_set_at?: string | null }
 
 /** WhatsApp and Telegram. The Telegram bot's token is typed here once, checked with Telegram, stored encrypted, and never shown again. */
 function ChannelsTab() {
@@ -188,7 +188,68 @@ function ChannelsTab() {
         <p className="type-desc mt-2">{c.whatsapp_number_hint ? `Running on the number ending ${c.whatsapp_number_hint.replace('…', '')}.` : 'No number is set yet.'} Pairing, pausing and restarting are under the WhatsApp bot tab.</p>
         <p className="type-small mt-3">A member can use either app, or both: Fisusu answers in whichever one they wrote from.</p>
       </Card>
+      <BankLookupCard c={c} onChange={(patch) => setC((old) => ({ ...(old as Channels), ...patch }))} />
     </div>
+  );
+}
+
+/** The Paystack key that lets the bot name the bank and the account holder from an account number. Typed here once, never shown again. */
+function BankLookupCard({ c, onChange }: { c: Channels; onChange: (patch: Partial<Channels>) => void }) {
+  const [key, setKey] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const run = async (name: 'SetBankLookupKey' | 'RemoveBankLookupKey', vars?: Record<string, unknown>) => {
+    setBusy(true); setNote(null);
+    try {
+      const r = await op<Record<string, Partial<Channels>>>(name, vars);
+      onChange(r[name]!);
+      setKey(''); setReplacing(false);
+      setNote({ ok: true, text: name === 'SetBankLookupKey' ? 'Saved. The bot uses it from the next BANK message.' : 'Removed. The bot goes back to asking for the bank and the name.' });
+    } catch (e) {
+      setNote({ ok: false, text: e instanceof Error ? e.message : 'That did not work.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const form = (
+    <form className="mt-4 grid gap-3 md:grid-cols-[1fr_auto] md:items-end" onSubmit={(e) => { e.preventDefault(); if (key.trim().length > 20 && !busy) void run('SetBankLookupKey', { key: key.trim() }); }}>
+      <Field label="Paystack live secret key" htmlFor="ps-key" hint="It starts with sk_live_. It is checked with Paystack, stored encrypted, and never shown again.">
+        <Input id="ps-key" type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} placeholder="sk_live_…" />
+      </Field>
+      <Button type="submit" variant="primary" disabled={busy || key.trim().length <= 20}>{busy ? 'Checking…' : 'Save'}</Button>
+    </form>
+  );
+  return (
+    <Card className="lg:col-span-2">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="type-h3">Bank account lookup</h2>
+        {c.bank_lookup_configured ? <Badge variant="on">On</Badge> : <Badge variant="off">Not set up</Badge>}
+      </div>
+      <p className="type-desc mt-2">
+        When a member sends BANK and their account number, the bot asks Paystack whose account it is and replies with the bank and the name on it. The member only answers YES. Without it, the bot asks them to choose the bank and type the name.
+        {c.bank_lookup_configured && c.bank_lookup_set_at ? ` Set up ${new Date(c.bank_lookup_set_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}.` : ''}
+      </p>
+      {c.bank_lookup_configured && !replacing ? (
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button disabled={busy} onClick={() => setReplacing(true)}>Replace the key</Button>
+          <Button disabled={busy} onClick={() => { if (window.confirm('Remove the Paystack key? The bot goes back to asking members for their bank and account name.')) void run('RemoveBankLookupKey'); }}>Remove</Button>
+        </div>
+      ) : (
+        <>
+          {c.bank_lookup_configured ? null : (
+            <ol className="type-desc mt-3 list-decimal space-y-1 pl-5">
+              <li>Sign in to your Paystack dashboard and open <strong>Settings</strong>, then <strong>API Keys &amp; Webhooks</strong>.</li>
+              <li>Make sure the dashboard is in <strong>Live</strong> mode, then copy the <strong>Live Secret Key</strong>.</li>
+              <li>Paste it here and press Save. Never send it in a chat or an email.</li>
+            </ol>
+          )}
+          {form}
+        </>
+      )}
+      <p className="type-small mt-3">Fisusu uses this key only to read the name on an account. It never moves money. Only people already in a circle can look an account up, a few times an hour, and each lookup is in Activity with the last four digits only.</p>
+      {note ? <p role="status" className={note.ok ? 'type-desc mt-3 !text-brand-ink' : 'type-desc mt-3 !text-test-fg'}>{note.text}</p> : null}
+    </Card>
   );
 }
 
