@@ -277,3 +277,17 @@ summary::-webkit-details-marker {
 @utility type-badge { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; }
 @utility type-tag { font-family: var(--font-sans); font-size: 10px; line-height: 14px; font-weight: 400; color: var(--color-ink-subtle); }
 @utility type-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; line-height: 20px; color: var(--color-ink-muted); }
+
+/* Anything you can press shows the hand. (Tailwind 4 leaves buttons on the arrow.) */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab'],
+  select,
+  summary,
+  label[for],
+  input[type='checkbox'],
+  input[type='radio'] {
+    cursor: pointer;
+  }
+}
