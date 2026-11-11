@@ -98,16 +98,29 @@ describe('members joining', () => {
     expect(h.store.joinedCount(GROUP)).toBe(1);
   });
 
-  it('keeps money talk out of the group and points people to a private chat, once an hour', async () => {
+  it('answers PAID in the group for everyone to see, and keeps one person’s details private', async () => {
     const h = await circle();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
     await h.say(MEMBER_A, 'PAID', { group: GROUP });
-    await h.say(MEMBER_A, 'I paid', { group: GROUP });
     expect(h.provider.sent).toHaveLength(1);
-    expect(h.provider.sent[0]!.text).toContain(`wa.me/${BOT_PHONE}`);
+    expect(h.provider.sent[0]!.chatId).toBe(GROUP);
     expect(h.provider.sent[0]!.replyTo).toBeTruthy();
-    h.advance(61 * 60_000);
-    await h.say(MEMBER_A, 'status', { group: GROUP });
+    expect(h.backend.paid).toEqual(['2348022222222']);
+    // Balance, bank and where to pay are about one person: a pointer to the private chat, once an hour.
+    await h.say(MEMBER_A, 'balance', { group: GROUP });
+    await h.say(MEMBER_A, 'pay', { group: GROUP });
     expect(h.provider.sent).toHaveLength(2);
+    expect(h.provider.sent[1]!.text).toContain(`wa.me/${BOT_PHONE}`);
+    // Someone in the group chat who is not in the circle is told how to join, not ignored.
+    await h.say(MEMBER_B, 'paid', { group: GROUP });
+    expect(h.provider.sent[2]!.text).toContain('Reply YES here to join');
+  });
+
+  it('a busy payment day does not silence the group: every PAID gets its answer', async () => {
+    const h = await circle();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    for (let i = 0; i < 25; i++) await h.say(MEMBER_A, 'status', { group: GROUP, id: `busy-${i}` });
+    expect(h.provider.sent).toHaveLength(25);
   });
 
   it('ignores ordinary chatter in the group', async () => {

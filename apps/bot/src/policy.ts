@@ -33,7 +33,8 @@ export function withinRate(
   cfg: Pick<Config, 'MAX_PER_CHAT_PER_HOUR' | 'MAX_PER_GROUP_PER_HOUR' | 'MAX_REPLIES_PER_CHAT_PER_HOUR'>,
   kind: Kind = 'reply',
 ): boolean {
-  if (isGroup) return sentLastHour < cfg.MAX_PER_GROUP_PER_HOUR;
+  // In a group, an answer to PAID or RECEIVED must not go missing on a busy payment day; the bot's own chatter stays under the small limit.
+  if (isGroup) return sentLastHour < (kind === 'reply' ? Math.max(60, cfg.MAX_PER_GROUP_PER_HOUR) : cfg.MAX_PER_GROUP_PER_HOUR);
   // A person who is talking to the bot gets answers; only things the bot starts itself are held to the small limit.
   return sentLastHour < (kind === 'reply' || kind === 'stop-confirm' || kind === 'notice' ? cfg.MAX_REPLIES_PER_CHAT_PER_HOUR : cfg.MAX_PER_CHAT_PER_HOUR);
 }

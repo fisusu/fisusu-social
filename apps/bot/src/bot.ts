@@ -183,11 +183,22 @@ export class Bot {
       case 'stop':
         store.setConsent(m.senderId, 'stopped', now);
         return this.say(m.chatId, copy.stopped(), { replyTo: m.id, kind: 'stop-confirm' });
+      // Paying is the group's business: PAID, RECEIVED and "how many have paid" are answered here, for everyone to see.
+      // Amounts owed by one person, bank accounts and everything else about one member stay in the private chat.
       case 'paid':
       case 'received':
+      case 'status': {
+        const who = { waId: m.senderId, phone: m.senderPhone };
+        const r =
+          cmd.kind === 'paid'
+            ? await backend.reportPaid({ ...who, pick: cmd.pick, in: link.groupId })
+            : cmd.kind === 'received'
+              ? await backend.confirmReceived({ ...who, from: cmd.from, in: link.groupId })
+              : await backend.summary({ ...who, what: 'status', in: link.groupId });
+        return this.say(m.chatId, r.ok ? r.text : r.reason === 'unknown_person' ? copy.notInThisCircle() : copy.failure(r.reason), { replyTo: m.id, kind: 'reply' });
+      }
       case 'balance':
       case 'turn':
-      case 'status':
       case 'next':
       case 'history':
       case 'schedule':

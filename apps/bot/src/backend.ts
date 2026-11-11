@@ -16,8 +16,8 @@ export interface BackendPort {
   join(i: { groupId: string; waId: string; phone?: string; name?: string }): Promise<Result>;
   /** Someone sends JOIN <code> privately, from an invite link: they ask to join that circle. The admin still approves. */
   joinByCode(i: { code: string; waId: string; phone?: string; name?: string }): Promise<Result<{ name: string }>>;
-  reportPaid(i: { waId: string; phone?: string; pick?: number }): Promise<Said>;
-  confirmReceived(i: { waId: string; phone?: string; from?: string }): Promise<Said>;
+  reportPaid(i: { waId: string; phone?: string; pick?: number; in?: string }): Promise<Said>;
+  confirmReceived(i: { waId: string; phone?: string; from?: string; in?: string }): Promise<Said>;
   /** Which extra channels the platform owner has set up (today: the Telegram bot's token). */
   channelConfig(): Promise<Result<{ telegram: { token: string; username: string | null } | null }>>;
   /** A one-time link to choose a new dashboard password, for the phone on the account. */
@@ -34,7 +34,7 @@ export interface BackendPort {
   verify(i: { waId: string; phone?: string; code: string }): Promise<Said>;
   /** They accept the rules (AGREE) and become a member of the circle. */
   agree(i: { waId: string; phone?: string; pick?: number }): Promise<Said>;
-  summary(i: { waId: string; phone?: string; what: Question }): Promise<Said>;
+  summary(i: { waId: string; phone?: string; what: Question; in?: string }): Promise<Said>;
 }
 
 /** Used when no backend is connected. Everything fails clearly. */
@@ -182,9 +182,9 @@ export class HttpBackend implements BackendPort {
     this.call('join', { group_id: i.groupId, phone: i.phone ?? null, name: i.name ?? null });
   joinByCode = (i: { code: string; waId: string; phone?: string; name?: string }) =>
     this.needPhone(i.phone, (phone) => this.call<{ name: string }>('join', { code: i.code, phone, name: i.name ?? null }));
-  reportPaid = (i: { waId: string; phone?: string; pick?: number }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('paid', { phone, pick: i.pick ?? null }));
-  confirmReceived = (i: { waId: string; phone?: string; from?: string }) =>
-    this.needPhone(i.phone, (phone) => this.call<{ text: string }>('received', { phone, from: i.from ?? null }));
+  reportPaid = (i: { waId: string; phone?: string; pick?: number; in?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('paid', { phone, pick: i.pick ?? null, in: i.in ?? null }));
+  confirmReceived = (i: { waId: string; phone?: string; from?: string; in?: string }) =>
+    this.needPhone(i.phone, (phone) => this.call<{ text: string }>('received', { phone, from: i.from ?? null, in: i.in ?? null }));
   rules = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('rules', { phone }));
   verify = (i: { waId: string; phone?: string; code: string }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('verify', { phone, code: i.code }));
@@ -196,6 +196,6 @@ export class HttpBackend implements BackendPort {
     this.needPhone(i.phone, (phone) => this.call<{ matches: { bank: string; name: string }[] }>('bank-lookup', { phone, account_number: i.number }));
   payInfo = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('pay', { phone }));
   agree = (i: { waId: string; phone?: string; pick?: number }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('agree', { phone, pick: i.pick ?? null }));
-  summary = (i: { waId: string; phone?: string; what: Question }) =>
-    this.needPhone(i.phone, (phone) => this.call<{ text: string }>('summary', { phone, what: i.what }));
+  summary = (i: { waId: string; phone?: string; what: Question; in?: string }) =>
+    this.needPhone(i.phone, (phone) => this.call<{ text: string }>('summary', { phone, what: i.what, in: i.in ?? null }));
 }
