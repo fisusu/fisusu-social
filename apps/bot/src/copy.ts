@@ -16,7 +16,13 @@ export const copy = {
   shareNumber: () => 'Before I can help with that, I need to know who you are. Please press “Share my number” below. Telegram confirms it is yours, and I only use it to find your circle.',
   resetNoAccount: () => 'There is no Fisusu dashboard account with this phone number. If you run a circle, send this from the phone number on your account, or create an account at app.fisusu.social.',
   resetTooMany: () => 'I have already sent you several links in the last hour. Please use the newest one, or try again in an hour.',
-  bankHelp: () => 'To add where you want to be paid, send one message in this private chat, like this:\n\nBANK GTBank 0123456789 Folake Okoro\n\nThat is your bank, your 10-digit account number and the name on the account. Only the person who has to pay you will see it, and only when they send PAY.',
+  bankAskBank: (again = false) =>
+    again
+      ? 'I need the name of your bank, for example GTBank or Access. Which bank is your account with? (Send CANCEL to stop.)'
+      : 'Let us add the account you want to be paid into. Three short questions.\n\n1 of 3: Which bank is your account with? For example: GTBank\n\n(Send CANCEL to stop. Only the people who have to pay you will see the account.)',
+  bankAskNumber: (again = false) => (again ? 'A Nigerian account number has 10 digits. Please send just the 10 digits, for example 0123456789.' : '2 of 3: What is your 10-digit account number?'),
+  bankAskName: (again = false) => (again ? 'I need the name on the account, in letters. For example: Folake Okoro' : '3 of 3: What name is on the account? Type it as your bank shows it.'),
+  bankCancelled: () => 'Stopped. Nothing was saved. Send BANK when you want to add your account.',
   joinRequested: (name: string) => `Thanks. I have asked the admin of ${name} to approve you. Once they do, send RULES to read the group rules and AGREE to accept them.`,
   connectHelp: () => 'To connect this group, a group admin sends /connect and the circle code from the Fisusu dashboard, on one line. For example: /connect K7M2Q9. The code is under Settings, then Invite code.',
   connectPaused: () => 'Connecting WhatsApp groups is paused right now. Please try again later.',
@@ -78,9 +84,9 @@ export const copy = {
       case 'paused':
         return 'That is paused right now. Please try again later.';
       case 'bad_account':
-        return 'That account number does not look right. A Nigerian bank account number has 10 digits. Send it like this: BANK GTBank 0123456789 Folake Okoro';
+        return 'That account number does not look right. A Nigerian bank account number has 10 digits. Send BANK and I will ask for it again.';
       case 'bad_bank':
-        return 'I could not read the bank name or the account name. Send it like this: BANK GTBank 0123456789 Folake Okoro';
+        return 'I could not read the bank name or the account name. Send BANK and I will ask you one question at a time.';
       case 'unknown_code':
         return 'I could not find a circle with that code. Check the invite link and try again, or ask your group admin.';
       case 'group_started':

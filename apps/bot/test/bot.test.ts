@@ -346,14 +346,47 @@ describe('joining from an invite link', () => {
 });
 
 describe('bank details and where to pay', () => {
-  it('BANK with no details explains the format, and saving goes to the backend privately', async () => {
+  it('BANK asks three questions, one at a time, and saves at the end', async () => {
     const h = connected();
     h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
     await h.say(MEMBER_A, 'bank');
-    expect(texts(h)[0]).toContain('BANK GTBank 0123456789 Folake Okoro');
+    expect(texts(h).at(-1)).toContain('1 of 3: Which bank');
+    await h.say(MEMBER_A, 'GTBank');
+    expect(texts(h).at(-1)).toContain('2 of 3');
+    await h.say(MEMBER_A, '12345'); // too short: asked again, nothing lost
+    expect(texts(h).at(-1)).toContain('10 digits');
+    await h.say(MEMBER_A, '2233 445 566');
+    expect(texts(h).at(-1)).toContain('3 of 3');
+    expect(h.backend.banks.size).toBe(0);
+    await h.say(MEMBER_A, 'Folake Okoro');
+    expect(h.backend.banks.get('2348022222222')).toEqual({ bank: 'GTBank', number: '2233445566', name: 'Folake Okoro' });
+    expect(texts(h).at(-1)).toContain('account ending 5566');
+    expect(texts(h).join(' ')).not.toContain('2233445566');
+    expect(h.logs.join(' ')).not.toContain('2233445566');
+    // The questions are over: an ordinary word is an ordinary word again.
+    await h.say(MEMBER_A, 'Access');
+    expect(h.backend.banks.get('2348022222222')?.bank).toBe('GTBank');
+  });
+
+  it('the bank questions can be cancelled, or left by asking something else', async () => {
+    const h = connected();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    await h.say(MEMBER_A, 'bank');
+    await h.say(MEMBER_A, 'cancel');
+    expect(texts(h).at(-1)).toContain('Nothing was saved');
+    await h.say(MEMBER_A, 'bank');
+    await h.say(MEMBER_A, 'UBA');
+    await h.say(MEMBER_A, 'balance'); // a real command: answer it and drop the questions
+    expect(texts(h).at(-1)).toContain('You owe');
+    await h.say(MEMBER_A, '0123456789');
+    expect(h.backend.banks.size).toBe(0);
+  });
+
+  it('the one-line form still works', async () => {
+    const h = connected();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
     await h.say(MEMBER_A, 'BANK GTBank 0123456789 Folake Okoro');
     expect(h.backend.banks.get('2348022222222')).toEqual({ bank: 'GTBank', number: '0123456789', name: 'Folake Okoro' });
-    expect(texts(h).at(-1)).toContain('account ending 6789');
     expect(texts(h).at(-1)).not.toContain('0123456789');
   });
 

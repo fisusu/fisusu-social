@@ -21,7 +21,7 @@ interface Deps {
 
 const HOUR = 3_600_000;
 /** Commands that need to know who is asking, by phone number. */
-const NEEDS_PHONE = new Set<Command['kind']>(['resetpw', 'bank', 'pay', 'joincode', 'verify', 'connect', 'yes', 'agree', 'paid', 'received', 'rules', 'balance', 'turn', 'status', 'next', 'history', 'schedule', 'circle', 'paidme', 'owing']);
+const NEEDS_PHONE = new Set<Command['kind']>(['resetpw', 'bank', 'bankhelp', 'pay', 'joincode', 'verify', 'connect', 'yes', 'agree', 'paid', 'received', 'rules', 'balance', 'turn', 'status', 'next', 'history', 'schedule', 'circle', 'paidme', 'owing']);
 
 export class Bot {
   /** Latest WhatsApp session state reported by WAHA (WORKING, SCAN_QR_CODE, FAILED, ...). */
@@ -81,6 +81,12 @@ export class Bot {
     this.pendingJoins.delete(id);
     return code;
   }
+
+  /**
+   * Someone part-way through adding a bank account: the bot asks for the bank, the number and the name one at a time.
+   * Kept in memory for ten minutes and never logged; a restart only means they send BANK again.
+   */
+  private readonly bankFlows = new Map<string, { step: 'bank' | 'number' | 'name'; bank?: string; number?: string; at: number }>();
 
   private async onMessage(m: Inbound, envId?: string): Promise<void> {
     const now = this.now();
@@ -212,6 +218,36 @@ export class Bot {
       return reply(copy.shareNumber());
     }
 
+    // Part-way through the three bank questions: this message is the next answer, unless it is clearly something else.
+    const flow = this.bankFlows.get(m.senderId);
+    if (flow && now - flow.at > 10 * 60_000) this.bankFlows.delete(m.senderId);
+    else if (flow) {
+      const text = m.text.trim().replace(/\s+/g, ' ');
+      if (/^(cancel|stop|no|exit|quit)$/i.test(text)) {
+        this.bankFlows.delete(m.senderId);
+        return reply(copy.bankCancelled());
+      }
+      if (cmd.kind !== 'unknown' && cmd.kind !== 'bankhelp') this.bankFlows.delete(m.senderId); // they moved on: answer that instead
+      else if (cmd.kind === 'unknown') {
+        flow.at = now;
+        if (flow.step === 'bank') {
+          if (text.length < 2 || text.length > 60 || /^\d+$/.test(text)) return reply(copy.bankAskBank(true));
+          flow.bank = text; flow.step = 'number';
+          return reply(copy.bankAskNumber());
+        }
+        if (flow.step === 'number') {
+          const digits = text.replace(/[\s-]/g, '');
+          if (!/^\d{10}$/.test(digits)) return reply(copy.bankAskNumber(true));
+          flow.number = digits; flow.step = 'name';
+          return reply(copy.bankAskName());
+        }
+        if (text.length < 2 || text.length > 80 || /\d/.test(text)) return reply(copy.bankAskName(true));
+        this.bankFlows.delete(m.senderId);
+        const r = await backend.saveBank({ ...who, bank: flow.bank!, number: flow.number!, name: text });
+        return reply(r.ok ? r.text : copy.failure(r.reason));
+      }
+    }
+
     switch (cmd.kind) {
       case 'stop':
         store.setConsent(m.senderId, 'stopped', now);
@@ -256,7 +292,8 @@ export class Bot {
         return reply(r.ok ? r.text : copy.failure(r.reason));
       }
       case 'bankhelp':
-        return reply(copy.bankHelp());
+        this.bankFlows.set(m.senderId, { step: 'bank', at: now });
+        return reply(copy.bankAskBank(), 'reply', `bank:${m.senderId}:${now}`);
       case 'resetpw': {
         const r = await backend.passwordLink(who);
         return reply(r.ok ? r.text : r.reason === 'no_account' ? copy.resetNoAccount() : r.reason === 'too_many' ? copy.resetTooMany() : copy.failure(r.reason));

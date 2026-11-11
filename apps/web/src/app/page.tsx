@@ -1,3 +1,4 @@
+import { BadgeCheck, ChevronDown, HandCoins, UserCheck } from 'lucide-react';
 import { Logo } from '@/components/logo';
 import { SiteFooter } from '@/components/site-footer';
 import { ThemeButton } from '@/components/theme';
@@ -12,10 +13,10 @@ const steps = [
 ];
 
 const promises = [
-  ['We never hold your money', 'Members pay the person whose turn it is, straight to their account.'],
-  ['The receiver confirms', 'A payment counts when the person paid says so.'],
-  ['Everyone opts in', 'Nobody is added or messaged until they agree.'],
-];
+  [HandCoins, 'We never hold your money', 'Members pay the person whose turn it is, straight to their account.'],
+  [BadgeCheck, 'The receiver confirms', 'A payment counts when the person paid says so.'],
+  [UserCheck, 'Everyone opts in', 'Nobody is added or messaged until they agree.'],
+] as const;
 
 const faqs = [
   ['Do I need to change how my group works?', 'No. Fisusu follows your rules. We only keep the record and send the reminders.'],
@@ -115,9 +116,10 @@ export default function Home() {
           <div className={`${wrap} py-20 sm:py-28`}>
             <h2 className={`${h2} text-center`}>Other people’s money deserves care.</h2>
             <div className="mt-14 grid gap-5 md:grid-cols-3">
-              {promises.map(([t, b]) => (
+              {promises.map(([Icon, t, b]) => (
                 <div key={t} className="rounded-3xl bg-card p-8">
-                  <h3 className="font-display text-xl font-semibold tracking-tight">{t}</h3>
+                  <span className="grid size-12 place-items-center rounded-2xl bg-teal-tint text-teal"><Icon aria-hidden="true" className="size-6" strokeWidth={1.75} /></span>
+                  <h3 className="mt-6 font-display text-xl font-semibold tracking-tight">{t}</h3>
                   <p className="mt-3 leading-relaxed text-ink-soft">{b}</p>
                 </div>
               ))}
@@ -131,10 +133,10 @@ export default function Home() {
             <h2 className={`${h2} text-center`}>Questions</h2>
             <div className="mt-12 divide-y divide-line border-y border-line">
               {faqs.map(([q, a]) => (
-                <details key={q} className="group py-5">
+                <details key={q} name="faq" className="group py-5">
                   <summary className="flex cursor-pointer items-center justify-between gap-4 text-lg font-medium">
                     {q}
-                    <span className="text-2xl leading-none text-teal transition group-open:rotate-45" aria-hidden="true">+</span>
+                    <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-teal transition-transform duration-200 group-open:rotate-180" strokeWidth={2} />
                   </summary>
                   <p className="mt-3 leading-relaxed text-ink-soft">{a}</p>
                 </details>
