@@ -65,6 +65,8 @@ export const copy = {
     switch (reason) {
       case 'unknown_person':
         return 'I could not find you in any circle yet. Ask your group admin for their invite link, tap it, and send the message it opens.';
+      case 'own_turn':
+        return 'It is your turn to receive this round, so you have nothing to pay. Send WHO PAID ME to see who has paid you, and RECEIVED when money arrives.';
       case 'nothing_due':
         return 'Nothing is waiting for you right now.';
       case 'not_receiver':

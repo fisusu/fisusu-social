@@ -9,11 +9,11 @@ export default function Schedule() {
   const { state } = useAdmin();
   const g = state.group;
   const ordered = [...state.members].sort((a, b) => a.order - b.order);
-  const pot = formatMoney(g.amount * BigInt(Math.max(ordered.length, 1)), g.currency);
+  const pot = formatMoney(g.amount * BigInt(Math.max(ordered.length - 1, 1)), g.currency);
 
   return (
     <>
-      <PageHeader title="Schedule" subtitle={`${FREQUENCIES[g.frequency].label} · ${formatMoney(g.amount, g.currency)} each. One member receives ${pot} each round, in this order.`} />
+      <PageHeader title="Schedule" subtitle={`${FREQUENCIES[g.frequency].label} · ${formatMoney(g.amount, g.currency)} each. One member receives ${pot} each round (everyone else’s payment), in this order.`} />
       <TableCard caption="Payout order, round by round">
         <THead>
           <Tr>

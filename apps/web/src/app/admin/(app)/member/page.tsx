@@ -100,6 +100,7 @@ function MemberDetails() {
       for (let r = 1; r <= Math.max(1, g.round); r++) {
         const row = currentRows(history, r).get(id);
         if (!row && r < g.round) continue;
+        if (row?.status === 'own_turn') continue; // their turn to receive: nothing to pay that round
         const status = row ? toPayStatus(row.status) : 'due';
         out.push({
           round: r, due: roundDate(g, r), status,

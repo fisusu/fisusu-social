@@ -164,6 +164,8 @@ export function toAdminState(raw: RawDashboard, meUserId: string, now: Date = ne
   const grace = g.grace_period_days ?? 0;
   const payments: Payment[] = members
     .filter((m) => !m.invitation && g.status !== 'forming' && g.status !== 'ready')
+    // The person receiving this round has nothing to pay in it (the backend marks their row 'own_turn').
+    .filter((m) => rows.get(m.id)?.status !== 'own_turn')
     .map((m) => {
       const row = rows.get(m.id);
       const status = row ? toPayStatus(row.status) : 'due';

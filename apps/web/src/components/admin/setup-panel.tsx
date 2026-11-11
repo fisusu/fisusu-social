@@ -89,7 +89,7 @@ export function SetupPanel() {
             <h2 className="type-h3">The numbers</h2>
             <dl className="mt-3 divide-y divide-line">
               <div className="flex justify-between py-2.5"><dt className="type-desc">Each member pays</dt><dd className="type-cell font-medium text-ink-strong tabular-nums">{formatMoney(g.amount, g.currency)}</dd></div>
-              <div className="flex justify-between py-2.5"><dt className="type-desc">A round pays</dt><dd className="type-cell font-medium text-ink-strong tabular-nums">{formatMoney(g.amount * BigInt(Math.max(active, 1)), g.currency)}</dd></div>
+              <div className="flex justify-between py-2.5"><dt className="type-desc">The receiver collects</dt><dd className="type-cell font-medium text-ink-strong tabular-nums">{formatMoney(g.amount * BigInt(Math.max(active - 1, 1)), g.currency)}</dd></div>
             </dl>
           </Card>
         </div>

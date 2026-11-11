@@ -7,7 +7,7 @@ import { ReminderPanel } from '@/components/admin/reminder-panel';
 import { SetupPanel } from '@/components/admin/setup-panel';
 import { useAdmin } from '@/components/admin/store';
 import { CircleRing } from '@/components/circle-ring';
-import { Button, Card, GradientText, HighlightCard, LinkCard, PageHeader, StatGrid, StepRow } from '@/components/ui';
+import { Button, Callout, Card, GradientText, HighlightCard, LinkCard, PageHeader, StatGrid, StepRow } from '@/components/ui';
 import { formatMoney } from '@/lib/circle';
 import { memberOf, paymentOf, progress, receiverOf, roundDate, totalRounds } from '@/lib/admin/model';
 
@@ -18,6 +18,8 @@ export default function Overview() {
   const g = state.group;
   const p = progress(state);
   const receiver = receiverOf(state);
+  // Whoever members pay this round: the receiver, or in collector mode the admin looking at this page.
+  const payee = !api ? undefined : g.receiveMode === 'direct' ? receiver : api.me?.isAdmin ? state.members.find((m) => m.id === api.me?.memberId) : undefined;
   const money = (v: bigint) => formatMoney(v, g.currency);
   const pct = p.total ? Math.round((p.confirmed / p.total) * 100) : 0;
   const canRemind = auth.can('reminders.send');
@@ -44,6 +46,15 @@ export default function Overview() {
         title={<>Welcome back, <GradientText>{first}</GradientText></>}
         subtitle={`${g.name} · Round ${g.round} of ${totalRounds(state)} · due ${roundDate(g, g.round)}`}
       />
+
+      {payee && !payee.bankVerified ? (
+        <Callout className="mb-6" title={`${payee.id === api?.me?.memberId ? 'You have' : `${payee.name} has`} not added a bank account`}>
+          Members who send PAY cannot see where to pay this round until it is added.{' '}
+          {payee.id === api?.me?.memberId
+            ? <a className="font-medium text-brand-ink underline underline-offset-2" href="/admin/settings#bank">Add your bank account</a>
+            : <>Ask {payee.name} to send <span className="type-code rounded-xs bg-surface px-1.5 py-0.5">BANK</span> to the Fisusu bot in a private chat. It replies with what to type.</>}
+        </Callout>
+      ) : null}
 
       <StatGrid
         hero={{ label: 'Received this round', value: money(p.received), hint: `${pct}% of ${money(p.expected)}${receiver ? ` · ${receiver.name} receives` : ''}` }}
