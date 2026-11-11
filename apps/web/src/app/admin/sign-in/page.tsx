@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/admin/auth';
 import { useAdmin } from '@/components/admin/store';
-import { Logo } from '@/components/logo';
-
-import { Button, Card, Field, Input } from '@/components/ui';
+import { AuthPanel, AuthShell } from '@/components/admin/auth-shell';
+import { SurveyInput } from '@/components/admin/survey';
+import { Button, Field, Input } from '@/components/ui';
 
 type Step = 'phone' | 'code' | 'totp';
 
@@ -58,25 +58,21 @@ function ApiSignIn() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="flex justify-center"><Logo /></div>
-        <Card className="mt-8 !p-8">
-          <form onSubmit={submit} noValidate>
-            <h1 className="type-h1">Sign in to your group</h1>
-            <p className="type-subtitle mt-1">Use the email or phone number and password from your Fisusu account.</p>
-            <div className="mt-6 space-y-4">
-              <Field label="Email or phone number" htmlFor="si-id"><Input id="si-id" autoFocus autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} /></Field>
-              <Field label="Password" htmlFor="si-pw"><Input id="si-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-            </div>
-            {err ? <p role="alert" className="type-desc mt-4 !text-test-fg">{err}</p> : null}
-            <Button type="submit" variant="primary" disabled={busy || identifier.trim().length < 3 || password.length < 1} className="mt-6 w-full">{busy ? 'Signing in…' : 'Sign in'}</Button>
-          </form>
-          <Forgot />
-        </Card>
-        <p className="type-desc mt-6 text-center">New to Fisusu? <Link className="font-medium text-brand-ink underline underline-offset-2" href="/admin/sign-up">Create your account</Link></p>
-      </div>
-    </main>
+    <AuthShell>
+      <AuthPanel footer={<>New to Fisusu? <Link className="font-medium text-brand-ink underline underline-offset-2" href="/admin/sign-up">Create your account</Link></>}>
+        <form onSubmit={submit} noValidate>
+          <h1 className="type-h1 sm:type-question">Welcome back.</h1>
+          <p className="type-body mt-2 text-ink-muted">Sign in with the email or phone number on your Fisusu account.</p>
+          <div className="mt-8 space-y-6">
+            <SurveyInput label="Email or phone number" id="si-id" autoFocus autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} />
+            <SurveyInput label="Password" id="si-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          {err ? <p role="alert" className="type-desc mt-5 rounded-md bg-test-bg px-3 py-2 !text-test-fg">{err}</p> : null}
+          <Button type="submit" variant="primary" disabled={busy || identifier.trim().length < 3 || password.length < 1} className="mt-8 w-full">{busy ? 'Signing in…' : 'Sign in'}</Button>
+        </form>
+        <Forgot />
+      </AuthPanel>
+    </AuthShell>
   );
 }
 
@@ -133,12 +129,10 @@ function DemoSignIn() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-canvas px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="flex justify-center"><Logo /></div>
-        <Card className="mt-8 !p-8">
+    <AuthShell>
+      <AuthPanel footer="Demo sign-in. Any valid number works. Real sign-in is checked by the Fisusu server.">
           <form onSubmit={submit} noValidate>
-            <h1 className="type-h1">{step === 'phone' ? 'Sign in to your group' : step === 'code' ? 'Check WhatsApp' : 'Two-step verification'}</h1>
+            <h1 className="type-h1 sm:type-question">{step === 'phone' ? 'Sign in to your group' : step === 'code' ? 'Check WhatsApp' : 'Two-step verification'}</h1>
             {a.notice && step === 'phone' ? <p role="status" className="type-desc mt-4 rounded-lg bg-test-bg px-4 py-3 !text-test-fg">{a.notice}</p> : null}
 
             {step === 'phone' ? (
@@ -174,9 +168,7 @@ function DemoSignIn() {
               <button type="button" onClick={() => { setStep('phone'); setErr(''); setCode(''); }} className="type-btn mt-4 w-full text-center text-ink-subtle hover:text-ink">Use a different number</button>
             ) : null}
           </form>
-        </Card>
-        <p className="type-small mt-6 text-center">Demo sign-in. Any valid number works. Real sign-in is checked by the Fisusu server.</p>
-      </div>
-    </main>
+      </AuthPanel>
+    </AuthShell>
   );
 }

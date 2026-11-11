@@ -3,9 +3,8 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useAdmin } from '@/components/admin/store';
-import { Logo } from '@/components/logo';
+import { AuthPanel, AuthShell } from '@/components/admin/auth-shell';
 import { Survey, SurveyInput } from '@/components/admin/survey';
-import { Card } from '@/components/ui';
 
 /** A new admin creates their own account, then lands on "create your circle". */
 export default function SignUp() {
@@ -41,19 +40,10 @@ export default function SignUp() {
   }
   const next = () => { setErr(''); if (step < 3) setStep(step + 1); else void submit(); };
 
-  if (!api) {
-    return (
-      <main className="grid min-h-screen place-items-center bg-canvas px-4 py-10">
-        <div className="w-full max-w-md">
-          <div className="flex justify-center"><Logo /></div>
-          <Card className="mt-8 !p-8"><p className="type-desc">Creating an account is not available on the demo.</p></Card>
-        </div>
-      </main>
-    );
-  }
+  if (!api) return <AuthShell><AuthPanel><h1 className="type-h1">Create your account</h1><p className="type-desc mt-2">Creating an account is not available on the demo.</p></AuthPanel></AuthShell>;
 
   return (
-    <main>
+    <AuthShell>
       <Survey
         full step={step} total={4} canNext={ok[step]!} busy={busy} error={err}
         onBack={step ? () => { setErr(''); setStep(step - 1); } : undefined} onNext={next}
@@ -86,6 +76,6 @@ export default function SignUp() {
           <SurveyInput label="Password" id="su-pw" autoFocus type="password" autoComplete="new-password" value={f.password} onChange={set('password')} hint={f.password && f.password.length < 8 ? `${8 - f.password.length} more ${8 - f.password.length === 1 ? 'character' : 'characters'} to go.` : undefined} />
         )}
       </Survey>
-    </main>
+    </AuthShell>
   );
 }

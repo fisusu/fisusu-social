@@ -45,3 +45,6 @@ Typecheck, 44 unit tests, the browser flows for demo mode (sign-in, 2FA, session
 
 ## Survey (sign-up)
 Sign-up is a full-screen survey: a thin progress bar on top, one question in `type-question` (32/40 display), answers typed on an underlined line in `type-answer` (25/40), an OK button with "press Enter", and previous/next arrows bottom right. Inside the dashboard (creating a circle) the same `Survey` sits in a card with dots for progress.
+
+## Signed-out pages
+Sign in, sign up and new password use `AuthShell`: a dark panel on the left (it stays dark in both themes) with the circle as a three-slide slider, and the form on the right with underlined `SurveyInput` fields. Under 1024px the panel is dropped and the logo sits above the form. The logo links out to the landing page.

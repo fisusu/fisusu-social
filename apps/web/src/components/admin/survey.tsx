@@ -3,6 +3,7 @@
 import { ArrowRight, Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { Logo } from '@/components/logo';
+import { SITE_URL } from './auth-shell';
 
 interface SurveyProps {
   step: number; total: number; title: string; hint?: React.ReactNode; children: React.ReactNode;
@@ -48,13 +49,13 @@ export function Survey(props: SurveyProps) {
 function FullSurvey({ step, total, title, hint, children, onBack, nextLabel, canNext, busy, error, footer, submit }: SurveyProps & { submit: (e: React.FormEvent) => void }) {
   const last = step === total - 1;
   return (
-    <form noValidate onSubmit={submit} className="flex min-h-dvh flex-col bg-surface">
+    <form noValidate onSubmit={submit} className="flex flex-1 flex-col">
       <div className="h-1 bg-line" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={step}>
         <div className="h-full bg-brand-700 transition-all duration-500" style={{ width: `${(step / total) * 100}%` }} />
       </div>
-      <div className="px-5 pt-5 sm:px-8"><Logo /></div>
+      <div className="px-5 pt-5 sm:px-8 lg:hidden"><Logo href={SITE_URL} /></div>
 
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10 sm:px-8">
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-5 py-10 sm:px-10">
         {/* Keyed so each question mounts fresh: it rises in and its first field takes the cursor. */}
         <div key={step} className="rise">
           <p className="type-desc flex items-center gap-1.5 !text-brand-ink"><span className="tabular-nums">{step + 1}</span><ArrowRight aria-hidden="true" className="size-3.5" strokeWidth={2} /></p>
