@@ -55,6 +55,7 @@ export const copy = {
       '',
       'In two circles? I answer for each one, and send a numbered list when I need to know which.',
       'Forgot your dashboard password? Send RESET PASSWORD.',
+      'Pictures of every step: fisusu.social/how-it-works/member',
       'Send STOP and I will stop messaging you.',
     ].join('\n'),
   unknownCommand: () => 'Sorry, I did not get that. Send HELP to see what I can do.',

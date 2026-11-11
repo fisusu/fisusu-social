@@ -257,6 +257,9 @@ summary::-webkit-details-marker {
 
 /* Type scale (section 2). Display face for headings, numbers and chrome; body face for copy and nav. */
 @utility type-h1 { font-family: var(--font-display); font-size: 25px; line-height: 35px; font-weight: 500; }
+/* The one question on a full-screen survey step (sign-up). */
+@utility type-question { font-family: var(--font-display); font-size: 32px; line-height: 40px; font-weight: 500; letter-spacing: -0.64px; color: var(--color-ink-strong); }
+@utility type-answer { font-family: var(--font-display); font-size: 25px; line-height: 40px; font-weight: 400; color: var(--color-ink-strong); }
 @utility type-h2 { font-family: var(--font-display); font-size: 20px; line-height: 25px; font-weight: 500; }
 @utility type-h3 { font-family: var(--font-display); font-size: 16px; line-height: 25px; font-weight: 500; letter-spacing: -0.32px; }
 @utility type-subtitle { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 300; letter-spacing: 0.42px; color: var(--color-ink-subtle); }

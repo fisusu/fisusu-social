@@ -105,6 +105,9 @@ export default function Home() {
               </li>
             ))}
           </ol>
+          <p className="mt-10 text-center">
+            <a href="/how-it-works" className="font-semibold text-teal underline-offset-4 hover:underline">See it step by step, with pictures <span aria-hidden="true">→</span></a>
+          </p>
         </section>
 
         {/* Trust */}

@@ -23,7 +23,7 @@ export function SiteFooter() {
         <nav aria-label="Product">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-snow/50">Product</h2>
           <ul className="mt-4 space-y-3 text-sm">
-            <li><Link href="/#how" className={linkClass}>How it works</Link></li>
+            <li><Link href="/how-it-works" className={linkClass}>How it works</Link></li>
             <li><Link href="/#faq" className={linkClass}>Questions</Link></li>
             <li><a href="/admin/sign-up" className={linkClass}>Start your circle</a></li>
             <li><a href="/admin/sign-in" className={linkClass}>Sign in</a></li>

@@ -68,7 +68,7 @@ export function SetupPanel() {
           </TableCard>
           <Card>
             <h2 className="type-h3">Getting started</h2>
-            <p className="type-desc mt-1">Six steps to a running circle. You are on step {stepNow}.</p>
+            <p className="type-desc mt-1">Six steps to a running circle. You are on step {stepNow}. <a className="text-brand-ink underline underline-offset-2" href="https://fisusu.social/how-it-works/admin" target="_blank" rel="noopener noreferrer">See every step with pictures</a>.</p>
             <ol className="mt-4 space-y-3">
               {steps.map((st, i) => (
                 <li key={st.title} className="flex gap-3">

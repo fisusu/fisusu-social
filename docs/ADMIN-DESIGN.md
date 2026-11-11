@@ -41,3 +41,7 @@ The admin follows a fixed design spec: black sidebar, near-white canvas, hairlin
 ## Checked
 
 Typecheck, 44 unit tests, the browser flows for demo mode (sign-in, 2FA, sessions, roles, lockout) and connected mode (real backend), no horizontal overflow at 1512px and 390px in light and dark, and no raw hex colours in components (the QR code's own two colours excepted).
+
+
+## Survey (sign-up)
+Sign-up is a full-screen survey: a thin progress bar on top, one question in `type-question` (32/40 display), answers typed on an underlined line in `type-answer` (25/40), an OK button with "press Enter", and previous/next arrows bottom right. Inside the dashboard (creating a circle) the same `Survey` sits in a card with dots for progress.
