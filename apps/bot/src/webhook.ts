@@ -1,3 +1,4 @@
+import type { MediaRef } from './messaging/types.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { parseChatId, type ChatKind } from './messaging/ids.js';
@@ -47,6 +48,8 @@ export interface Inbound {
   text: string;
   fromMe: boolean;
   hasMedia: boolean;
+  /** Where the picture is, when the message carries one the gateway downloaded. */
+  media?: MediaRef;
   timestamp?: number;
 }
 
@@ -81,6 +84,7 @@ export function toInbound(env: Envelope): Inbound | null {
     text: typeof p.body === 'string' ? p.body : '',
     fromMe,
     hasMedia: p.hasMedia === true,
+    media: p.hasMedia === true ? { mimetype: str(rec(p.media).mimetype), url: str(rec(p.media).url) } : undefined,
     timestamp: typeof p.timestamp === 'number' ? p.timestamp : undefined,
   };
 }

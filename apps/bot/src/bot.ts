@@ -89,6 +89,24 @@ export class Bot {
    */
   private readonly bankFlows = new Map<string, { step: 'number' | 'confirm' | 'bank' | 'name'; bank?: string; number?: string; choices?: string[]; found?: { bank: string; name: string }[]; at: number }>();
 
+  /** Who said PAID in the last few minutes, and where: a picture from them next is the proof of that payment. */
+  private readonly recentPaid = new Map<string, { at: number; in?: string }>();
+  private static readonly PROOF_WINDOW = 15 * 60_000;
+
+  /** Reads the picture on a message and attaches it to the sender's payment. Always answers, so a screenshot never vanishes silently. */
+  private async attachProof(m: Inbound, inCircle: string | undefined): Promise<void> {
+    const kind = m.chatKind === 'group' ? 'reply' : 'reply';
+    const picture = m.media ? await this.d.provider.fetchMedia?.(m.chatId, m.media) : undefined;
+    if (!picture) {
+      this.log(`proof: picture could not be read (type=${m.media?.mimetype ?? 'none'} url=${m.media?.url ? 'yes' : 'no'})`);
+      return this.say(m.chatId, copy.proofUnreadable(), { replyTo: m.id, kind });
+    }
+    const r = await this.d.backend.proof({ waId: m.senderId, phone: m.senderPhone, in: inCircle, mimetype: picture.mimetype, data: picture.data.toString('base64') });
+    this.log(`proof ${r.ok ? 'attached' : `refused: ${r.reason}`}`);
+    if (r.ok) this.recentPaid.delete(m.senderId);
+    return this.say(m.chatId, r.ok ? r.text : copy.failure(r.reason), { replyTo: m.id, kind });
+  }
+
   private async onMessage(m: Inbound, envId?: string): Promise<void> {
     const now = this.now();
     // Operational log lines never contain numbers, names or message text: only what kind of thing arrived.
@@ -104,7 +122,7 @@ export class Bot {
       return this.log(`inbound ignored: group not connected (command=${cmd.kind})`);
     }
     // Answers to the bank questions are not commands, but they still need to know who is answering.
-    if (!m.senderPhone && m.senderId.endsWith('@lid') && (NEEDS_PHONE.has(cmd.kind) || this.bankFlows.has(m.senderId))) m.senderPhone = await this.phoneOf(m);
+    if (!m.senderPhone && m.senderId.endsWith('@lid') && (NEEDS_PHONE.has(cmd.kind) || this.bankFlows.has(m.senderId) || (m.hasMedia && this.recentPaid.has(m.senderId)))) m.senderPhone = await this.phoneOf(m);
     this.d.store.upsertPerson(m.senderId, { phone: m.senderPhone, name: m.senderName });
     this.log(`inbound chat=${m.chatKind} sender=${sender} phone=${m.senderPhone ? 'seen' : 'hidden'} command=${cmd.kind}${m.chatKind === 'group' ? ` connected=${this.d.store.link(m.chatId) ? 'yes' : 'no'}` : ''}`);
     if (m.chatKind === 'group') return this.onGroup(m, cmd, now);
@@ -195,7 +213,12 @@ export class Bot {
             : cmd.kind === 'received'
               ? await backend.confirmReceived({ ...who, from: cmd.from, in: link.groupId })
               : await backend.summary({ ...who, what: 'status', in: link.groupId });
-        return this.say(m.chatId, r.ok ? r.text : r.reason === 'unknown_person' ? copy.notInThisCircle() : copy.failure(r.reason), { replyTo: m.id, kind: 'reply' });
+        this.say(m.chatId, r.ok ? r.text : r.reason === 'unknown_person' ? copy.notInThisCircle() : copy.failure(r.reason), { replyTo: m.id, kind: 'reply' });
+        if (cmd.kind === 'paid' && r.ok) {
+          this.recentPaid.set(m.senderId, { at: now, in: link.groupId });
+          if (m.hasMedia) await this.attachProof(m, link.groupId); // "PAID" was the caption of the screenshot
+        }
+        return;
       }
       case 'balance':
       case 'turn':
@@ -213,8 +236,12 @@ export class Bot {
       case 'resetpw':
         // Money talk stays private. One nudge per person per hour, so a busy group does not fill up with replies.
         return this.say(m.chatId, copy.toPrivate(cfg.BOT_PHONE), { replyTo: m.id, kind: 'group', dedupeKey: `private:${m.senderId}:${Math.floor(now / HOUR)}` });
-      default:
+      default: {
+        // A picture right after PAID, from the same person in this group, is the proof of that payment. Any other picture is the group's own business.
+        const paid = this.recentPaid.get(m.senderId);
+        if (m.hasMedia && cmd.kind === 'unknown' && paid?.in === link.groupId && now - paid.at <= Bot.PROOF_WINDOW) return this.attachProof(m, link.groupId);
         return; // chatter, help and everything else in a group: stay quiet
+      }
     }
   }
 
@@ -229,6 +256,23 @@ export class Bot {
     if (isTelegramId(m.senderId) && !m.senderPhone && NEEDS_PHONE.has(cmd.kind)) {
       if (cmd.kind === 'joincode') this.pendingJoins.set(m.senderId, cmd.code);
       return reply(copy.shareNumber());
+    }
+
+    // A picture in the private chat: proof of the payment they just reported (or are reporting, with PAID as the caption).
+    if (m.hasMedia && (cmd.kind === 'unknown' || cmd.kind === 'paid')) {
+      if (cmd.kind === 'paid') {
+        const r = await backend.reportPaid({ ...who, pick: cmd.pick });
+        reply(r.ok ? r.text : copy.failure(r.reason));
+        if (r.ok || r.reason === 'already_reported') await this.attachProof(m, undefined);
+        return;
+      }
+      const paid = this.recentPaid.get(m.senderId);
+      if (paid && now - paid.at <= Bot.PROOF_WINDOW) return this.attachProof(m, paid.in);
+      if (!this.bankFlows.has(m.senderId)) {
+        // No PAID in the last few minutes on this side: the backend knows whether a payment is waiting for proof.
+        if (!m.senderPhone && m.senderId.endsWith('@lid')) who.phone = m.senderPhone = await this.phoneOf(m);
+        return this.attachProof(m, undefined);
+      }
     }
 
     // Part-way through the three bank questions: this message is the next answer, unless it is clearly something else.
@@ -332,6 +376,7 @@ export class Bot {
                       : cmd.kind === 'bank'
                         ? await backend.saveBank({ ...who, bank: cmd.bank, number: cmd.number, name: cmd.name })
                         : await backend.summary({ ...who, what: cmd.kind });
+        if (cmd.kind === 'paid' && r.ok) this.recentPaid.set(m.senderId, { at: now });
         return reply(r.ok ? r.text : copy.failure(r.reason));
       }
       case 'bankhelp':

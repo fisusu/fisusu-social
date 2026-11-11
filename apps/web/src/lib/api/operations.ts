@@ -17,11 +17,13 @@ export const OPERATIONS = {
       invitations { id invitee_email invitee_phone status }
     }
     Contributions(group_id: $id, cycle: $cycle) {
-      id cycle status amount due_date payment_method admin_override confirmed_by rejection_reason created_at is_adjustment adjusts_id member { id }
+      id cycle status amount due_date payment_method admin_override confirmed_by rejection_reason created_at is_adjustment adjusts_id has_proof member { id }
     }
     PayoutSchedule(group_id: $id) { id cycle position status amount due_date beneficiary { id user_id } }
     GroupMessages(group_id: $id, limit: 15) { id type body created_at }
   }`,
+
+  ContributionProof: `query($id: ID!) { ContributionProof(contribution_id: $id) { mimetype data } }`,
 
   CreateGroup: `mutation($input: CreateGroupInput!) { CreateGroup(input: $input) { ${GROUP_FIELDS} } }`,
   SetReceiveMode: `mutation($id: ID!, $mode: String!) { UpdateGroup(id: $id, input: { receive_mode: $mode }) { id receive_mode } }`,

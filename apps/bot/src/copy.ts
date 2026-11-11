@@ -12,6 +12,10 @@ export const copy = {
   telegramConnected: (name: string) => `Connected to ${name}. To join, tap the button below and press Start. I will ask for your number once, then your group admin approves you. I do not read this group’s messages, only commands that start with a slash.`,
   telegramJoinHere: () => 'To join this circle, tap the button below and press Start.',
   telegramPrivate: () => 'Please ask me that in a private chat, so your details stay private. Tap the button below.',
+  telegramNeedsNumber: () => 'I do not know who you are yet. Tap the button below, press Start and share your number. Then send that here again.',
+  /** A picture arrived in a private chat with no recent PAID to attach it to. */
+  proofNeedsPaid: () => 'If that is proof of a payment, send PAID first, then send the picture again. I attach it to that payment for the person you paid.',
+  proofUnreadable: () => 'I could not open that picture. Please send it again as a photo or a screenshot (JPG or PNG, not a PDF or a file).',
   telegramAdminNeedsNumber: () => 'Before you connect this group, I need to know who you are. Tap the button below, press Start and share your number. Then send /connect and your circle code here again.',
   shareNumber: () => 'Before I can help with that, I need to know who you are. Please press “Share my number” below. Telegram confirms it is yours, and I only use it to find your circle.',
   resetNoAccount: () => 'There is no Fisusu dashboard account with this phone number. If you run a circle, send this from the phone number on your account, or create an account at app.fisusu.social.',
@@ -82,6 +86,12 @@ export const copy = {
     switch (reason) {
       case 'unknown_person':
         return 'I could not find you in any circle yet. Ask your group admin for their invite link, tap it, and send the message it opens.';
+      case 'nothing_to_prove':
+        return 'I have no payment waiting to attach that picture to. Send PAID first, then the screenshot.';
+      case 'not_a_picture':
+        return 'That does not look like a photo or a screenshot. Please send a JPG or PNG picture, not a PDF or a file.';
+      case 'picture_too_big':
+        return 'That picture is too big for me. Please send a screenshot instead of a full photo.';
       case 'own_turn':
         return 'It is your turn to receive this round, so you have nothing to pay. Send WHO PAID ME to see who has paid you, and RECEIVED when money arrives.';
       case 'nothing_due':

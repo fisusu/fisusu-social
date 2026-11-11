@@ -3,7 +3,7 @@ import { bearerMatches, type AdminApi } from './admin.js';
 import type { Bot } from './bot.js';
 import { parseEnvelope, timestampFresh, verifyHmac } from './webhook.js';
 
-const MAX_BODY = 1_000_000;
+const MAX_BODY = 7_000_000; // room for one proof-of-payment picture on the internal route
 
 function readBody(req: IncomingMessage): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -73,6 +73,7 @@ export function createWebhookServer(opts: { bot: Bot; hmacKey: string; status: (
           if (path === '/internal/action') return send(200, await opts.admin.action(String(body.action ?? '')));
           if (path === '/internal/pairing-code') return send(200, await opts.admin.pairingCode(String(body.phone ?? '')));
           if (path === '/internal/unlink') return send(200, opts.admin.unlink(String(body.wa_group_id ?? '')));
+          if (path === '/internal/send-image') return send(200, await opts.admin.sendImage(String(body.phone ?? ''), String(body.caption ?? ''), String(body.mimetype ?? ''), String(body.data ?? '')));
           if (path === '/internal/send') return send(200, opts.admin.send(String(body.phone ?? ''), String(body.text ?? ''), body.kind === 'notice' ? 'notice' : 'reminder'));
         }
       }

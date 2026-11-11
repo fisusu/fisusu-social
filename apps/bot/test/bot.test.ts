@@ -597,3 +597,75 @@ describe('a forgotten dashboard password', () => {
     expect(texts(h).at(-1)).not.toContain('reset?code');
   });
 });
+
+describe('proof of payment', () => {
+  async function circle() {
+    const h = connected();
+    await h.say(ADMIN, '/connect CIRCLE1', { group: GROUP });
+    h.provider.sent.length = 0;
+    return h;
+  }
+  const PIC = { mimetype: 'image/jpeg', data: Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]) };
+  /** One message carrying a picture, as WAHA delivers it. */
+  const photo = async (h: Awaited<ReturnType<typeof circle>>, from: string, caption: string, group?: string) => {
+    const env = h.msg(from, caption, group ? { group } : {});
+    Object.assign(env.payload as object, { hasMedia: true, media: { url: 'http://localhost:3000/api/files/x.jpg', mimetype: 'image/jpeg' } });
+    await h.bot.handle(env);
+    await h.bot.tick();
+  };
+  const withPictures = async () => {
+    const h = await circle();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    Object.assign(h.provider, { fetchMedia: async () => PIC });
+    return h;
+  };
+
+  it('a screenshot posted in the group right after PAID is attached to that payment', async () => {
+    const h = await withPictures();
+    await h.say(MEMBER_A, 'PAID', { group: GROUP });
+    await photo(h, MEMBER_A, '', GROUP);
+    expect(h.backend.proofs).toHaveLength(1);
+    expect(h.backend.proofs[0]).toMatchObject({ phone: '2348022222222', mimetype: 'image/jpeg', bytes: 7 });
+    expect(h.backend.proofs[0]!.in).toBeTruthy();
+    expect(h.provider.sent.at(-1)!.chatId).toBe(GROUP);
+    // The next picture from them is just a picture again.
+    await photo(h, MEMBER_A, '', GROUP);
+    expect(h.backend.proofs).toHaveLength(1);
+  });
+
+  it('other people’s pictures in the group are left alone', async () => {
+    const h = await withPictures();
+    await photo(h, MEMBER_B, 'see my new shop', GROUP);
+    await photo(h, MEMBER_A, '', GROUP); // no PAID first
+    expect(h.backend.proofs).toHaveLength(0);
+    expect(h.provider.sent).toHaveLength(0);
+  });
+
+  it('PAID as the caption of the screenshot does both at once', async () => {
+    const h = await withPictures();
+    await photo(h, MEMBER_A, 'Paid', GROUP);
+    expect(h.backend.paid).toEqual(['2348022222222']);
+    expect(h.backend.proofs).toHaveLength(1);
+  });
+
+  it('in the private chat, a screenshot after PAID is attached, and one with nothing to attach to says what to do', async () => {
+    const h = await withPictures();
+    await photo(h, MEMBER_A, '');
+    expect(h.backend.proofs).toHaveLength(0);
+    expect(texts(h).at(-1)).toContain('Send PAID first');
+    await h.say(MEMBER_A, 'paid');
+    await photo(h, MEMBER_A, '');
+    expect(h.backend.proofs).toHaveLength(1);
+    expect(h.backend.proofs[0]!.in).toBeUndefined();
+    expect(texts(h).at(-1)).toContain('attached to your payment');
+  });
+
+  it('a picture that cannot be opened gets an answer, not silence', async () => {
+    const h = await withPictures();
+    Object.assign(h.provider, { fetchMedia: async () => undefined });
+    await h.say(MEMBER_A, 'paid');
+    await photo(h, MEMBER_A, '');
+    expect(h.backend.proofs).toHaveLength(0);
+    expect(texts(h).at(-1)).toContain('could not open that picture');
+  });
+});

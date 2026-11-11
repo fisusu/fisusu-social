@@ -24,6 +24,8 @@ export interface BackendPort {
   passwordLink(i: { waId: string; phone?: string }): Promise<Said>;
   /** Saves where this person wants to be paid. */
   saveBank(i: { waId: string; phone?: string; bank: string; number: string; name: string }): Promise<Said>;
+  /** A screenshot sent as proof of the payment this person last said they made (`in`: the circle whose group it was posted in). */
+  proof(i: { waId: string; phone?: string; in?: string; mimetype: string; data: string }): Promise<Said>;
   /** Whose account is this number? The bank and the name on it, when the lookup service is set up and finds it. */
   bankLookup(i: { waId: string; phone?: string; number: string }): Promise<Result<{ matches: { bank: string; name: string }[] }>>;
   /** Where to pay this round: the receiver's details, shown only to someone who owes a payment. */
@@ -49,6 +51,7 @@ export class UnavailableBackend implements BackendPort {
   verify = this.no;
   channelConfig = this.no;
   saveBank = this.no;
+  proof = this.no;
   bankLookup = async () => ({ ok: false as const, reason: 'lookup_off' });
   payInfo = this.no;
   passwordLink = this.no;
@@ -112,6 +115,12 @@ export class MemoryBackend implements BackendPort {
     return i.phone && this.members.has(i.phone) ? { ok: true, text: 'Here is your link: https://app.example.test/admin/reset?code=abc' } : { ok: false, reason: 'no_account' };
   }
   readonly banks = new Map<string, { bank: string; number: string; name: string }>();
+  readonly proofs: { phone: string; in?: string; mimetype: string; bytes: number }[] = [];
+  async proof(i: { phone?: string; in?: string; mimetype: string; data: string }) {
+    if (!i.phone || !this.paid.includes(i.phone)) return { ok: false as const, reason: 'nothing_to_prove' };
+    this.proofs.push({ phone: i.phone, in: i.in, mimetype: i.mimetype, bytes: Buffer.from(i.data, 'base64').length });
+    return { ok: true as const, text: 'Got it. Your screenshot is attached to your payment.' };
+  }
   /** Accounts the pretend lookup service knows, by number. Empty means the lookup is off. */
   readonly lookups = new Map<string, { bank: string; name: string }[]>();
   async bankLookup(i: { phone?: string; number: string }) {
@@ -192,6 +201,8 @@ export class HttpBackend implements BackendPort {
   saveBank = (i: { waId: string; phone?: string; bank: string; number: string; name: string }) =>
     this.needPhone(i.phone, (phone) => this.call<{ text: string }>('bank', { phone, bank_name: i.bank, account_number: i.number, account_name: i.name }));
   passwordLink = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('password-link', { phone }));
+  proof = (i: { waId: string; phone?: string; in?: string; mimetype: string; data: string }) =>
+    this.needPhone(i.phone, (phone) => this.call<{ text: string }>('proof', { phone, in: i.in ?? null, mimetype: i.mimetype, data: i.data }));
   bankLookup = (i: { waId: string; phone?: string; number: string }) =>
     this.needPhone(i.phone, (phone) => this.call<{ matches: { bank: string; name: string }[] }>('bank-lookup', { phone, account_number: i.number }));
   payInfo = (i: { waId: string; phone?: string }) => this.needPhone(i.phone, (phone) => this.call<{ text: string }>('pay', { phone }));

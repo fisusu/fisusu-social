@@ -115,6 +115,27 @@ export class AdminApi {
     store.enqueue({ chatId: person.waId, text: body, kind, notBefore: this.now() }, this.now());
     return { ok: true };
   }
+
+  /**
+   * A picture for one person: proof of a payment made to them. Sent straight away rather than through the outbox, and
+   * under the same rule as a notice: only someone who wrote to the bot recently and has not said STOP.
+   */
+  async sendImage(phone: string, caption: string, mimetype: string, base64: string): Promise<SendResult> {
+    const { store, cfg } = this.d;
+    const digits = phone.replace(/\D/g, '');
+    if (!/^[0-9]{8,15}$/.test(digits)) return { ok: false, reason: 'bad_number' };
+    const person = store.personByPhone(digits);
+    if (!person) return { ok: false, reason: 'not_reachable' };
+    if (person.consent === 'stopped') return { ok: false, reason: 'stopped' };
+    const recent = person.lastPrivateAt && this.now() - person.lastPrivateAt <= cfg.REMINDER_WINDOW_DAYS * 86_400_000;
+    if (!recent) return { ok: false, reason: 'not_reachable' };
+    const data = Buffer.from(base64, 'base64');
+    if (!/^image\/(jpeg|png|webp)$/.test(mimetype) || data.length === 0 || data.length > 4_000_000) return { ok: false, reason: 'empty' };
+    const picture = { mimetype, data };
+    if (person.waId.startsWith('tg:')) await this.d.telegram?.sendImage(person.waId, picture, caption.slice(0, 900));
+    else await this.d.gateway.sendImage(person.waId, picture, caption.slice(0, 900));
+    return { ok: true };
+  }
 }
 
 /** Constant-time check of "Authorization: Bearer <token>". */

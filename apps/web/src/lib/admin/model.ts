@@ -44,6 +44,8 @@ export interface Payment {
   reason?: string;
   /** Connected mode only: id of the original contribution row, which the backend's mutations take. */
   ref?: string;
+  /** Connected mode only: id of the row that carries a proof-of-payment picture, when one was sent. */
+  proofRef?: string;
 }
 
 export interface Group {

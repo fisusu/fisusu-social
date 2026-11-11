@@ -1,4 +1,4 @@
-import { ProviderError } from './types.js';
+import { ProviderError, type MediaRef, type Picture } from './types.js';
 
 /** A chat on Telegram is written `tg:<id>` everywhere in the bot, so it can never be mistaken for a WhatsApp id. */
 export const TG = 'tg:';
@@ -10,6 +10,9 @@ export interface TgMessage {
   from?: TgUser;
   chat: { id: number; type: string; title?: string };
   text?: string;
+  /** A photo arrives in several sizes, smallest first. */
+  photo?: { file_id: string; file_size?: number }[];
+  caption?: string;
   contact?: { phone_number: string; user_id?: number };
 }
 export interface TgUpdate { update_id: number; message?: TgMessage }
@@ -79,6 +82,37 @@ export class TelegramGateway {
     this.lastError = null;
     this.lastOkAt = this.now();
     return json.result as T;
+  }
+
+  /** Downloads a photo someone sent. The download address contains the token, so it never appears in an error or a log. */
+  async fetchMedia(_chatId: string, media: MediaRef): Promise<Picture | undefined> {
+    if (!media.tgFileId || !this.token) return undefined;
+    try {
+      const f = await this.call<{ file_path?: string; file_size?: number }>('getFile', { file_id: media.tgFileId });
+      if (!f.file_path || (f.file_size ?? 0) > 4_000_000) return undefined;
+      const res = await this.fetchImpl(`https://api.telegram.org/file/bot${this.token}/${f.file_path}`, { signal: AbortSignal.timeout(20_000) });
+      if (!res.ok) return undefined;
+      const data = Buffer.from(await res.arrayBuffer());
+      const mimetype = /\.png$/i.test(f.file_path) ? 'image/png' : /\.webp$/i.test(f.file_path) ? 'image/webp' : 'image/jpeg';
+      return data.length > 0 && data.length <= 4_000_000 ? { mimetype, data } : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  async sendImage(chatId: string, picture: Picture, caption: string): Promise<void> {
+    if (!this.token) throw new ProviderError('Telegram is not set up', 0);
+    const form = new FormData();
+    form.set('chat_id', chatId.replace(/^tg:/, ''));
+    form.set('caption', caption.slice(0, 1000));
+    form.set('photo', new Blob([new Uint8Array(picture.data)], { type: picture.mimetype }), 'proof.jpg');
+    let res: Response;
+    try {
+      res = await this.fetchImpl(`https://api.telegram.org/bot${this.token}/sendPhoto`, { method: 'POST', body: form, signal: AbortSignal.timeout(30_000) });
+    } catch (e) {
+      throw new ProviderError(`Telegram is unreachable: ${e instanceof Error ? e.name : 'error'}`, 0, false, true);
+    }
+    if (!res.ok) throw new ProviderError(`Telegram sendPhoto failed with ${res.status}`, res.status);
   }
 
   /** Long polling: waits up to `waitSeconds` for new messages. */

@@ -1,4 +1,6 @@
-import { ProviderError, type MessagingProvider, type Participant } from './types.js';
+import { ProviderError, type MediaRef, type MessagingProvider, type Participant, type Picture } from './types.js';
+
+export const MAX_PICTURE_BYTES = 4_000_000;
 
 /**
  * WAHA (https://waha.devlike.pro) over its REST API. Endpoints used:
@@ -47,6 +49,32 @@ export class WahaProvider implements MessagingProvider {
       ...(opts.replyTo ? { reply_to: opts.replyTo } : {}),
     });
     return { id: typeof r.id === 'string' ? r.id : r.id?._serialized };
+  }
+
+  /** WAHA keeps a received file for a few minutes at /api/files/…; its URL names WAHA's own host, so only the path is used. */
+  async fetchMedia(_chatId: string, media: MediaRef): Promise<Picture | undefined> {
+    if (!media.url || !/^image\/(jpeg|png|webp)$/.test(media.mimetype ?? '')) return undefined;
+    let path: string;
+    try {
+      const u = new URL(media.url);
+      path = u.pathname + u.search;
+    } catch {
+      return undefined;
+    }
+    if (!path.startsWith('/api/files/')) return undefined;
+    try {
+      const res = await this.fetchImpl(`${this.baseUrl.replace(/\/$/, '')}${path}`, { headers: { 'x-api-key': this.apiKey }, signal: AbortSignal.timeout(this.timeoutMs) });
+      if (!res.ok) return undefined;
+      const data = Buffer.from(await res.arrayBuffer());
+      return data.length > 0 && data.length <= MAX_PICTURE_BYTES ? { mimetype: media.mimetype!, data } : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  async sendImage(chatId: string, picture: Picture, caption: string): Promise<void> {
+    const ext = picture.mimetype === 'image/png' ? 'png' : picture.mimetype === 'image/webp' ? 'webp' : 'jpg';
+    await this.call('POST', '/api/sendImage', { session: this.session, chatId, file: { mimetype: picture.mimetype, filename: `proof.${ext}`, data: picture.data.toString('base64') }, caption });
   }
 
   async sendSeen(chatId: string, messageIds: string[], participant?: string): Promise<void> {

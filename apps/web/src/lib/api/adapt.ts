@@ -57,6 +57,8 @@ export interface RawContribution {
   rejection_reason?: string | null;
   is_adjustment: boolean;
   adjusts_id?: string | null;
+  /** A screenshot was sent as proof of this row's payment. */
+  has_proof?: boolean | null;
   member: { id: string };
 }
 export interface RawSlot {
@@ -179,6 +181,8 @@ export function toAdminState(raw: RawDashboard, meUserId: string, now: Date = ne
         confirmedBy: status === 'confirmed' ? (row?.admin_override ? 'admin' : 'receiver') : undefined,
         reason: status === 'rejected' ? (row?.rejection_reason ?? undefined) : undefined,
         ref: originalRow(raw.Contributions, cycle, m.id)?.id ?? row?.id,
+        // The picture hangs on the "says they paid" row, which a later confirmation does not replace.
+        proofRef: raw.Contributions.find((c) => c.cycle === cycle && c.member.id === m.id && c.has_proof)?.id,
       } satisfies Payment;
     });
 

@@ -5,6 +5,7 @@ import { useAuth } from '@/components/admin/auth';
 import { ReminderPanel } from '@/components/admin/reminder-panel';
 import { useAdmin } from '@/components/admin/store';
 import { Badge, Button, Callout, EmptyState, NameCell, PageHeader, SearchInput, SegmentedControl, Select, TableCard, TBody, Td, Th, THead, Tr, initials } from '@/components/ui';
+import { op } from '@/lib/api/client';
 import { formatMoney } from '@/lib/circle';
 import { ROLE_LABEL } from '@/lib/auth/security';
 import { METHOD_LABEL, memberOf, receiverOf, roundDate, type Method, type PayStatus } from '@/lib/admin/model';
@@ -31,6 +32,17 @@ export default function Payments() {
   const [query, setQuery] = useState('');
   const [method, setMethod] = useState<Record<string, Method>>({});
   const [open, setOpen] = useState<{ id: string; kind: 'override' | 'reject' } | null>(null);
+  // The proof-of-payment picture being looked at. Fetched when asked for, never kept by the page.
+  const [proof, setProof] = useState<{ name: string; src?: string; error?: string } | null>(null);
+  const seeProof = async (name: string, ref: string) => {
+    setProof({ name });
+    try {
+      const r = await op<{ ContributionProof: { mimetype: string; data: string } | null }>('ContributionProof', { id: ref });
+      setProof(r.ContributionProof ? { name, src: `data:${r.ContributionProof.mimetype};base64,${r.ContributionProof.data}` } : { name, error: 'The picture is no longer kept. Proof is deleted when the next round starts.' });
+    } catch {
+      setProof({ name, error: 'Could not load the picture. Try again in a moment.' });
+    }
+  };
   const [reason, setReason] = useState(REASONS[0]!);
   const [reminding, setReminding] = useState<string[] | null>(null);
   const toPay = state.payments.filter((x) => x.status === 'due' || x.status === 'rejected').map((x) => x.memberId);
@@ -117,6 +129,7 @@ export default function Payments() {
                   <Td><StatusBadge status={x.status} late={x.late} /></Td>
                   <Td className="text-right">
                     <div className="flex flex-wrap justify-end gap-2">
+                      {x.proofRef ? <Button onClick={() => void seeProof(m.name, x.proofRef!)}>See proof</Button> : null}
                       {(x.status === 'due' || x.status === 'rejected') && api ? (
                         <Button disabled={m.status !== 'active' || !canRemind} onClick={() => setReminding([m.id])}>Remind</Button>
                       ) : null}
@@ -172,6 +185,21 @@ export default function Payments() {
           })}
         </TBody>
       </TableCard>
+      {proof ? (
+        <div role="dialog" aria-modal="true" aria-label={`Proof of payment from ${proof.name}`} className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={() => setProof(null)}>
+          <div className="max-h-full w-full max-w-lg overflow-auto rounded-lg border border-line bg-surface p-5 shadow-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="type-h3">Proof of payment from {proof.name}</h2>
+              <Button autoFocus onClick={() => setProof(null)}>Close</Button>
+            </div>
+            <p className="type-small mt-1">Sent by the member as a screenshot. It is kept until the next round starts, then deleted. Check the money has arrived before confirming.</p>
+            {proof.error ? <p role="alert" className="type-desc mt-4 !text-test-fg">{proof.error}</p> : proof.src ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a private picture loaded on demand, as a data URL
+              <img src={proof.src} alt={`Screenshot sent by ${proof.name} as proof of payment`} className="mt-4 w-full rounded-md border border-line" />
+            ) : <p className="type-desc mt-4" role="status">Loading…</p>}
+          </div>
+        </div>
+      ) : null}
       {rows.length === 0 ? (
         <div className="mt-4">
           <EmptyState small title={state.payments.length === 0 ? 'No payments yet. They appear once the circle has started.' : 'No payments match.'} />

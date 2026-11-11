@@ -97,7 +97,8 @@ export class TelegramChannel {
       }
       return this.joinGroup(id, chatId, viaGroup[1]!, known, name, u.update_id);
     }
-    const text = toCommandText(msg.text ?? '');
+    const photo = msg.photo?.length ? msg.photo[msg.photo.length - 1] : undefined; // the largest size
+    const text = toCommandText(msg.text ?? msg.caption ?? '');
     if (text === 'start' && !known) {
       // A first hello: introduce ourselves and ask for the number, with the button.
       this.d.store.upsertPerson(id, { name });
@@ -114,7 +115,8 @@ export class TelegramChannel {
       senderName: name,
       text: text === 'start' ? 'help' : text,
       fromMe: false,
-      hasMedia: false,
+      hasMedia: !!photo,
+      media: photo ? { mimetype: 'image/jpeg', tgFileId: photo.file_id } : undefined,
     });
   }
 
@@ -186,7 +188,16 @@ export class TelegramChannel {
     if (!link) return; // a group that is not connected: say nothing
     if (cmd.kind === 'yes' || cmd.kind === 'agree' || cmd.kind === 'joincode') return say(withButton(copy.telegramJoinHere(), 'Join this circle', `${botUrl}?start=G_${link.groupId}`), `join:${id}:${hour}`);
     if (cmd.kind === 'unknown') return;
-    // Balances, payments, bank details: never in the group.
+    // Who has paid is the group's business: /paid, /received and /status are answered here. (Telegram shows a bot only
+    // the messages that start with a slash, so a screenshot posted in the group never reaches us: proof goes in the private chat.)
+    if (cmd.kind === 'paid' || cmd.kind === 'received' || cmd.kind === 'status') {
+      const phone = store.person(id)?.phone ?? undefined;
+      if (!phone) return say(withButton(copy.telegramNeedsNumber(), 'Open Fisusu', botUrl), `neednumber2:${id}:${hour}`);
+      const who = { waId: id, phone };
+      const r = cmd.kind === 'paid' ? await backend.reportPaid({ ...who, pick: cmd.pick, in: link.groupId }) : cmd.kind === 'received' ? await backend.confirmReceived({ ...who, from: cmd.from, in: link.groupId }) : await backend.summary({ ...who, what: 'status', in: link.groupId });
+      return sender.queue(chatId, r.ok ? r.text.replace(/ [^.]*you can post a screenshot of the transfer here as proof\./, ' To add a screenshot as proof, send it to me in a private chat.') : r.reason === 'unknown_person' ? copy.notInThisCircle() : copy.failure(r.reason), { kind: 'reply', dedupeKey: `tg-g:${chatId}:money:${updateId}` });
+    }
+    // Balances, bank details and where to pay: never in the group.
     return say(withButton(copy.telegramPrivate(), 'Message Fisusu', botUrl), `private:${id}:${hour}`);
   }
 }

@@ -7,8 +7,16 @@ export interface Participant {
   phone?: string;
 }
 
+/** A picture someone sent, as the chat app points to it. The bytes are fetched only when they are needed. */
+export interface MediaRef { mimetype?: string; url?: string; tgFileId?: string }
+export interface Picture { mimetype: string; data: Buffer }
+
 export interface MessagingProvider {
   sendText(chatId: string, text: string, opts?: { replyTo?: string }): Promise<{ id?: string }>;
+  /** The bytes of a picture someone sent, or undefined when it cannot be read (too big, not an image, gone). */
+  fetchMedia?(chatId: string, media: MediaRef): Promise<Picture | undefined>;
+  /** Sends one picture with a caption. */
+  sendImage?(chatId: string, picture: Picture, caption: string): Promise<void>;
   /** Marks messages as read (best effort). */
   sendSeen(chatId: string, messageIds: string[], participant?: string): Promise<void>;
   /** Shows "typing…" (best effort: never throws). */

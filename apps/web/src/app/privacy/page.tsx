@@ -12,7 +12,7 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="9 November 2026"
+      updated="11 November 2026"
       intro="Fisusu holds information about people and their savings groups, so we want to be clear about what we collect, why, who can see it, and what you can do about it. We aim to follow the Nigeria Data Protection Act 2023."
     >
       <Section n={1} title="Who is responsible">
@@ -27,6 +27,7 @@ export default function Privacy() {
           <li>Payment records: amounts, dates, who says they paid, who confirmed, and the method.</li>
           <li>Your bank name, account number and account name, <strong>only if you choose to add them</strong>, so the person who has to pay you can see where to send money.</li>
           <li>The messages you send to the Fisusu WhatsApp number, such as PAID, BALANCE or BANK.</li>
+          <li>A screenshot of a transfer, <strong>only if you send one</strong> as proof of a payment. It is deleted when your circle’s next round starts.</li>
           <li>If you run a circle, a password for the dashboard. We store it in a scrambled (hashed) form and cannot read it.</li>
         </Ul>
         <p><strong>What we collect automatically</strong></p>
@@ -54,6 +55,9 @@ export default function Privacy() {
         <Ul>
           <li><strong>Your circle admin</strong> can see your name, your phone number, your payment status, and whether you have added a bank account. They cannot see your bank account number.</li>
           <li><strong>Other members</strong> in your circle see your name. The member who has to pay you in a given round is shown your bank details, and only for that round.</li>
+          <li><strong>Proof of payment.</strong> A screenshot you send as proof can be opened by the person you paid and by your circle admin, until the next round starts. If you post it in your circle’s group chat, everyone in that chat sees it.</li>
+          <li><strong>Your circle’s group chat.</strong> When you say PAID or RECEIVED in the group, Fisusu answers there, so everyone in the group sees who has paid. What you owe and your bank details are only ever sent privately.</li>
+          <li><strong>Paystack</strong>, a payment company, is asked which bank an account number belongs to and the name on it when you add a bank account, so you can confirm it is yours. We send it the account number only.</li>
           <li><strong>Our team</strong> is limited to the platform owner, who sees masked contact details and no bank details. Everything sensitive that the owner does is recorded in an audit log.</li>
           <li>We do not sell your information, and we do not use it for advertising.</li>
         </Ul>
