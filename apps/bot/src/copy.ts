@@ -16,11 +16,16 @@ export const copy = {
   shareNumber: () => 'Before I can help with that, I need to know who you are. Please press “Share my number” below. Telegram confirms it is yours, and I only use it to find your circle.',
   resetNoAccount: () => 'There is no Fisusu dashboard account with this phone number. If you run a circle, send this from the phone number on your account, or create an account at app.fisusu.social.',
   resetTooMany: () => 'I have already sent you several links in the last hour. Please use the newest one, or try again in an hour.',
-  bankAskBank: (again = false) =>
-    again
-      ? 'I need the name of your bank, for example GTBank or Access. Which bank is your account with? (Send CANCEL to stop.)'
-      : 'Let us add the account you want to be paid into. Three short questions.\n\n1 of 3: Which bank is your account with? For example: GTBank\n\n(Send CANCEL to stop. Only the people who have to pay you will see the account.)',
-  bankAskNumber: (again = false) => (again ? 'A Nigerian account number has 10 digits. Please send just the 10 digits, for example 0123456789.' : '2 of 3: What is your 10-digit account number?'),
+  bankStart: () =>
+    'Let us add the account you want to be paid into. Three short questions.\n\n1 of 3: What is your 10-digit account number?\n\n(Send CANCEL to stop. Only the people who have to pay you will see the account.)',
+  bankAskNumber: (again = false) => (again ? 'A Nigerian account number has 10 digits. Please send just the 10 digits.' : '1 of 3: What is your 10-digit account number?'),
+  /** With choices: the banks that number could belong to, to pick by number. Without: they type the name. */
+  bankAskBank: (choices: string[], again = false) =>
+    choices.length
+      ? `${again ? 'Please reply with one of the numbers below, or type your bank’s name.' : '2 of 3: Which bank is it with?'}\n${[...choices, 'Another bank'].map((c, i) => `${i + 1}. ${c}`).join('\n')}\n\nReply with the number.`
+      : again
+        ? 'I need the name of your bank, for example OPay or Kuda. Which bank is the account with?'
+        : '2 of 3: Which bank is the account with? Type its name, for example OPay or Kuda.',
   bankAskName: (again = false) => (again ? 'I need the name on the account, in letters. For example: Folake Okoro' : '3 of 3: What name is on the account? Type it as your bank shows it.'),
   bankCancelled: () => 'Stopped. Nothing was saved. Send BANK when you want to add your account.',
   joinRequested: (name: string) => `Thanks. I have asked the admin of ${name} to approve you. Once they do, send RULES to read the group rules and AGREE to accept them.`,

@@ -1,3 +1,4 @@
+import { banksFor } from './nuban.js';
 import type { BackendPort } from './backend.js';
 import { parseCommand, type Command } from './commands.js';
 import type { Config } from './config.js';
@@ -83,10 +84,10 @@ export class Bot {
   }
 
   /**
-   * Someone part-way through adding a bank account: the bot asks for the bank, the number and the name one at a time.
+   * Someone part-way through adding a bank account: the bot asks for the number, the bank and the name one at a time.
    * Kept in memory for ten minutes and never logged; a restart only means they send BANK again.
    */
-  private readonly bankFlows = new Map<string, { step: 'bank' | 'number' | 'name'; bank?: string; number?: string; at: number }>();
+  private readonly bankFlows = new Map<string, { step: 'number' | 'bank' | 'name'; bank?: string; number?: string; choices?: string[]; at: number }>();
 
   private async onMessage(m: Inbound, envId?: string): Promise<void> {
     const now = this.now();
@@ -230,15 +231,20 @@ export class Bot {
       if (cmd.kind !== 'unknown' && cmd.kind !== 'bankhelp') this.bankFlows.delete(m.senderId); // they moved on: answer that instead
       else if (cmd.kind === 'unknown') {
         flow.at = now;
-        if (flow.step === 'bank') {
-          if (text.length < 2 || text.length > 60 || /^\d+$/.test(text)) return reply(copy.bankAskBank(true));
-          flow.bank = text; flow.step = 'number';
-          return reply(copy.bankAskNumber());
-        }
         if (flow.step === 'number') {
           const digits = text.replace(/[\s-]/g, '');
           if (!/^\d{10}$/.test(digits)) return reply(copy.bankAskNumber(true));
-          flow.number = digits; flow.step = 'name';
+          flow.number = digits; flow.step = 'bank';
+          flow.choices = banksFor(digits).slice(0, 8); // the banks this number could belong to, to pick from
+          return reply(copy.bankAskBank(flow.choices));
+        }
+        if (flow.step === 'bank') {
+          const pick = /^\d{1,2}$/.test(text) ? Number(text) : 0;
+          const choices = flow.choices ?? [];
+          if (pick && choices.length && pick === choices.length + 1) { flow.choices = []; return reply(copy.bankAskBank([])); } // "Another bank"
+          const bank = pick ? choices[pick - 1] : text;
+          if (!bank || bank.length < 2 || bank.length > 60 || /^\d+$/.test(bank)) return reply(copy.bankAskBank(choices, true));
+          flow.bank = bank; flow.step = 'name';
           return reply(copy.bankAskName());
         }
         if (text.length < 2 || text.length > 80 || /\d/.test(text)) return reply(copy.bankAskName(true));
@@ -292,8 +298,8 @@ export class Bot {
         return reply(r.ok ? r.text : copy.failure(r.reason));
       }
       case 'bankhelp':
-        this.bankFlows.set(m.senderId, { step: 'bank', at: now });
-        return reply(copy.bankAskBank(), 'reply', `bank:${m.senderId}:${now}`);
+        this.bankFlows.set(m.senderId, { step: 'number', at: now });
+        return reply(copy.bankStart(), 'reply', `bank:${m.senderId}:${now}`);
       case 'resetpw': {
         const r = await backend.passwordLink(who);
         return reply(r.ok ? r.text : r.reason === 'no_account' ? copy.resetNoAccount() : r.reason === 'too_many' ? copy.resetTooMany() : copy.failure(r.reason));

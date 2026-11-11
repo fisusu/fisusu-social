@@ -1,3 +1,4 @@
+import { banksFor, checkDigit } from '../src/nuban.js';
 import { describe, expect, it } from 'vitest';
 import { ADMIN, BOT_PHONE, GROUP, MEMBER_A, MEMBER_B, harness } from './helpers.js';
 
@@ -346,26 +347,48 @@ describe('joining from an invite link', () => {
 });
 
 describe('bank details and where to pay', () => {
-  it('BANK asks three questions, one at a time, and saves at the end', async () => {
+  it('BANK asks three questions and offers the banks the number could belong to', async () => {
     const h = connected();
     h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    const number = `223344556${checkDigit('058', '223344556')}`; // a number that fits GTBank
+    expect(banksFor(number)).toContain('GTBank');
     await h.say(MEMBER_A, 'bank');
-    expect(texts(h).at(-1)).toContain('1 of 3: Which bank');
-    await h.say(MEMBER_A, 'GTBank');
-    expect(texts(h).at(-1)).toContain('2 of 3');
-    await h.say(MEMBER_A, '12345'); // too short: asked again, nothing lost
+    expect(texts(h).at(-1)).toContain('1 of 3: What is your 10-digit account number');
+    await h.say(MEMBER_A, '12345'); // too short: asked again
     expect(texts(h).at(-1)).toContain('10 digits');
-    await h.say(MEMBER_A, '2233 445 566');
+    await h.say(MEMBER_A, `${number.slice(0, 4)} ${number.slice(4)}`);
+    const list = texts(h).at(-1)!;
+    expect(list).toContain('2 of 3: Which bank');
+    expect(list).toContain('GTBank');
+    expect(list).toContain('Another bank');
+    const n = Number(/(\d+)\. GTBank/.exec(list)![1]);
+    await h.say(MEMBER_A, String(n));
     expect(texts(h).at(-1)).toContain('3 of 3');
     expect(h.backend.banks.size).toBe(0);
     await h.say(MEMBER_A, 'Folake Okoro');
-    expect(h.backend.banks.get('2348022222222')).toEqual({ bank: 'GTBank', number: '2233445566', name: 'Folake Okoro' });
-    expect(texts(h).at(-1)).toContain('account ending 5566');
-    expect(texts(h).join(' ')).not.toContain('2233445566');
-    expect(h.logs.join(' ')).not.toContain('2233445566');
-    // The questions are over: an ordinary word is an ordinary word again.
-    await h.say(MEMBER_A, 'Access');
-    expect(h.backend.banks.get('2348022222222')?.bank).toBe('GTBank');
+    expect(h.backend.banks.get('2348022222222')).toEqual({ bank: 'GTBank', number, name: 'Folake Okoro' });
+    expect(texts(h).join(' ')).not.toContain(number);
+    expect(h.logs.join(' ')).not.toContain(number);
+  });
+
+  it('a bank that is not on the list can be typed, straight away or after choosing Another bank', async () => {
+    const h = connected();
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    const number = `223344556${checkDigit('058', '223344556')}`;
+    await h.say(MEMBER_A, 'bank');
+    await h.say(MEMBER_A, number);
+    const count = banksFor(number).length;
+    await h.say(MEMBER_A, String(count + 1)); // Another bank
+    expect(texts(h).at(-1)).toContain('Type its name');
+    await h.say(MEMBER_A, 'OPay');
+    await h.say(MEMBER_A, 'Folake Okoro');
+    expect(h.backend.banks.get('2348022222222')?.bank).toBe('OPay');
+    // Typing the name while the list is showing works too.
+    await h.say(MEMBER_A, 'bank');
+    await h.say(MEMBER_A, number);
+    await h.say(MEMBER_A, 'Kuda');
+    await h.say(MEMBER_A, 'Folake Okoro');
+    expect(h.backend.banks.get('2348022222222')?.bank).toBe('Kuda');
   });
 
   it('the bank questions can be cancelled, or left by asking something else', async () => {
@@ -375,10 +398,9 @@ describe('bank details and where to pay', () => {
     await h.say(MEMBER_A, 'cancel');
     expect(texts(h).at(-1)).toContain('Nothing was saved');
     await h.say(MEMBER_A, 'bank');
-    await h.say(MEMBER_A, 'UBA');
     await h.say(MEMBER_A, 'balance'); // a real command: answer it and drop the questions
     expect(texts(h).at(-1)).toContain('You owe');
-    await h.say(MEMBER_A, '0123456789');
+    await h.say(MEMBER_A, '2233445566');
     expect(h.backend.banks.size).toBe(0);
   });
 
