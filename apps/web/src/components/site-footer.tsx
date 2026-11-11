@@ -25,7 +25,8 @@ export function SiteFooter() {
           <ul className="mt-4 space-y-3 text-sm">
             <li><Link href="/#how" className={linkClass}>How it works</Link></li>
             <li><Link href="/#faq" className={linkClass}>Questions</Link></li>
-            <li><Link href="/start" className={linkClass}>Start your circle</Link></li>
+            <li><a href="/admin/sign-up" className={linkClass}>Start your circle</a></li>
+            <li><a href="/admin/sign-in" className={linkClass}>Sign in</a></li>
           </ul>
         </nav>
 

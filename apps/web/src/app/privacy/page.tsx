@@ -27,7 +27,7 @@ export default function Privacy() {
           <li>Payment records: amounts, dates, who says they paid, who confirmed, and the method.</li>
           <li>Your bank name, account number and account name, <strong>only if you choose to add them</strong>, so the person who has to pay you can see where to send money.</li>
           <li>The messages you send to the Fisusu WhatsApp number, such as PAID, BALANCE or BANK.</li>
-          <li>What you enter on our sign-up form: your role, group details, name, number, language and your agreement to be messaged.</li>
+          <li>If you run a circle, a password for the dashboard. We store it in a scrambled (hashed) form and cannot read it.</li>
         </Ul>
         <p><strong>What we collect automatically</strong></p>
         <Ul>
@@ -45,7 +45,6 @@ export default function Privacy() {
         <Ul>
           <li>To run your circle: keep the record, answer questions, and send reminders you have agreed to.</li>
           <li>To keep Fisusu safe: prevent fraud and misuse, and keep an audit trail of sensitive actions.</li>
-          <li>To contact you about the pilot, if you asked us to.</li>
           <li>To meet legal obligations.</li>
         </Ul>
         <p>Our grounds are your consent (for example, agreeing to be messaged, or adding your bank details), our need to provide the service you asked for, our legitimate interest in keeping it secure, and legal duties. You can withdraw consent at any time, as set out below.</p>
@@ -74,7 +73,6 @@ export default function Privacy() {
           <li>Your bank details: until you change them or ask us to delete them.</li>
           <li>Messages the bot sends, and the technical records it uses to avoid answering twice: about 14 days, then deleted.</li>
           <li>The audit log: kept for security. It holds no passwords, bank numbers or message text.</li>
-          <li>Sign-up form entries: until the pilot ends, or until you ask us to delete them.</li>
           <li>After you leave: we delete or anonymise your personal details on request. Payment records that other members of your circle rely on (amounts and dates) may be kept without your contact details.</li>
         </Ul>
       </Section>

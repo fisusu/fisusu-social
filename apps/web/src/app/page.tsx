@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { Logo } from '@/components/logo';
 import { SiteFooter } from '@/components/site-footer';
 import { ThemeButton } from '@/components/theme';
@@ -37,9 +36,9 @@ export default function Home() {
           </nav>
           <div className="flex items-center gap-3">
             <ThemeButton />
-            <Link href="/start" className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-brand hover:text-white">
+            <a href="/admin/sign-up" className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-paper transition hover:bg-brand hover:text-white">
               Start your circle
-            </Link>
+            </a>
           </div>
         </div>
       </header>
@@ -49,7 +48,7 @@ export default function Home() {
         <section className={`${wrap} pb-20 pt-16 text-center sm:pb-28 sm:pt-24`}>
           <p className="rise inline-flex items-center gap-2 rounded-full bg-amber-tint px-3.5 py-1.5 text-sm font-medium text-amber-ink">
             <span className="size-2 rounded-full bg-amber" aria-hidden="true" />
-            Pilot opening soon in Nigeria
+            Open now for pilot groups in Nigeria
           </p>
           <h1 className="rise mx-auto mt-7 max-w-3xl text-balance font-display text-5xl font-semibold leading-[1.02] tracking-tight sm:text-7xl" style={{ '--d': '80ms' } as React.CSSProperties}>
             Run your Ajo on WhatsApp.
@@ -58,10 +57,10 @@ export default function Home() {
             Fisusu keeps the book for your savings group, so everyone knows where they stand.
           </p>
           <div className="rise mt-9" style={{ '--d': '240ms' } as React.CSSProperties}>
-            <Link href="/start" className="inline-flex items-center justify-center rounded-full bg-brand px-8 py-4 text-base font-semibold text-white transition hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal">
+            <a href="/admin/sign-up" className="inline-flex items-center justify-center rounded-full bg-brand px-8 py-4 text-base font-semibold text-white transition hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal">
               Start your circle
-            </Link>
-            <p className="mt-4 text-sm text-ink-soft">Free during the pilot.</p>
+            </a>
+            <p className="mt-4 text-sm text-ink-soft">Free during the pilot. Create your account in a minute. Already have one? <a className="underline underline-offset-2" href="/admin/sign-in">Sign in</a></p>
           </div>
           {/* The photo is made in four sizes ahead of time (no server work), cached for a year, and not animated in: it is the first thing people see. */}
           <div className="relative mx-auto mt-16 aspect-[16/9] max-w-4xl overflow-hidden rounded-[2rem] bg-sand bg-cover" style={{ backgroundImage: 'url(data:image/webp;base64,UklGRr4AAABXRUJQVlA4ILIAAADwBACdASoYAA4APu1iqU2ppaOiMAgBMB2JbACdMoBnArYvc+gW+VW/Oam40afSFoAA/p+96hSxIvc0wpysPrVcZcizpactVV7/nqhOMNvxRbcAMFQ1WXshecRPIrE3gMz5Csg15OlCDWFiKPVvkEzvpjTMKoHZrROZFzdZGebrrwuyshdm2A945/NIrqpQuy9UoH3W0QuUArCVI8siaKCzEjm+urr1w7D6bnAcJxSCAAAA)' }}>
