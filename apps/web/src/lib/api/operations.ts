@@ -32,6 +32,8 @@ export const OPERATIONS = {
       id cycle status amount due_date payment_method admin_override rejection_reason created_at is_adjustment adjusts_id member { id }
     }
   }`,
+  MyBank: `query { MyProfile { bank_name account_number account_name } }`,
+  SaveMyBank: `mutation($bank: String!, $number: String!, $name: String!) { SaveMyBank(bank_name: $bank, account_number: $number, account_name: $name) { bank_name account_number account_name } }`,
   ChangePassword: `mutation($input: ChangePasswordInput!) { ChangePassword(input: $input) }`,
   RequestPhoneChange: `mutation($phone: String!) { RequestPhoneChange(phone: $phone) { phone code expires_at bot_phone } }`,
   DisconnectWhatsapp: `mutation($group: ID!, $channel: String) { DisconnectWhatsapp(group_id: $group, channel: $channel) { id whatsapp_connected telegram_connected } }`,

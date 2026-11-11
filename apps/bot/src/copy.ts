@@ -31,7 +31,7 @@ export const copy = {
   stopped: () => 'Done. I will not message you again. Send YES any time to come back.',
   welcomeBack: () => 'Welcome. Send HELP to see what I can do.',
   help: () =>
-    'Send PAY to see where to pay this round, and BANK to add your own account. Ask me your BALANCE, your TURN, who is NEXT, the SCHEDULE of turns, your payment HISTORY, how many have paid (STATUS), or about the CIRCLE. If you are receiving this round, WHO PAID ME lists them. Send PAID when you have paid, or RECEIVED when someone has paid you (RECEIVED FROM and a name if several have). Send RULES to read your circle’s rules and AGREE to accept them. Forgot your dashboard password? Send RESET PASSWORD. Send STOP and I will stop messaging you.',
+    'Send PAY to see where to pay this round, and BANK to add your own account. Ask me your BALANCE, your TURN, who is NEXT, the SCHEDULE of turns, your payment HISTORY, how many have paid (STATUS), or about the CIRCLE. If you are receiving this round, WHO PAID ME lists them. In more than one circle? I answer for each one, and when I need to know which, I send a numbered list. Send PAID when you have paid, or RECEIVED when someone has paid you (RECEIVED FROM and a name if several have). Send RULES to read your circle’s rules and AGREE to accept them. Forgot your dashboard password? Send RESET PASSWORD. Send STOP and I will stop messaging you.',
   unknownCommand: () => 'Sorry, I did not get that. Send HELP to see what I can do.',
   unavailable: () => 'I cannot do that yet. Your group admin can see everything on the Fisusu dashboard.',
   toPrivate: (botPhone: string) => `Please send that to me in a private chat, so your details stay private: https://wa.me/${botPhone}`,

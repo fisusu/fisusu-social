@@ -239,13 +239,13 @@ export class Bot {
       case 'status': {
         const r =
           cmd.kind === 'paid'
-            ? await backend.reportPaid(who)
+            ? await backend.reportPaid({ ...who, pick: cmd.pick })
             : cmd.kind === 'received'
               ? await backend.confirmReceived({ ...who, from: cmd.from })
               : cmd.kind === 'rules'
                 ? await backend.rules(who)
                 : cmd.kind === 'agree'
-                  ? await backend.agree(who)
+                  ? await backend.agree({ ...who, pick: cmd.pick })
                   : cmd.kind === 'verify'
                     ? await backend.verify({ ...who, code: cmd.code })
                     : cmd.kind === 'pay'

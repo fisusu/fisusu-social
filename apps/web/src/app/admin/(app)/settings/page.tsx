@@ -92,6 +92,65 @@ function YourNumber() {
 }
 
 /** Connected mode: change your own password. Changing it signs every device out, including this one. */
+interface Bank { bank_name?: string | null; account_number?: string | null; account_name?: string | null }
+
+/** Connected mode: where this person wants to be paid. One account, used in every circle they are in. */
+function YourBank() {
+  const { api } = useAdmin();
+  const [saved, setSaved] = useState<Bank | null | undefined>(undefined);
+  const [bank, setBank] = useState('');
+  const [number, setNumber] = useState('');
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    op<{ MyProfile: Bank | null }>('MyBank')
+      .then((r) => {
+        const b = r.MyProfile?.account_number ? r.MyProfile : null;
+        setSaved(b);
+        if (b) { setBank(b.bank_name ?? ''); setNumber(b.account_number ?? ''); setName(b.account_name ?? ''); }
+      })
+      .catch(() => setSaved(null));
+  }, []);
+
+  const digits = number.replace(/\D/g, '');
+  const ready = bank.trim().length >= 2 && digits.length === 10 && name.trim().length >= 2;
+  const changed = !saved || bank.trim() !== (saved.bank_name ?? '') || digits !== (saved.account_number ?? '') || name.trim() !== (saved.account_name ?? '');
+  return (
+    <div id="bank" className="scroll-mt-24"><Card>
+      <h3 className="type-h3">Your bank account</h3>
+      <p className="type-desc mt-1">
+        {saved === undefined ? 'Loading…' : saved ? `Saved: ${saved.bank_name ?? 'Bank'}, account ending ${(saved.account_number ?? '').slice(-4)}.` : 'Not added yet. Without it, people cannot see where to pay you when it is your turn.'}
+        {' '}It is shown only to the people who have to pay you, when they send PAY to the Fisusu bot. The same account is used in every circle you are in.
+      </p>
+      <form
+        className="mt-4 grid gap-4 md:grid-cols-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!ready || busy) return;
+          setBusy(true); setNote(null);
+          try {
+            const r = await op<{ SaveMyBank: Bank }>('SaveMyBank', { bank: bank.trim(), number: digits, name: name.trim() });
+            setSaved(r.SaveMyBank);
+            setNote({ ok: true, text: 'Saved.' });
+            void api?.refresh();
+          } catch (err) {
+            setNote({ ok: false, text: err instanceof Error && err.message ? err.message : 'Could not save it. Try again.' });
+          }
+          setBusy(false);
+        }}
+      >
+        <Field label="Bank" htmlFor="bank-name"><Input id="bank-name" placeholder="GTBank" autoComplete="off" value={bank} onChange={(e) => setBank(e.target.value)} /></Field>
+        <Field label="Account number" htmlFor="bank-number" hint={number && digits.length !== 10 ? 'A Nigerian account number has 10 digits.' : undefined}><Input id="bank-number" inputMode="numeric" placeholder="0123456789" autoComplete="off" value={number} onChange={(e) => setNumber(e.target.value)} /></Field>
+        <Field label="Name on the account" htmlFor="bank-holder"><Input id="bank-holder" placeholder="Folake Okoro" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <div className="md:col-span-3"><Button type="submit" variant="primary" disabled={!ready || !changed || busy}>{saved ? 'Save changes' : 'Save bank account'}</Button></div>
+      </form>
+      {note ? <p role="status" className={note.ok ? 'type-desc mt-3 !text-brand-ink' : 'type-desc mt-3 !text-test-fg'}>{note.text}</p> : null}
+    </Card></div>
+  );
+}
+
 function YourPassword() {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -251,6 +310,7 @@ export default function Settings() {
           {api ? (
             <>
               <h2 className="type-h2 !mt-12">Your account</h2>
+              <YourBank />
               <YourNumber />
               <YourPassword />
             </>

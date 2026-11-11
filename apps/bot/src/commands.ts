@@ -11,7 +11,9 @@ export type Command =
   | { kind: 'connecthelp' }
   /** "JOIN K7M2Q9": asks to join a circle from an invite link an admin shared. */
   | { kind: 'joincode'; code: string }
-  | { kind: 'yes' | 'no' | 'stop' | 'paid' | 'balance' | 'turn' | 'status' | 'next' | 'history' | 'schedule' | 'circle' | 'paidme' | 'owing' | 'rules' | 'agree' | 'pay' | 'bankhelp' | 'resetpw' | 'help' | 'unknown' };
+  /** PAID and AGREE may carry a number: someone in two circles answers the bot's numbered list with "PAID 2". */
+  | { kind: 'paid' | 'agree'; pick?: number }
+  | { kind: 'yes' | 'no' | 'stop' | 'balance' | 'turn' | 'status' | 'next' | 'history' | 'schedule' | 'circle' | 'paidme' | 'owing' | 'rules' | 'pay' | 'bankhelp' | 'resetpw' | 'help' | 'unknown' };
 
 const FILLER = new Set(['o', 'oh', 'abeg', 'please', 'pls', 'plz', 'na', 'sha', 'ma', 'sir']);
 
@@ -61,6 +63,8 @@ export function parseCommand(text: string): Command {
   if (/^\s*\/connect\b/i.test(text)) return { kind: 'connecthelp' }; // looked like a connect, but had no usable code
   const join = /^join ([a-z0-9]{4,16})$/.exec(t);
   if (join) return { kind: 'joincode', code: join[1]!.toUpperCase() };
+  const pick = /^(paid|i paid|i have paid|agree|i agree) (?:for )?(?:number |no )?(\d{1,2})$/.exec(t);
+  if (pick && Number(pick[2]) >= 1) return { kind: pick[1]!.includes('agree') ? 'agree' : 'paid', pick: Number(pick[2]) };
   const verify = /^verify ((?:\d ?){5}\d)$/.exec(t); // "VERIFY 483 920" is fine too
   if (verify) return { kind: 'verify', code: verify[1]!.replace(/ /g, '') };
   const from = /^received from ([\p{L}][\p{L}\p{N} ]{0,40})$/u.exec(t);

@@ -26,11 +26,14 @@ export function SetupPanel() {
   const waiting = state.members.filter((m) => m.apiStatus === 'pending_approval').length;
   const reading = state.members.filter((m) => m.apiStatus === 'pending_rules').length;
   const reached = state.members.length > 1 || !!g.whatsappConnected || !!g.telegramConnected;
+  const mine = state.members.find((m) => m.id === api.me?.memberId);
+  const noBank = state.members.filter((m) => m.status === 'active' && !m.bankVerified).length;
   const steps: { title: string; body: string; done: boolean; href?: string; cta?: string }[] = [
     { title: 'Create your circle', body: '', done: true },
+    { title: 'Add your bank account', body: 'So members can see where to pay you when it is your turn. It takes a minute.', done: !!mine?.bankVerified, href: '/admin/settings#bank', cta: 'Add my bank account' },
     { title: 'Bring your people in', body: 'Connect the WhatsApp or Telegram group your circle already uses, or send people an invite link one by one.', done: reached, href: '/admin/members', cta: 'Connect a group or invite people' },
     { title: 'Approve the people who ask to join', body: waiting ? `${waiting} ${waiting === 1 ? 'person is' : 'people are'} waiting for you.` : 'People appear here once they tap the invite or say YES. Approve the ones you know.', done: reached && waiting === 0 && state.members.length >= min, href: '/admin/members', cta: waiting ? `Approve ${waiting} ${waiting === 1 ? 'person' : 'people'}` : 'See who has asked' },
-    { title: 'Everyone agrees to the rules', body: `${active} of at least ${min} have agreed.${reading ? ` ${reading} still ${reading === 1 ? 'has' : 'have'} to send RULES and then AGREE to the Fisusu bot. Remind them in your group.` : ''}`, done: ready },
+    { title: 'Everyone agrees to the rules', body: `${active} of at least ${min} have agreed.${reading ? ` ${reading} still ${reading === 1 ? 'has' : 'have'} to send RULES and then AGREE to the Fisusu bot. Remind them in your group.` : ''}${noBank ? ` ${noBank} ${noBank === 1 ? 'member has' : 'members have'} not added a bank account yet. They send BANK to the Fisusu bot, or you can see who on the Members page.` : ''}`, done: ready },
     { title: 'Start the circle', body: ready ? 'Everyone needed has agreed. Press “Start the circle” at the top of this page. Members are told, and the first payment becomes due.' : 'The button at the top of this page unlocks when enough people have agreed.', done: false },
   ];
   const stepNow = steps.findIndex((x) => !x.done) + 1;
@@ -64,7 +67,7 @@ export function SetupPanel() {
           </TableCard>
           <Card>
             <h2 className="type-h3">Getting started</h2>
-            <p className="type-desc mt-1">Five steps to a running circle. You are on step {stepNow}.</p>
+            <p className="type-desc mt-1">Six steps to a running circle. You are on step {stepNow}.</p>
             <ol className="mt-4 space-y-3">
               {steps.map((st, i) => (
                 <li key={st.title} className="flex gap-3">

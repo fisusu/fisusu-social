@@ -16,6 +16,13 @@ describe('parseCommand', () => {
     for (const t of ['no', 'Not interested']) expect(kind(t)).toBe('no');
     for (const t of ['STOP', 'stop.', 'Unsubscribe', 'no more messages']) expect(kind(t)).toBe('stop');
   });
+  it('reads the number someone in two circles answers with', () => {
+    expect(parseCommand('PAID 2')).toEqual({ kind: 'paid', pick: 2 });
+    expect(parseCommand('I have paid for 1')).toEqual({ kind: 'paid', pick: 1 });
+    expect(parseCommand('Agree 2')).toEqual({ kind: 'agree', pick: 2 });
+    expect(parseCommand('paid')).toEqual({ kind: 'paid' });
+    expect(kind('paid 0')).toBe('unknown');
+  });
   it('understands money words', () => {
     for (const t of ['PAID', 'I paid', 'I have paid', 'don pay', 'I don pay o', 'transfer done']) expect(kind(t)).toBe('paid');
     for (const t of ['received', 'I received', 'don receive', 'I got it']) expect(kind(t)).toBe('received');
