@@ -5,6 +5,7 @@ import { Badge, Button, Callout, Card, CopyField, Field, Input, NameCell, PageHe
 import { formatMoney, parseAmount } from '@/lib/circle';
 import { Ticket } from 'lucide-react';
 import { useAdmin } from './store';
+import { Survey } from './survey';
 
 const CATEGORIES: [string, string][] = [
   ['friends_family', 'Friends and family'], ['market_traders', 'Market traders'], ['workplace', 'Workplace'], ['cooperative', 'Cooperative'],
@@ -27,7 +28,7 @@ export function SetupPanel() {
   const reading = state.members.filter((m) => m.apiStatus === 'pending_rules').length;
   const reached = state.members.length > 1 || !!g.whatsappConnected || !!g.telegramConnected;
   const mine = state.members.find((m) => m.id === api.me?.memberId);
-  const noBank = state.members.filter((m) => m.status === 'active' && !m.bankVerified).length;
+  const noBank = state.members.filter((m) => m.status === 'active' && !m.bankVerified && m.id !== mine?.id).length;
   const steps: { title: string; body: string; done: boolean; href?: string; cta?: string }[] = [
     { title: 'Create your circle', body: '', done: true },
     { title: 'Add your bank account', body: 'So members can see where to pay you when it is your turn. It takes a minute.', done: !!mine?.bankVerified, href: '/admin/settings#bank', cta: 'Add my bank account' },
@@ -53,7 +54,7 @@ export function SetupPanel() {
               <div className="h-full rounded-full bg-brand-700 transition-all" style={{ width: `${pct}%` }} />
             </div>
           </Card>
-          <TableCard caption="People in this circle">
+          <TableCard caption="People in this circle" minWidth={420}>
             <THead><Tr><Th>Member</Th><Th>Status</Th><Th className="text-right">Actions</Th></Tr></THead>
             <TBody>
               {state.members.map((m) => (
@@ -100,7 +101,7 @@ export function SetupPanel() {
 export interface CircleDefaults { name?: string; category?: string; currency?: 'NGN' | 'USD'; amount?: string; frequency?: 'weekly' | 'biweekly' | 'monthly'; mode?: 'direct' | 'collector' }
 
 /** The form that makes a circle. Used for the first one and for every further one. */
-export function CreateCircle({ title = 'Create your circle', subtitle = 'A few details. You can invite people as soon as it exists.', defaults = {}, onCreated }: { title?: string; subtitle?: string; defaults?: CircleDefaults; onCreated?: () => void }) {
+export function CreateCircle({ title = 'Create your circle', subtitle = 'Four short questions. You can invite people as soon as it exists.', defaults = {}, onCreated }: { title?: string; subtitle?: string; defaults?: CircleDefaults; onCreated?: () => void }) {
   const { api } = useAdmin();
   const [name, setName] = useState(defaults.name ?? '');
   const [category, setCategory] = useState(defaults.category ?? 'friends_family');
@@ -113,49 +114,63 @@ export function CreateCircle({ title = 'Create your circle', subtitle = 'A few d
   const amount = parseAmount(amountText);
   if (!api) return null;
 
+  const [step, setStep] = useState(0);
+  const ok = [name.trim().length >= 2, !!amount, /^\d{4}-\d{2}-\d{2}$/.test(start), true];
+  const create = async () => {
+    setErr('');
+    const done = await api.createGroup({ name: name.trim(), category, currency, contribution_amount: Number(amount), contribution_frequency: frequency, start_date: start, receive_mode: mode });
+    if (done) onCreated?.();
+  };
+
   return (
     <>
       <PageHeader title={title} subtitle={subtitle} />
-      <Card className="max-w-2xl !p-6">
-        <form
-          className="space-y-5"
-          noValidate
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setErr('');
-            if (name.trim().length < 2) return setErr('Give your circle a name.');
-            if (!amount) return setErr('Enter the contribution amount.');
-            const ok = await api.createGroup({ name: name.trim(), category, currency, contribution_amount: Number(amount), contribution_frequency: frequency, start_date: start, receive_mode: mode });
-            if (ok) onCreated?.();
-          }}
+      <Card className="max-w-xl !p-8">
+        <Survey
+          step={step} total={4} canNext={ok[step]!} busy={api.busy} error={err}
+          onBack={step ? () => setStep(step - 1) : undefined}
+          onNext={() => (step < 3 ? setStep(step + 1) : void create())}
+          nextLabel={step < 3 ? 'Continue' : api.busy ? 'Creating…' : 'Create circle'}
+          title={['What is your circle called?', 'How much does each member pay, and how often?', 'When is the first payment due?', 'Who receives each round’s money?'][step]!}
+          hint={[
+            'Use the name your group already knows it by.',
+            'Everyone pays the same amount each round.',
+            'Pick a date that gives people time to join. You can change it until the circle starts.',
+            `${name.trim()}: ${amount ? formatMoney(amount, currency) : ''} ${frequency === 'weekly' ? 'every week' : frequency === 'biweekly' ? 'every 2 weeks' : 'every month'}. Fisusu never holds the money.`,
+          ][step]}
         >
-          <Field label="Circle name" htmlFor="cg-name"><Input id="cg-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ajo Lagos Traders" maxLength={80} /></Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="What kind of group" htmlFor="cg-cat"><Select id="cg-cat" className="!w-full" value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
-            <Field label="First payment due" htmlFor="cg-start"><Input id="cg-start" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr]">
-            <Field label="Each member pays" htmlFor="cg-amount"><Input id="cg-amount" inputMode="numeric" value={amountText} onChange={(e) => setAmountText(e.target.value)} className="tabular-nums" /></Field>
-            <Field label="Currency" htmlFor="cg-cur"><Select id="cg-cur" value={currency} onChange={(e) => setCurrency(e.target.value as 'NGN' | 'USD')}><option>NGN</option><option>USD</option></Select></Field>
-            <Field label="How often" htmlFor="cg-freq"><Select id="cg-freq" className="!w-full" value={frequency} onChange={(e) => setFrequency(e.target.value as 'weekly' | 'biweekly' | 'monthly')}><option value="weekly">Weekly</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Monthly</option></Select></Field>
-          </div>
-          <fieldset>
-            <legend className="type-label !font-normal !text-ink">Who receives each round’s money?</legend>
-            <div className="mt-2 space-y-3">
-              {([['direct', 'Straight to the person whose turn it is', 'Recommended. You never receive the money.'], ['collector', 'Through one named collector', 'You collect and pass the pot on. Every member is told first.']] as const).map(([v, t, b]) => (
-                <label key={v} className="block cursor-pointer">
-                  <input type="radio" name="cg-mode" className="peer sr-only" checked={mode === v} onChange={() => setMode(v)} />
-                  <span className="block rounded-lg border border-line p-4 transition peer-checked:border-brand-400 peer-checked:bg-brand-25 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-400">
-                    <span className="type-h3 block">{t}</span>
-                    <span className="type-desc mt-0.5 block">{b}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          {err ? <p role="alert" className="type-desc !text-test-fg">{err}</p> : null}
-          <Button type="submit" variant="primary" disabled={api.busy}>{api.busy ? 'Creating…' : 'Create circle'}</Button>
-        </form>
+          {step === 0 ? (
+            <>
+              <Field label="Circle name" htmlFor="cg-name"><Input id="cg-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Ajo Lagos Traders" maxLength={80} /></Field>
+              <Field label="What kind of group" htmlFor="cg-cat"><Select id="cg-cat" className="!w-full" value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+            </>
+          ) : step === 1 ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+                <Field label="Each member pays" htmlFor="cg-amount"><Input id="cg-amount" autoFocus inputMode="numeric" value={amountText} onChange={(e) => setAmountText(e.target.value)} className="tabular-nums" /></Field>
+                <Field label="Currency" htmlFor="cg-cur"><Select id="cg-cur" value={currency} onChange={(e) => setCurrency(e.target.value as 'NGN' | 'USD')}><option>NGN</option><option>USD</option></Select></Field>
+              </div>
+              <Field label="How often" htmlFor="cg-freq"><Select id="cg-freq" className="!w-full" value={frequency} onChange={(e) => setFrequency(e.target.value as 'weekly' | 'biweekly' | 'monthly')}><option value="weekly">Weekly</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Monthly</option></Select></Field>
+            </>
+          ) : step === 2 ? (
+            <Field label="First payment due" htmlFor="cg-start"><Input id="cg-start" autoFocus type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+          ) : (
+            <fieldset>
+              <legend className="sr-only">Who receives each round’s money?</legend>
+              <div className="space-y-3">
+                {([['direct', 'Straight to the person whose turn it is', 'Recommended. You never receive the money.'], ['collector', 'Through one named collector', 'You collect and pass the pot on. Every member is told first.']] as const).map(([v, t, b]) => (
+                  <label key={v} className="block cursor-pointer">
+                    <input type="radio" name="cg-mode" className="peer sr-only" checked={mode === v} onChange={() => setMode(v)} />
+                    <span className="block rounded-lg border border-line p-4 transition peer-checked:border-brand-400 peer-checked:bg-brand-25 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-400">
+                      <span className="type-h3 block">{t}</span>
+                      <span className="type-desc mt-0.5 block">{b}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </Survey>
       </Card>
     </>
   );
