@@ -353,17 +353,17 @@ describe('bank details and where to pay', () => {
     const number = `223344556${checkDigit('058', '223344556')}`; // a number that fits GTBank
     expect(banksFor(number)).toContain('GTBank');
     await h.say(MEMBER_A, 'bank');
-    expect(texts(h).at(-1)).toContain('1 of 3: What is your 10-digit account number');
+    expect(texts(h).at(-1)).toContain('What is your 10-digit account number');
     await h.say(MEMBER_A, '12345'); // too short: asked again
     expect(texts(h).at(-1)).toContain('10 digits');
     await h.say(MEMBER_A, `${number.slice(0, 4)} ${number.slice(4)}`);
     const list = texts(h).at(-1)!;
-    expect(list).toContain('2 of 3: Which bank');
+    expect(list).toContain('Which bank is it with');
     expect(list).toContain('GTBank');
     expect(list).toContain('Another bank');
     const n = Number(/(\d+)\. GTBank/.exec(list)![1]);
     await h.say(MEMBER_A, String(n));
-    expect(texts(h).at(-1)).toContain('3 of 3');
+    expect(texts(h).at(-1)).toContain('Last question');
     expect(h.backend.banks.size).toBe(0);
     await h.say(MEMBER_A, 'Folake Okoro');
     expect(h.backend.banks.get('2348022222222')).toEqual({ bank: 'GTBank', number, name: 'Folake Okoro' });
@@ -426,7 +426,7 @@ describe('bank details and where to pay', () => {
     await h.say(MEMBER_A, 'bank');
     await h.say(MEMBER_A, '2233445566');
     await h.say(MEMBER_A, 'no');
-    expect(texts(h).at(-1)).toContain('2 of 3: Which bank');
+    expect(texts(h).at(-1)).toContain('Which bank is it with');
     expect(h.backend.banks.size).toBe(0);
     await h.say(MEMBER_A, 'OPay');
     await h.say(MEMBER_A, 'Folake Okoro');
@@ -434,7 +434,7 @@ describe('bank details and where to pay', () => {
     // A number the lookup does not know goes straight to the questions.
     await h.say(MEMBER_A, 'bank');
     await h.say(MEMBER_A, '9988776655');
-    expect(texts(h).at(-1)).toContain('2 of 3: Which bank');
+    expect(texts(h).at(-1)).toContain('Which bank is it with');
   });
 
   it('a number found at two banks is picked by number', async () => {
@@ -447,6 +447,19 @@ describe('bank details and where to pay', () => {
     expect(texts(h).at(-1)).toContain('3. None of these');
     await h.say(MEMBER_A, '2');
     expect(h.backend.banks.get('2348022222222')?.bank).toBe('OPay');
+  });
+
+  it('works for someone WhatsApp shows only by a hidden id: every answer is tied to their number', async () => {
+    const h = connected();
+    const LID = '99887766554433@lid';
+    h.provider.lids[LID] = '2348022222222';
+    h.backend.members.set('2348022222222', { name: 'Folake', owes: 20000, receiving: false });
+    h.backend.lookups.set('2233445566', [{ bank: 'Guaranty Trust Bank', name: 'FOLAKE OKORO' }]);
+    await h.say(LID, 'BANK');
+    await h.say(LID, '2233445566');
+    expect(texts(h).at(-1)).toContain('Guaranty Trust Bank\nFOLAKE OKORO');
+    await h.say(LID, 'yes');
+    expect(h.backend.banks.get('2348022222222')).toEqual({ bank: 'Guaranty Trust Bank', number: '2233445566', name: 'FOLAKE OKORO' });
   });
 
   it('the one-line form still works', async () => {

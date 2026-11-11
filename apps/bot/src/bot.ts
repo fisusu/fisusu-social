@@ -103,7 +103,8 @@ export class Bot {
       // Said nothing, and remembers nothing, but leaves a trace of what kind of message it was, so "nothing happened" can be explained.
       return this.log(`inbound ignored: group not connected (command=${cmd.kind})`);
     }
-    if (!m.senderPhone && m.senderId.endsWith('@lid') && NEEDS_PHONE.has(cmd.kind)) m.senderPhone = await this.phoneOf(m);
+    // Answers to the bank questions are not commands, but they still need to know who is answering.
+    if (!m.senderPhone && m.senderId.endsWith('@lid') && (NEEDS_PHONE.has(cmd.kind) || this.bankFlows.has(m.senderId))) m.senderPhone = await this.phoneOf(m);
     this.d.store.upsertPerson(m.senderId, { phone: m.senderPhone, name: m.senderName });
     this.log(`inbound chat=${m.chatKind} sender=${sender} phone=${m.senderPhone ? 'seen' : 'hidden'} command=${cmd.kind}${m.chatKind === 'group' ? ` connected=${this.d.store.link(m.chatId) ? 'yes' : 'no'}` : ''}`);
     if (m.chatKind === 'group') return this.onGroup(m, cmd, now);

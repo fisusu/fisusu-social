@@ -114,7 +114,8 @@ export class MemoryBackend implements BackendPort {
   readonly banks = new Map<string, { bank: string; number: string; name: string }>();
   /** Accounts the pretend lookup service knows, by number. Empty means the lookup is off. */
   readonly lookups = new Map<string, { bank: string; name: string }[]>();
-  async bankLookup(i: { number: string }) {
+  async bankLookup(i: { phone?: string; number: string }) {
+    if (!i.phone || !this.members.has(i.phone)) return { ok: false as const, reason: i.phone ? 'unknown_person' : 'phone_hidden' }; // like the real one: known people only
     const m = this.lookups.get(i.number);
     return m ? { ok: true as const, matches: m } : { ok: false as const, reason: this.lookups.size ? 'not_found' : 'lookup_off' };
   }
